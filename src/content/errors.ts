@@ -14,3 +14,11 @@ export function formatError(e: ContentError): string {
 }
 
 export const joinPath = (path: readonly PropertyKey[]): string => path.map(String).join('.');
+
+/** Thrown by a fetchText implementation when a file doesn't exist (404, or an SPA fallback page). */
+export class FileNotFound extends Error {
+  constructor(path: string) {
+    super(`Not found: ${path}`);
+    this.name = 'FileNotFound';
+  }
+}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { checkCrossReferences } from './crossref.ts';
-import type { ContentError } from './errors.ts';
+import { FileNotFound, type ContentError } from './errors.ts';
 import { compileInk } from './inkCompiler.ts';
 import { deepMerge, isPlainObject } from './merge.ts';
 import { ContentRegistry, type Origin, type PackInfo } from './registry.ts';
@@ -72,13 +72,13 @@ export async function loadContent(opts: LoadOptions): Promise<LoadResult> {
 
   // 1. Pack list.
   const bases: { expectedId?: string; base: string }[] = [];
-  const indexText = await tryFetch(opts.fetchText, `${opts.modsRoot}index.json`);
-  if (indexText === null) {
-    fail({ pack: 'mods', file: 'index.json', message: 'File not found' });
+  const index = await tryFetch(opts.fetchText, `${opts.modsRoot}index.json`);
+  if (!index.ok) {
+    fail({ pack: 'mods', file: 'index.json', message: index.message });
   } else {
     let json: unknown;
     try {
-      json = JSON.parse(indexText);
+      json = JSON.parse(index.text);
     } catch (e) {
       fail({ pack: 'mods', file: 'index.json', message: `JSON: ${(e as Error).message}` });
     }
@@ -112,13 +112,13 @@ export async function loadContent(opts: LoadOptions): Promise<LoadResult> {
 }
 
 async function loadPack(registry: ContentRegistry, errors: ContentError[], opts: LoadOptions, base: string, expectedId?: string): Promise<void> {
-  const packLabel = expectedId ?? base;
-  const text = await tryFetch(opts.fetchText, `${base}mod.yaml`);
-  if (text === null) {
-    errors.push({ pack: packLabel, file: 'mod.yaml', message: 'File not found' });
+  const packLabel = expectedId ?? base.replace(/\/$/, '');
+  const manifest = await tryFetch(opts.fetchText, `${base}mod.yaml`);
+  if (!manifest.ok) {
+    errors.push({ pack: packLabel, file: 'mod.yaml', message: manifest.message });
     return;
   }
-  const parsed = parseYaml(text, packLabel, 'mod.yaml');
+  const parsed = parseYaml(manifest.text, packLabel, 'mod.yaml');
   if (!parsed.ok) {
     errors.push(...parsed.errors);
     return;
@@ -151,11 +151,11 @@ async function loadPack(registry: ContentRegistry, errors: ContentError[], opts:
   for (const kind of FILE_KINDS) {
     for (const file of mod.files[kind] ?? []) {
       const content = await tryFetch(opts.fetchText, `${base}${file}`);
-      if (content === null) {
-        errors.push({ pack, file, message: 'File not found (listed in mod.yaml)' });
+      if (!content.ok) {
+        errors.push({ pack, file, message: content.notFound ? 'File not found (listed in mod.yaml)' : content.message });
         continue;
       }
-      const raw = splitFile(kind, file, content, pack, errors);
+      const raw = splitFile(kind, file, content.text, pack, errors);
       for (const entry of raw) {
         const origin: Origin = { pack, file, path: entry.path };
         const prev = seenInPack.get(entry.id);
@@ -292,10 +292,13 @@ function splitFile(kind: FileKind, file: string, text: string, pack: string, err
   return out;
 }
 
-async function tryFetch(fetchText: (p: string) => Promise<string>, path: string): Promise<string | null> {
+type FetchResult = { ok: true; text: string } | { ok: false; notFound: boolean; message: string };
+
+async function tryFetch(fetchText: (p: string) => Promise<string>, path: string): Promise<FetchResult> {
   try {
-    return await fetchText(path);
-  } catch {
-    return null;
+    return { ok: true, text: await fetchText(path) };
+  } catch (e) {
+    const notFound = e instanceof FileNotFound;
+    return { ok: false, notFound, message: notFound ? 'File not found' : `Couldn't load: ${(e as Error).message ?? String(e)}` };
   }
 }

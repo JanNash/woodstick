@@ -1,4 +1,4 @@
-import { formatError } from '../../src/content/errors.ts';
+import { FileNotFound, formatError } from '../../src/content/errors.ts';
 import { loadContent, type LoadOptions } from '../../src/content/loader.ts';
 
 /** In-memory mods folder: { 'index.json': ..., 'base/mod.yaml': ... }. */
@@ -9,7 +9,7 @@ export async function load(files: Files, opts: Partial<LoadOptions> = {}) {
     modsRoot: 'mods/',
     fetchText: async (p) => {
       const key = p.replace(/^mods\//, '');
-      if (!(key in files)) throw new Error(`ENOENT ${p}`);
+      if (!(key in files)) throw new FileNotFound(p);
       return files[key]!;
     },
     fileExists: async (p) => p.replace(/^mods\//, '') in files,
