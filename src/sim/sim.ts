@@ -4,12 +4,34 @@ import { Rng } from '../core/rng.ts';
 import type { Ack, Command, CommandEnvelope, CommandSource } from './commands.ts';
 import type { SimEvent } from './events.ts';
 import { createWorld, snapshot, type Snapshot, type WorldState } from './world.ts';
+import { resolveCircle, type Bounds, type Collider } from './systems/collision.ts';
+import { stepMovement, type MovementParams } from './systems/movement.ts';
+import type { Terrain } from './terrain.ts';
+
+/** Static world description the sim moves the player through. */
+export interface SimWorldDef {
+  terrain: Terrain;
+  colliders: Collider[];
+  bounds: Bounds;
+  movement: MovementParams;
+  playerRadius: number;
+}
 
 export interface SimOptions {
   seed: number | string;
   spawn: Vec3;
   spawnYaw?: number;
+  /** Omitted: flat, unbounded ground with no obstacles (tests). */
+  world?: SimWorldDef;
 }
+
+const FLAT_WORLD: SimWorldDef = {
+  terrain: { heightAt: () => 0, mudAt: () => 0 },
+  colliders: [],
+  bounds: { minX: -Infinity, maxX: Infinity, minZ: -Infinity, maxZ: Infinity },
+  movement: { walkSpeed: 1.4, sprintSpeed: 3.5 },
+  playerRadius: 0.3,
+};
 
 const MAX_PITCH = (85 * Math.PI) / 180;
 
@@ -21,6 +43,7 @@ export class Sim {
   readonly state: WorldState;
   readonly events = new EventQueue<SimEvent>();
   readonly rng: Rng;
+  readonly world: SimWorldDef;
   private readonly source: CommandSource;
   private prev: Snapshot;
   private curr: Snapshot;
@@ -28,7 +51,9 @@ export class Sim {
   constructor(options: SimOptions, source: CommandSource) {
     this.source = source;
     this.rng = new Rng(options.seed);
+    this.world = options.world ?? FLAT_WORLD;
     this.state = createWorld(options.spawn, options.spawnYaw ?? 0);
+    this.placePlayer();
     this.curr = snapshot(this.state);
     this.prev = this.curr;
   }
@@ -47,11 +72,20 @@ export class Sim {
     for (const env of this.source.take()) this.apply(env);
     if (!this.state.paused) {
       this.state.simTime += dt;
-      // Systems (movement, clock, NPCs, …) are added in later milestones.
+      const p = this.state.player;
+      stepMovement(p.pos, p.intent, p.yaw, dt, this.world.movement);
+      this.placePlayer();
     }
     this.state.tick++;
     this.prev = this.curr;
     this.curr = snapshot(this.state);
+  }
+
+  /** Collision, bounds and ground height for the player. */
+  private placePlayer(): void {
+    const p = this.state.player.pos;
+    resolveCircle(p, this.world.playerRadius, this.world.colliders, this.world.bounds);
+    p.y = this.world.terrain.heightAt(p.x, p.z);
   }
 
   private apply(env: CommandEnvelope): void {
