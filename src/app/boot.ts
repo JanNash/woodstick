@@ -7,17 +7,33 @@ import { LocalSink, Sim } from '../sim/index.ts';
 import { startFrameDriver } from './frameDriver.ts';
 import { isLocked, requestLock } from './pointerLock.ts';
 import { createPauseMenu, createStartScreen } from './screens.ts';
-
-const SIM_RATE = 30;
-const EYE_HEIGHT = 1.62;
+import { loadBrowserContent } from './content.ts';
+import { showErrorOverlay } from './errorOverlay.ts';
 
 export async function boot(container: HTMLElement): Promise<void> {
+  const { registry, errors } = await loadBrowserContent();
+  for (const line of registry.overrides) console.info(line);
+  if (errors.length > 0) {
+    const proceed = await showErrorOverlay(errors, import.meta.env.DEV);
+    if (!proceed) return;
+  }
+  const config = registry.config;
+  if (!config) throw new Error('No config.yaml loaded');
+
   const renderer = new Renderer(container);
   const audio = new AudioEngine();
   const sink = new LocalSink();
-  const sim = new Sim({ seed: 'woodstick', spawn: { x: 0, y: 0, z: 0 } }, sink);
-  const input = new KeyboardMouseInput(sink, renderer.canvas);
-  const loop = new FixedLoop({ tickRate: SIM_RATE, maxTicksPerFrame: 5 }, (dt) => sim.tick(dt));
+  const sim = new Sim(
+    {
+      seed: config.sim.seed,
+      spawn: { x: config.player.spawn.x, y: 0, z: config.player.spawn.z },
+      spawnYaw: (config.player.yaw_deg * Math.PI) / 180,
+    },
+    sink,
+  );
+  const input = new KeyboardMouseInput(sink, renderer.canvas, (config.player.yaw_deg * Math.PI) / 180);
+  const loop = new FixedLoop({ tickRate: config.sim.rate, maxTicksPerFrame: 5 }, (dt) => sim.tick(dt));
+  const EYE_HEIGHT = config.player.eye_height;
 
   // The sim stays paused behind the start screen until the player enters.
   sink.push({ type: 'setPaused', paused: true });
@@ -58,7 +74,7 @@ export async function boot(container: HTMLElement): Promise<void> {
 
   // Dev hook for acceptance checks (audioContext.state, pointer lock) from the console.
   if (import.meta.env.DEV) {
-    Object.assign(window, { __woodstick: { sim, audio, renderer, loop } });
+    Object.assign(window, { __woodstick: { sim, audio, renderer, loop, registry } });
   }
 
   startFrameDriver((dt) => {
