@@ -1,6 +1,6 @@
 # Manual listening tests
 
-From plan §8.2. Run them with closed-back headphones, with OS spatial audio (AirPods head
+From plan §8.2. Run them in Firefox (plan §0.12) with closed-back headphones, with OS spatial audio (AirPods head
 tracking, Windows Sonic, Dolby Atmos for headphones) turned off, and with the master
 volume at a fixed level (pause menu → Volume, 80 %). Each test is pass/fail. Note the
 browser, the commit and the result.
@@ -24,9 +24,10 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 7 | Day/night | M10 | Fast-forward through dusk. Crickets fade in with no dip or jump in overall loudness. |
 | 8 | Act change | M6 | The crossfade between acts is clean, with no clicks. |
 | 9 | Mode switch | M10 | Headphones → speakers → (surround, if available) while sound is playing. No pops longer than 100 ms. On surround hardware, a source walking around is heard from each speaker in turn, and the test tone circle is correct. |
-| 10 | Browser matrix | M4 on | Tests 1, 2 and 6 in Chrome, Firefox and Safari. |
+| 10 | Browser matrix | — | Dropped: Firefox only (plan §0.12). |
 | 11 | Pause duck | M4 | Esc: everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. |
-| 12 | Volume | M4 | The Volume slider changes loudness smoothly (no zipper noise while dragging), and the setting survives a reload. |
+| 12 | Volume | M4 | The Volume slider changes loudness smoothly (no zipper noise while dragging), and the setting survives a reload. The Time slider's setting also survives a reload. |
+| 13 | Attention focus | M4 | Next to the guitar, turn slowly towards it: the stage sinks back and gets duller over about a second; turn away and it returns. No pumping, and the fire crackle doesn't change. |
 
 The "From" column is the milestone that makes the test possible. Tests from later
 milestones are skipped until then.

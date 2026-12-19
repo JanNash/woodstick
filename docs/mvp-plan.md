@@ -22,8 +22,11 @@ The MVP should prove one thing: **standing on a hillside at dusk, with a distant
 9. **M1 AC reworded:** the NPC schema has no `position` field. The AC is now: a typo `nmae:` in `npcs/sunny.yaml` shows `base/npcs/sunny.yaml: name: Required` and `base/npcs/sunny.yaml: nmae: Unknown field` in the browser and in `npm run validate` (exit code 1). All object schemas are strict.
 10. **Pause (Esc), single-player:** the sim and festival clock pause and the master bus ducks by 12 dB. Commands such as dialogue choices are still processed. In multiplayer Esc only opens the menu.
 11. **Walking speed is horizontal.** Slopes don't change it in the MVP.
-12. **Firefox only for now** (owner, after checkpoint 3). Manual checks run in Firefox; the Chrome and Safari rows of AUDIO-TESTS #10 and the "test Safari in every milestone" mitigation in §10 are suspended. The compatibility code already in place stays (listener fallback, Opus → AAC → WAV with decode fallback, resume on `visibilitychange`). The M12 Playwright smoke test (Chromium, Firefox, WebKit) is the safety net.
+12. **Firefox only** (owner, after checkpoint 3: "I really don't care about Safari and Chrome anymore"). Manual checks and the M12 Playwright smoke test run in Firefox. AUDIO-TESTS #10 and the "test Safari in every milestone" mitigation in §10 are dropped. The compatibility code already in place stays (listener fallback, Opus → AAC → WAV with decode fallback, resume on `visibilitychange`), but nothing new is built for other browsers.
 13. **The time slider's setting persists across reloads** (localStorage), like the master volume.
+14. **Attention focus** (owner: the stage was too loud next to the guitar). Facing a nearby foreground source (music, voices) ducks other prominent sounds more than loudness alone would, like selective hearing: weight = proximity (full within 3 m, none beyond 10 m) × facing (full within 20°, none beyond 60°), smoothed with τ 0.5 s. At full attention the stage drops 7 dB with a lowpass to 5 kHz, and other music/voices drop 3 dB. The focused source and ambience are never ducked. All amounts are in `config.yaml` (`audio.attention`); `strength` scales it, so a later focus/defocus button or item can change it. Pure functions in `audio/attention.ts`. M8's conversation focus (§3.6) will use the same per-source duck. The base stage emitters were also lowered 3 dB.
+15. **Every positional sound is delayed by distance** at 343 m/s (`propagation`, default on per category), not only the stage (§3.2). Moving sources and a moving listener get natural Doppler (helicopters and vehicles later). A delay jump over 20 ms snaps instead of gliding.
+16. **Dev-only 10× speed (G).** A `debugSpeed` command that the sim accepts only when created with `debug: true` (dev builds). Sprint stays 3.5 m/s in content.
 
 ---
 
@@ -210,7 +213,7 @@ AudioBufferSourceNode (loop)   or   MediaElementAudioSourceNode (long stage trac
   → GainNode        "distance" (our curve, set via setTargetAtTime every frame)
   → BiquadFilter    "air"      (lowpass, cutoff from distance)
   → BiquadFilter    "occlusion" (lowpass, optional; bypassed at 20 kHz when unused)
-  → [DelayNode     "propagation"]  only for category stage (distance / 343 m/s)
+  → DelayNode      "propagation"  (distance / 343 m/s; every category, §0.15)
   ├→ Spatializer (HRTF PannerNode | equal-power PannerNode | VBAP gain fan-out)
   │     → category bus GainNode → focus/duck GainNode → master → limiter → destination
   └→ GainNode "reverbSend" (increases with distance) → reverb bus (ConvolverNode) → master
