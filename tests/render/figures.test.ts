@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { evaluatePose, strumAngle, type PoseName } from '../../src/render/figures/poses.ts';
+import { evaluatePose, GAIT_CYCLE_HEIGHTS, POSE_NAMES, poseForActivity, strumAngle, type PoseName } from '../../src/render/figures/poses.ts';
 import { proportions, Rig } from '../../src/render/figures/skeleton.ts';
 
 const p = proportions(1.75, 0.4);
@@ -67,6 +67,79 @@ describe('rig and poses (plan §4.1)', () => {
     const rest = Math.min(...a);
     expect(a.filter((h) => h < rest + 0.02).length).toBeGreaterThan(a.length * 0.15);
     expect(Math.max(...a) - rest).toBeGreaterThan(0.15);
+  });
+});
+
+describe('M6 poses', () => {
+  const ALL_POINTS = ['pelvis', 'neck', 'head', 'handL', 'handR', 'elbowL', 'elbowR', 'kneeL', 'kneeR', 'footL', 'footR', 'toeL', 'toeR'] as const;
+  const posed = (name: PoseName, t: number, extra: { beat?: number; walked?: number } = {}) => evaluatePose(name, t, { seed: 'b', proportions: p, ...extra });
+
+  it.each(POSE_NAMES)('%s: no joint goes below the ground', (name) => {
+    for (let t = 0; t < 12; t += 0.23) {
+      rig.solve(p, posed(name, t, { beat: t * 1.7, walked: t * 1.4 }));
+      for (const j of ALL_POINTS) expect(y(j), `${name} ${j} at t=${t.toFixed(2)}`).toBeGreaterThan(-0.03);
+    }
+  });
+
+  it('walk: each foot stays put on the ground during its stance (phase comes from distance walked)', () => {
+    const cycle = GAIT_CYCLE_HEIGHTS * p.height;
+    // Left stance is the first half of the cycle, right stance the second.
+    for (const [foot, from] of [['footL', 0], ['footR', cycle / 2]] as const) {
+      const zs: number[] = [];
+      for (let i = 0; i <= 20; i++) {
+        const walked = from + (i / 20) * (cycle / 2) * 0.98;
+        rig.solve(p, posed('walk', 0, { walked }));
+        expect(y(foot)).toBeLessThan(0.06);
+        // The figure walks towards −Z: world z = local z − walked.
+        zs.push(rig.position(foot, v).z - walked);
+      }
+      // Without phase locking it would slide by the half-cycle walked (~0.74 m).
+      expect(Math.max(...zs) - Math.min(...zs)).toBeLessThan(0.04);
+    }
+  });
+
+  it('walk: legs swing in opposition and the cycle repeats every GAIT_CYCLE_HEIGHTS × height', () => {
+    const cycle = GAIT_CYCLE_HEIGHTS * p.height;
+    rig.solve(p, posed('walk', 0, { walked: cycle / 4 }));
+    const zL = rig.position('footL', v).z, zR = rig.position('footR', v).z;
+    expect(zL).toBeLessThan(zR - 0.3); // left foot forward (−Z)
+    rig.solve(p, posed('walk', 0, { walked: cycle / 4 + cycle }));
+    expect(rig.position('footL', v).z).toBeCloseTo(zL, 6);
+  });
+
+  it('sleep: lying flat', () => {
+    for (let t = 0; t < 10; t += 0.5) {
+      rig.solve(p, posed('sleep', t));
+      for (const j of ALL_POINTS) expect(y(j)).toBeLessThan(0.35);
+    }
+    rig.solve(p, posed('sleep', 0));
+    expect(Math.abs(rig.position('head', v).z - rig.position('footL', v).z)).toBeGreaterThan(1.2);
+  });
+
+  it('dance: the knees bend on the beat (pelvis lowest on the beat)', () => {
+    const py = (beat: number) => posed('dance', 0, { beat }).pelvisY;
+    for (const b of [4, 5]) {
+      expect(py(b)).toBeLessThan(py(b + 0.5));
+    }
+  });
+
+  it('drums: right stick hits every eighth, left stick on beats 2 and 4', () => {
+    const hand = (j: 'handL' | 'handR', beat: number) => {
+      rig.solve(p, posed('play_drums', 0, { beat }));
+      return y(j);
+    };
+    for (const b of [8, 8.5, 9, 9.5]) expect(hand('handR', b)).toBeLessThan(hand('handR', b + 0.25) - 0.03);
+    expect(hand('handL', 9)).toBeLessThan(hand('handL', 8) - 0.05); // beat index 9 = "2" of the bar
+  });
+
+  it('activities map to poses', () => {
+    expect(poseForActivity('dance')).toBe('dance');
+    expect(poseForActivity('sleep')).toBe('sleep');
+    expect(poseForActivity('walk')).toBe('walk');
+    expect(poseForActivity('watchStage')).toBe('idle');
+    expect(poseForActivity('eat')).toBe('sit');
+    expect(poseForActivity('play_drums')).toBe('play_drums');
+    expect(poseForActivity('nonsense')).toBe('idle');
   });
 });
 
