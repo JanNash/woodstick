@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attentionOffsets, attentionTarget, attentionWeight, smoothAttention, type AttentionConfig } from '../../src/audio/attention.ts';
+import { attentionOffsets, attentionTarget, attentionWeight, smoothAttention, stepDucks, type AttentionConfig } from '../../src/audio/attention.ts';
 import { loadContentFromDisk } from '../../tools/nodeContent.ts';
 
 const { registry } = await loadContentFromDisk();
@@ -56,5 +56,26 @@ describe('attention focus (plan §0.14)', () => {
     let a = 0;
     for (let i = 0; i < 300; i++) a = smoothAttention(a, 1, 1 / 60, 0.5);
     expect(a).toBeGreaterThan(0.99);
+  });
+});
+
+describe('focus handover (review M3)', () => {
+  it('moving focus between two sources changes each duck smoothly (< 0.5 dB per 16 ms frame)', () => {
+    const ducks = new Map<string, number>();
+    const ids = ['a', 'b'];
+    const dbOf = (id: string) => attentionOffsets('music', false, ducks.get(id) ?? 0, cfg).db;
+    for (let i = 0; i < 200; i++) stepDucks(ducks, ids, 'a', 1, 1 / 60, cfg.tau);
+    expect(dbOf('a')).toBeCloseTo(0);
+    expect(dbOf('b')).toBeCloseTo(-3, 1);
+    let pa = dbOf('a'), pb = dbOf('b');
+    for (let i = 0; i < 200; i++) {
+      stepDucks(ducks, ids, 'b', 1, 1 / 60, cfg.tau);
+      expect(Math.abs(dbOf('a') - pa)).toBeLessThan(0.5);
+      expect(Math.abs(dbOf('b') - pb)).toBeLessThan(0.5);
+      pa = dbOf('a');
+      pb = dbOf('b');
+    }
+    expect(dbOf('a')).toBeCloseTo(-3, 1);
+    expect(dbOf('b')).toBeCloseTo(0, 1);
   });
 });

@@ -75,3 +75,12 @@ export function attentionOffsets(category: string, isFocus: boolean, amount: num
   if (isFocus || !duck || amount <= 0) return { db: 0, cutoff: 20000 };
   return { db: duck.db * amount, cutoff: duck.lpf === undefined ? 20000 : 20000 * (duck.lpf / 20000) ** Math.min(amount, 1) };
 }
+
+/**
+ * Per-source duck amounts (review M3): each source eases towards its own target (0 for the
+ * focus, the attention amount for everyone else), so when focus moves from one source to
+ * another, one fades back in while the other fades down, with no step.
+ */
+export function stepDucks(ducks: Map<string, number>, ids: readonly string[], focusId: string | null, amount: number, dt: number, tau: number): void {
+  for (const id of ids) ducks.set(id, smoothAttention(ducks.get(id) ?? 0, id === focusId ? 0 : amount, dt, tau));
+}

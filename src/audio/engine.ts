@@ -7,7 +7,7 @@ import { Smoothed } from './params.ts';
 import { makeImpulseResponse } from './reverbIr.ts';
 import { PositionalSource, type SourceDef } from './source.ts';
 import { selectVoices } from './voices.ts';
-import { attentionOffsets, attentionTarget, smoothAttention, type AttentionCandidate } from './attention.ts';
+import { attentionOffsets, attentionTarget, smoothAttention, stepDucks, type AttentionCandidate } from './attention.ts';
 import type { AudioEntry } from '../content/schemas/audio.ts';
 
 type AudioConfig = z.infer<typeof AudioConfigSchema>;
@@ -71,6 +71,7 @@ export class AudioEngine {
   /** Multiplies the attention duck; a later focus/defocus item can change it. */
   attentionStrength = 1;
   private lastUpdate = -1;
+  private readonly ducks = new Map<string, number>();
   readonly errors: string[] = [];
 
   get ctx(): AudioContext | null {
@@ -140,17 +141,16 @@ export class AudioEngine {
     for (const s of this.sources) {
       if (s.measure(pos) && s.buffer && s.position) holders.push({ id: s.def.id, category: s.def.category, pos: s.position });
     }
-    // Attention focus (plan §0.14): smoothed amount, then per-source duck.
+    // Attention focus (plan §0.14): each source's duck eases towards its own target.
     const att = this.config.attention;
     const target = attentionTarget(pos, fwd, holders, att);
-    if (target.focusId !== null) this.attentionFocus = target.focusId;
+    this.attentionFocus = target.focusId;
     this.attention = smoothAttention(this.attention, target.amount, dt, att.tau);
-    if (this.attention < 0.01 && target.amount === 0) this.attentionFocus = null;
-    const amount = this.attention * this.attentionStrength;
+    stepDucks(this.ducks, this.sources.map((s) => s.def.id), target.focusId, target.amount, dt, att.tau);
     const candidates = [];
     for (const s of this.sources) {
       if (!s.position || !s.buffer) continue;
-      const o = attentionOffsets(s.def.category, s.def.id === this.attentionFocus, amount, att);
+      const o = attentionOffsets(s.def.category, false, (this.ducks.get(s.def.id) ?? 0) * this.attentionStrength, att);
       s.applyAttention(o.db, o.cutoff);
       candidates.push({ id: s.def.id, distance: s.distance, maxDistance: s.def.curve.max_distance, gainDb: s.gainDb, active: s.active });
     }
