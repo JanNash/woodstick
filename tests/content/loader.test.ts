@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import { basePack, load } from './helpers.ts';
+
+describe('content loader: valid content', () => {
+  it('loads the fixture pack without errors', async () => {
+    const { messages, registry } = await load(basePack());
+    expect(messages).toEqual([]);
+    expect(registry.npcs.map((n) => n.id)).toEqual(['sunny']);
+    expect(registry.actName('act_b')).toBe('Act B & Friends');
+    expect(registry.compiledDialogue.has('sunny.ink')).toBe(true);
+    expect(registry.config?.player.walk_speed).toBe(1.4); // default applied
+  });
+});
+
+describe('content loader: error messages name file and field', () => {
+  it('M1 AC: a typo `nmae:` gives Required + Unknown field', async () => {
+    const files = basePack();
+    files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('name: Sunny', 'nmae: Sunny');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/npcs/sunny.yaml: name: Required');
+    expect(messages).toContain('base/npcs/sunny.yaml: nmae: Unknown field');
+  });
+
+  it('unknown nested key has the full path', async () => {
+    const files = basePack();
+    files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('build: 0.3', 'build: 0.3, hiar: long');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/npcs/sunny.yaml: look.hiar: Unknown field');
+  });
+
+  it('wrong type', async () => {
+    const files = basePack();
+    files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('height: 1.65', 'height: tall');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/npcs/sunny.yaml: look.height: Invalid input: expected number, received string');
+  });
+
+  it('list entries keep their index in the path', async () => {
+    const files = basePack();
+    files['base/lineup.yaml'] = files['base/lineup.yaml']!.replace('from: "Sat 20:30"', 'from: "Sat 8pm"');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/lineup.yaml: acts.1.from: Expected a festival time like "Sat 19:00" (Fri–Mon, 24 h)');
+  });
+
+  it('YAML syntax errors carry the line', async () => {
+    const files = basePack();
+    files['base/items.yaml'] = '- { id: harmonica, name: Harmonica\n- broken: [\n';
+    const { messages } = await load(files);
+    expect(messages.some((m) => /^base\/items\.yaml:\d+: YAML: /.test(m))).toBe(true);
+  });
+
+  it('a file listed in mod.yaml but missing', async () => {
+    const files = basePack();
+    delete files['base/items.yaml'];
+    const { messages } = await load(files);
+    expect(messages).toContain('base/items.yaml: File not found (listed in mod.yaml)');
+  });
+
+  it('M1 AC: a broken Ink choice shows file and line (offset for the prepended EXTERNALs)', async () => {
+    const files = basePack({ 'base/dialogue/sunny.ink': '=== start ===\nHi.\n* [Bye -> END\n' });
+    const { messages } = await load(files);
+    expect(messages).toEqual([
+      "base/dialogue/sunny.ink:3: Ink: Expected closing ']' for weave-style option but saw '-> END'",
+    ]);
+  });
+
+  it('an Ink file without the start knot', async () => {
+    const files = basePack({ 'base/dialogue/sunny.ink': '=== hello ===\nHi.\n-> END\n' });
+    const { messages } = await load(files);
+    expect(messages).toContain('base/dialogue/sunny.ink: Ink: missing the "=== start ===" knot (the entry point)');
+  });
+
+  it('a condition with two operators or a misspelt operator', async () => {
+    const files = basePack();
+    files['base/quests/q.yaml'] = files['base/quests/q.yaml']!
+      .replace('complete_when: { has_item: harmonica }', 'complete_when: { has_item: harmonica, flag: x }')
+      .replace('while: { quest_state: { q: active } }', 'while: { quest_sate: { q: active } }');
+    const { messages } = await load(files);
+    expect(messages).toContain(
+      'base/quests/q.yaml: objectives.0.complete_when: A condition needs exactly one operator (all, any, not, flag, has_item, quest_state, time_between, act_playing)',
+    );
+    expect(messages).toContain('base/quests/q.yaml: spawns.0.while.quest_sate: Unknown field');
+  });
+});
+
+describe('content loader: cross-references', () => {
+  it('unknown references', async () => {
+    const files = basePack();
+    files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('home: tent_1', 'home: fire_1').replace('area: field', 'area: nowhere');
+    files['base/quests/q.yaml'] = files['base/quests/q.yaml']!.replace('has_item: harmonica', 'has_item: kazoo');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/npcs/sunny.yaml: home: "fire_1" is a campfire, not a tent');
+    expect(messages).toContain('base/npcs/sunny.yaml: schedule.0.area: Unknown area "nowhere"');
+    expect(messages).toContain('base/quests/q.yaml: objectives.0.complete_when.has_item: Unknown item "kazoo"');
+  });
+
+  it('overlapping acts and schedule entries', async () => {
+    const files = basePack();
+    files['base/lineup.yaml'] = files['base/lineup.yaml']!.replace('from: "Sat 20:30"', 'from: "Sat 19:30"');
+    files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('from: "Sat 18:00", to: "Sun 02:00"', 'from: "Sat 17:00", to: "Sun 02:00"');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/lineup.yaml: acts.1.from: Overlaps act "act_a" (base/lineup.yaml, ends Sat 20:00)');
+    expect(messages).toContain('base/npcs/sunny.yaml: schedule.1.from: Overlaps the previous entry (ends Sat 18:00)');
+  });
+
+  it('strum bpm must match the attached audio asset', async () => {
+    const files = basePack();
+    files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('bpm: 92', 'bpm: 96');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/npcs/sunny.yaml: bpm: bpm 96 doesn\'t match audio "guitar" (bpm 92)');
+  });
+
+  it('act without a parody name', async () => {
+    const files = basePack({ 'base/names.yaml': 'acts:\n  act_a: "A"\n' });
+    const { messages } = await load(files);
+    expect(messages).toContain('base/lineup.yaml: acts.1.id: No name for act "act_b" in names.yaml');
+  });
+
+  it('missing audio file (validate CLI checks files exist)', async () => {
+    const files = basePack();
+    delete files['base/audio/music/guitar.wav'];
+    const { messages } = await load(files);
+    expect(messages).toContain('base/audio/audio.yaml: 0.files.wav: Audio file not found: audio/music/guitar.wav (run `npm run gen-audio`)');
+  });
+
+  it('licences: NC needs allow_nc; --commercial lists every NC file', async () => {
+    const files = basePack();
+    files['base/mod.yaml'] = files['base/mod.yaml']!.replace('allow_nc: true', 'allow_nc: false');
+    expect((await load(files)).messages).toContain(
+      "base/audio/audio.yaml: 1.source.license: CC-BY-NC-4.0 isn't allowed in this pack (set allow_nc: true in mod.yaml)",
+    );
+    expect((await load(basePack(), { commercial: true })).messages).toEqual([
+      'base/audio/audio.yaml: 1.source.license: Non-commercial licence CC-BY-NC-4.0 (replace for a commercial build)',
+    ]);
+  });
+
+  it('CC-BY needs a url', async () => {
+    const files = basePack();
+    files['base/audio/audio.yaml'] = files['base/audio/audio.yaml']!.replace(', url: "https://freesound.org/s/1/"', '');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/audio/audio.yaml: 1.source.url: CC-BY licences need a url for attribution');
+  });
+});
