@@ -122,6 +122,13 @@ describe('content loader: cross-references', () => {
     expect(messages).toContain('base/npcs/sunny.yaml: schedule.1.from: Overlaps the previous entry (ends Sat 18:00)');
   });
 
+  it('a loop with a bpm must hold whole beats', async () => {
+    const files = basePack();
+    files['base/audio/audio.yaml'] = files['base/audio/audio.yaml']!.replace('  bpm: 92\n', '  bpm: 92\n  loop: { start: 0, end: 21 }\n');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/audio/audio.yaml: 0.loop: Loop is 32.20 beats at 92 bpm; make it a whole number of beats');
+  });
+
   it('strum needs a guitar; seated activities need a place', async () => {
     const files = basePack();
     files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('activity: sit, place: fire_1', 'activity: strum, place: fire_1');

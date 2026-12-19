@@ -109,6 +109,15 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
     });
   }
 
+  // Music with a bpm drives animation from the loop phase: a loop must hold whole beats,
+  // or the beat would drift after every wrap (review M2).
+  for (const [, entry] of reg.list<AudioEntry>('audio')) {
+    const a = entry.value;
+    if (a.bpm === undefined || a.loop === undefined) continue;
+    const beats = ((a.loop.end - a.loop.start) * a.bpm) / 60;
+    if (Math.abs(beats - Math.round(beats)) > 0.01) at(entry, 'loop', `Loop is ${beats.toFixed(2)} beats at ${a.bpm} bpm; make it a whole number of beats`);
+  }
+
   // Static sound emitters in map regions.
   for (const [, entry] of reg.list<Region>('region')) {
     const ids = new Set<string>();
