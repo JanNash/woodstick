@@ -1,0 +1,61 @@
+import { z } from 'zod';
+import { Color, Id, XZ } from './common.ts';
+
+/** Collision/visual footprint. Boxes are axis-aligned in the prop's local frame (rotated by rot_deg). */
+export const ShapeSchema = z.union([
+  z.strictObject({ box: z.strictObject({ w: z.number().positive(), d: z.number().positive(), h: z.number().positive() }) }),
+  z.strictObject({ circle: z.strictObject({ r: z.number().positive(), h: z.number().positive() }) }),
+]);
+
+export const PROP_KINDS = ['tent', 'stage', 'speaker_tower', 'campfire', 'sign', 'log', 'rock', 'tree', 'fence'] as const;
+
+export const PropSchema = z.strictObject({
+  id: Id,
+  kind: z.enum(PROP_KINDS),
+  /** Position relative to the region origin, metres. */
+  at: XZ,
+  rot_deg: z.number().default(0),
+  shape: ShapeSchema,
+  /** false = walk-through (e.g. a sign's thin post). */
+  solid: z.boolean().default(true),
+  color: Color.optional(),
+});
+
+export const AreaSchema = z.strictObject({
+  id: Id,
+  center: XZ,
+  radius: z.number().positive(),
+});
+
+export const TerrainSchema = z.strictObject({
+  base_height: z.number().default(0),
+  /** Natural bowl: ground rises with distance from `center` beyond `flat_radius`. */
+  bowl: z.strictObject({ center: XZ, flat_radius: z.number().min(0), grade: z.number() }),
+  noise: z.strictObject({ amplitude: z.number().min(0), scale: z.number().positive(), seed: z.union([z.string(), z.number()]) }),
+  mud: z.array(z.strictObject({ at: XZ, radius: z.number().positive() })).default([]),
+  /** Grid resolution of the render mesh (metres per cell). */
+  cell: z.number().positive().default(2),
+});
+
+/**
+ * A region of the world (plan M2): one per map file entry. The MVP has one,
+ * "festival_hill"; the walk-in from White Lake adds more.
+ */
+export const RegionSchema = z.strictObject({
+  id: Id,
+  name: z.string().min(1),
+  /** Region origin in world metres. */
+  origin: XZ,
+  /** Walkable bounds relative to the origin. */
+  bounds: z.strictObject({ min_x: z.number(), max_x: z.number(), min_z: z.number(), max_z: z.number() })
+    .refine((b) => b.min_x < b.max_x && b.min_z < b.max_z, 'min must be less than max'),
+  terrain: TerrainSchema,
+  props: z.array(PropSchema).default([]),
+  areas: z.array(AreaSchema).default([]),
+});
+
+/** <pack>/map.yaml */
+export const MapFileSchema = z.strictObject({ regions: z.array(RegionSchema).min(1) });
+export type Region = z.infer<typeof RegionSchema>;
+export type Prop = z.infer<typeof PropSchema>;
+export type Area = z.infer<typeof AreaSchema>;
