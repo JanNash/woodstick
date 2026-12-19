@@ -100,7 +100,14 @@ export async function boot(container: HTMLElement): Promise<void> {
 
   start.el.addEventListener('click', () => void tryEnter(start));
   pause.resumeButton.addEventListener('click', () => void tryEnter(pause));
-  pause.onTimeScale((scale) => setScale(scale, 0.5));
+  // The time slider's setting survives reloads (owner request, 2026-12-19).
+  const TIME_KEY = 'woodstick.timeScale';
+  const storedScale = Number(localStorage.getItem(TIME_KEY));
+  if (localStorage.getItem(TIME_KEY) !== null && Number.isFinite(storedScale) && storedScale >= 0 && storedScale <= config.clock.max_scale) setScale(storedScale, 0);
+  pause.onTimeScale((scale) => {
+    setScale(scale, 0.5);
+    localStorage.setItem(TIME_KEY, String(scale));
+  });
   pause.setVolume(audio.volumeLevel);
   pause.onVolume((v) => {
     audio.setVolume(v);
