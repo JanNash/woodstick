@@ -36,8 +36,8 @@ export const PROGRESSIONS = {
 } as const;
 export type ProgressionName = keyof typeof PROGRESSIONS;
 
-function strum(buf: LoopBuffer, rng: Rng, t: number, chord: string, down: boolean, amp: number, opts: { decay?: number; bright?: number; spread?: number } = {}): void {
-  const notes = CHORDS[chord]!;
+function strum(buf: LoopBuffer, rng: Rng, t: number, chord: string, down: boolean, amp: number, opts: { decay?: number; bright?: number; spread?: number; transpose?: number } = {}): void {
+  const notes = CHORDS[chord]!.map((f) => f * (opts.transpose ?? 1));
   const order = down ? notes : [...notes].reverse().slice(0, 4);
   const spread = opts.spread ?? 0.012;
   order.forEach((f, i) => {
@@ -60,13 +60,19 @@ export function acousticStrum(seed: string, bpm: number): Rendered {
   return { channels: [buf.data], loop: { start: 0, end: buf.seconds } };
 }
 
-/** Generic band jam: drums, bass roots, distorted strummed chords. Mono (one PA tower). */
+/**
+ * Generic band jam: drums, bass roots, distorted strummed chords. Stereo in the late-60s
+ * hard-panned style: left = drums + rhythm guitar, right = bass + a second guitar on the
+ * off-beats + shaker. The two channels share tempo and chords but no sounds, so two PA
+ * towers fed one channel each don't comb-filter (review A1).
+ */
 export function bandJam(seed: string, bpm: number, progression: ProgressionName, drive: number): Rendered {
   const rng = new Rng(seed);
   const beat = 60 / bpm;
   const chords = PROGRESSIONS[progression];
   const bars = chords.length;
-  const buf = new LoopBuffer(bars * 4 * beat);
+  const L = new LoopBuffer(bars * 4 * beat);
+  const R = new LoopBuffer(bars * 4 * beat);
   const kick = () => {
     const n = Math.round(0.35 * SR);
     const out = new Float32Array(n);
@@ -84,29 +90,33 @@ export function bandJam(seed: string, bpm: number, progression: ProgressionName,
     return n;
   };
   const hat = () => biquad(envelope(noise(rng, 0.06), 0.0005, 0.018), 'highpass', 7000, 0.7);
+  const shaker = () => biquad(envelope(noise(rng, 0.09), 0.02, 0.03), 'bandpass', 5000, 1.2);
+  const guitarBar = (chord: string, hits: readonly (readonly [number, boolean, number])[], octave: number) => {
+    const g = new LoopBuffer(4 * beat + 2.5);
+    for (const [pos, down, amp] of hits) strum(g, rng, pos * beat, chord, down, amp, { decay: 0.9975, bright: octave > 1 ? 0.9 : 0.8, spread: 0.006, transpose: octave });
+    for (let i = 0; i < g.data.length; i++) g.data[i] = Math.tanh(g.data[i]! * drive) / Math.tanh(drive);
+    return biquad(g.data, 'lowpass', 3500, 0.7);
+  };
   const K = kick();
   chords.forEach((chord, bar) => {
     const t0 = bar * 4 * beat;
     for (let b = 0; b < 4; b++) {
-      if (b === 0 || b === 2 || (b === 3 && rng.next() < 0.3)) buf.add(t0 + b * beat, K, 0.9);
-      if (b === 1 || b === 3) buf.add(t0 + b * beat, snare(), 0.55);
-      for (let e = 0; e < 2; e++) buf.add(t0 + (b + e / 2) * beat, hat(), e === 0 ? 0.25 : 0.15);
-      // Bass: root on each beat, saw through a lowpass.
+      if (b === 0 || b === 2 || (b === 3 && rng.next() < 0.3)) L.add(t0 + b * beat, K, 0.9);
+      if (b === 1 || b === 3) L.add(t0 + b * beat, snare(), 0.55);
+      for (let e = 0; e < 2; e++) L.add(t0 + (b + e / 2) * beat, hat(), e === 0 ? 0.25 : 0.15);
+      for (let e = 0; e < 4; e++) R.add(t0 + (b + e / 4) * beat + rng.range(0, 0.01), shaker(), e % 2 === 0 ? 0.2 : 0.12);
+      // Bass (right): root on each beat, saw through a lowpass.
       const f = ROOT[chord]! * (b === 2 && rng.next() < 0.5 ? 1.5 : 1);
       const n = Math.round(beat * 0.9 * SR);
       const bass = new Float32Array(n);
       for (let i = 0; i < n; i++) bass[i] = (((f * i) / SR) % 1) * 2 - 1;
-      buf.add(t0 + b * beat, envelope(biquad(bass, 'lowpass', 400, 0.8), 0.005, 0.35), 0.45);
+      R.add(t0 + b * beat, envelope(biquad(bass, 'lowpass', 400, 0.8), 0.005, 0.35), 0.6);
     }
-    // Chords: strums on beats 1 and 3 plus an upstroke.
-    const guitar = new LoopBuffer(4 * beat + 2.5);
-    for (const [pos, down, amp] of [[0, true, 1], [2, true, 0.8], [2.5, false, 0.5], [3.5, false, 0.4]] as const) {
-      strum(guitar, rng, pos * beat, chord, down, amp, { decay: 0.9975, bright: 0.8, spread: 0.006 });
-    }
-    for (let i = 0; i < guitar.data.length; i++) guitar.data[i] = Math.tanh(guitar.data[i]! * drive) / Math.tanh(drive);
-    buf.add(t0, biquad(guitar.data, 'lowpass', 3500, 0.7), 0.35);
+    // Rhythm guitar (left) on 1 and 3; second guitar (right) on the off-beats, an octave up.
+    L.add(t0, guitarBar(chord, [[0, true, 1], [2, true, 0.8], [2.5, false, 0.5], [3.5, false, 0.4]], 1), 0.4);
+    R.add(t0, guitarBar(chord, [[0.5, false, 0.6], [1.5, false, 0.6], [2.5, false, 0.6], [3.5, false, 0.6]], 2), 0.35);
   });
-  return { channels: [buf.data], loop: { start: 0, end: buf.seconds } };
+  return { channels: [L.data, R.data], loop: { start: 0, end: L.seconds } };
 }
 
 /** Changeover: sparse guitar tuning plucks and mic-thump hits. */
