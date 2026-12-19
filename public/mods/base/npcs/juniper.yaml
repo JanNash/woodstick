@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../_schemas/npc.json
+id: juniper
+name: Juniper
+look: { height: 1.58, build: 0.45, hair: long, tint: "#a8563a", prop: none }
+schedule:
+  - { from: "Sat 17:30", to: "Sun 01:00", activity: talk, place: campfire_2 }

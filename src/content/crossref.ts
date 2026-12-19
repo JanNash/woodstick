@@ -11,6 +11,7 @@ import { parseFestivalTime } from './time.ts';
  * also names the patch's file.
  */
 /** Categories that can be positional sources (ambience beds are stereo and non-positional). */
+const SEATED_ACTIVITIES = new Set(['sit', 'strum', 'talk']);
 const POSITIONAL = new Set(['stage', 'music', 'voices', 'ambienceSpot', 'sfx']);
 
 export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<LoadOptions, 'fileExists' | 'commercial'>): Promise<ContentError[]> {
@@ -95,6 +96,10 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
         at(entry, 'bpm', `bpm ${n.bpm} doesn't match audio "${n.audio}" (bpm ${a.value.bpm})`);
       }
     }
+    n.schedule.forEach((s, i) => {
+      if (s.activity === 'strum' && n.look.prop !== 'guitar') at(entry, `schedule.${i}.activity`, 'strum needs look.prop: guitar');
+      if (SEATED_ACTIVITIES.has(s.activity) && s.place === undefined) at(entry, `schedule.${i}`, `${s.activity} needs a place (a prop to sit at)`);
+    });
     if (n.audio !== undefined) {
       const a = audio(n.audio);
       if (a && !POSITIONAL.has(a.value.category)) at(entry, 'audio', `Audio "${n.audio}" is category ${a.value.category}; positional sources can't be ambience beds`);

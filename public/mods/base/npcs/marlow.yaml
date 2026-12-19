@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../_schemas/npc.json
+# One of the three talkers at campfire 2 (plan M5).
+id: marlow
+name: Marlow
+look: { height: 1.86, build: 0.2, hair: short, tint: "#6f7f4a", prop: hat }
+schedule:
+  - { from: "Sat 17:30", to: "Sun 01:30", activity: talk, place: campfire_2 }

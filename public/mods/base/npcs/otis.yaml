@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../_schemas/npc.json
+id: otis
+name: Otis
+look: { height: 1.74, build: 0.7, hair: afro, tint: "#4a5f86", prop: cup }
+schedule:
+  - { from: "Sat 18:00", to: "Sun 02:00", activity: talk, place: campfire_2 }

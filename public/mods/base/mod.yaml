@@ -7,7 +7,7 @@ allow_nc: true
 files:
   config: [config.yaml]
   map: [map.yaml]
-  npcs: [npcs/sunny.yaml]
+  npcs: [npcs/sunny.yaml, npcs/marlow.yaml, npcs/juniper.yaml, npcs/otis.yaml]
   dialogue: [dialogue/sunny.ink]
   quests: [quests/lost_harmonica.yaml]
   items: [items.yaml]

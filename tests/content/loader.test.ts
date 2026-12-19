@@ -122,6 +122,17 @@ describe('content loader: cross-references', () => {
     expect(messages).toContain('base/npcs/sunny.yaml: schedule.1.from: Overlaps the previous entry (ends Sat 18:00)');
   });
 
+  it('strum needs a guitar; seated activities need a place', async () => {
+    const files = basePack();
+    files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('activity: sit, place: fire_1', 'activity: strum, place: fire_1');
+    files['base/npcs/sunny.yaml'] += '  - { from: "Sun 02:00", to: "Sun 03:00", activity: talk, area: field }\n';
+    const { messages } = await load(files);
+    expect(messages).toEqual(expect.arrayContaining([
+      'base/npcs/sunny.yaml: schedule.1.activity: strum needs look.prop: guitar',
+      'base/npcs/sunny.yaml: schedule.2: talk needs a place (a prop to sit at)',
+    ]));
+  });
+
   it('checks map sound emitters: audio id, prop and category', async () => {
     const files = basePack();
     files['base/audio/audio.yaml'] += `- id: bed

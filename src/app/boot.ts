@@ -41,7 +41,11 @@ export async function boot(container: HTMLElement): Promise<void> {
   // Audio (plan M4): sources from content; the context starts on the first click.
   let festivalTime = sim.festivalTime;
   audio.configure(config.audio, (id) => resolveAudio(registry, id));
-  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, () => festivalTime)) audio.addSource(def);
+  const npcPosition = (id: string) => {
+    const n = sim.current.npcs.find((x) => x.id === id);
+    return n?.present ? n.pos : null;
+  };
+  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcPosition)) audio.addSource(def);
   const VOLUME_KEY = 'woodstick.volume';
   const storedVolume = Number(localStorage.getItem(VOLUME_KEY) ?? '0.8');
   audio.setVolume(Number.isFinite(storedVolume) ? storedVolume : 0.8);
