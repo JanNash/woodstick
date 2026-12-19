@@ -53,7 +53,7 @@ export function buildSourceDefs(
       const prop = s.prop !== undefined ? region.props.find((p) => p.id === s.prop) : undefined;
       const xz = prop ? prop.at : s.at!;
       const pos = placePos(region, terrain, xz.x, xz.z, s.height);
-      defs.push({ id: `${region.id}/${s.id}`, ...b, position: () => pos });
+      defs.push({ id: `${region.id}/${s.id}`, ...b, channel: s.channel, sync: s.sync === undefined ? undefined : `${region.id}/${s.sync}`, position: () => pos });
     }
   }
 

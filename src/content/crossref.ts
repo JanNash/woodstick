@@ -115,6 +115,16 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
       else if (!POSITIONAL.has(a.value.category)) at(entry, `sounds.${i}.audio`, `Audio "${snd.audio}" is category ${a.value.category}; positional sources can't be ambience beds`);
       if (snd.prop !== undefined && !entry.value.props.some((p) => p.id === snd.prop)) at(entry, `sounds.${i}.prop`, `Unknown prop "${snd.prop}" in region ${entry.value.id}`);
     });
+    // Two emitters in one sync group playing the same channel of the same audio send an
+    // identical signal from two places: a comb filter that sweeps as you walk (review A1).
+    const seen = new Map<string, string>();
+    entry.value.sounds.forEach((snd, i) => {
+      if (snd.sync === undefined) return;
+      const key = `${snd.sync}|${snd.audio}|${snd.channel ?? 'mono'}`;
+      const other = seen.get(key);
+      if (other) at(entry, `sounds.${i}`, `"${snd.id}" plays the same signal as "${other}" in sync group ${snd.sync} (comb filtering); use another channel or file`);
+      else seen.set(key, snd.id);
+    });
   }
 
   // Quests and items.

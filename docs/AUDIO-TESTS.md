@@ -19,7 +19,7 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 2 | Front/back | M4 | Facing the guitar, turn 180°. It moves smoothly around to the back and doesn't jump or collapse to the centre. |
 | 3 | Left/right sweep | M5 | Walk in a circle around the chatter group (campfire 2). The voices track direction continuously. |
 | 4 | Distance | M4 | Walk from the guitar (2 m) to 50 m away. It gets quieter, duller and more reverberant, and is gone or nearly inaudible by about 60 m. |
-| 5 | Stage presence | M4 | From the far edge of the map (south, z ≈ 250) the stage is still the main background sound, never silent, and sounds big and distant. |
+| 5 | Stage presence | M4 | From the far edge of the map (south, z ≈ 250) the stage is still the main background sound, never silent, and sounds big and distant. Walk slowly between 50 m and 150 m from the stage: no flanging or whooshing. |
 | 6 | Dialogue focus | M8 | Open a dialogue near the stage path. The background ducks noticeably but not unnaturally, and comes back smoothly. |
 | 7 | Day/night | M10 | Fast-forward through dusk. Crickets fade in with no dip or jump in overall loudness. |
 | 8 | Act change | M6 | The crossfade between acts is clean, with no clicks. |

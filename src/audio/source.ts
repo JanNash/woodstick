@@ -1,4 +1,4 @@
-import { airCutoff, dbToGain, distanceGain, gainToDb, loopOffset, propagationDelay, reverbSend, type CategoryCurve } from './distance.ts';
+import { AIR_Q_DB, airCutoff, dbToGain, delayChange, distanceGain, epochFor, gainToDb, loopOffset, propagationDelay, reverbSend, type CategoryCurve } from './distance.ts';
 import { Smoothed } from './params.ts';
 import { createPanner } from './spatializers/hrtf.ts';
 import type { V3 } from './listener.ts';
@@ -12,6 +12,10 @@ export interface SourceDef {
   /** Manifest trim + per-emitter gain, dB. */
   gainDb: number;
   loop?: { start: number; end: number } | undefined;
+  /** Play one channel of a stereo buffer. */
+  channel?: 0 | 1 | undefined;
+  /** Loop-phase key: sources with the same key play in step (default: the source id). */
+  sync?: string | undefined;
   /** World position this frame; null = nowhere (silent, virtualized). */
   position(): V3 | null;
 }
@@ -22,6 +26,7 @@ interface Voice {
   gain: GainNode;
   air: BiquadFilterNode;
   delay: DelayNode | null;
+  delayNow: number;
   panner: PannerNode;
   send: GainNode;
   g: Smoothed;
@@ -80,22 +85,28 @@ export class PositionalSource {
     src.loopStart = loop.start;
     src.loopEnd = Math.min(loop.end, this.buffer.duration);
     const gain = new GainNode(ctx, { gain: 0 });
-    const air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: this.cutoff, Q: 0.5 });
-    const delay = c.propagation ? new DelayNode(ctx, { maxDelayTime: MAX_DELAY, delayTime: Math.min(MAX_DELAY, propagationDelay(this.distance, c)) }) : null;
+    const air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: this.cutoff, Q: AIR_Q_DB });
+    const delayNow = Math.min(MAX_DELAY, propagationDelay(this.distance, c));
+    const delay = c.propagation ? new DelayNode(ctx, { maxDelayTime: MAX_DELAY, delayTime: delayNow }) : null;
     const panner = createPanner(ctx, panningModel, this.pos);
     const send = new GainNode(ctx, { gain: reverbSend(this.distance, c) });
-    src.connect(gain).connect(air);
+    if (this.def.channel !== undefined && this.buffer.numberOfChannels > 1) {
+      const split = new ChannelSplitterNode(ctx, { numberOfOutputs: this.buffer.numberOfChannels });
+      src.connect(split);
+      split.connect(gain, this.def.channel);
+    } else src.connect(gain);
+    gain.connect(air);
     const tail: AudioNode = delay ? (air.connect(delay), delay) : air;
     tail.connect(panner).connect(bus);
     tail.connect(send).connect(reverb);
     const v: Voice = {
-      src, gain, air, delay, panner, send,
+      src, gain, air, delay, delayNow, panner, send,
       g: new Smoothed(gain.gain), f: new Smoothed(air.frequency), d: delay ? new Smoothed(delay.delayTime) : null, s: new Smoothed(send.gain),
       px: new Smoothed(panner.positionX, 0), py: new Smoothed(panner.positionY, 0), pz: new Smoothed(panner.positionZ, 0),
     };
-    // Fade in over FADE from silence; start where the loop "would be" (clock-anchored, epoch 0).
+    // Fade in over FADE from silence; start where the loop "would be" (clock-anchored).
     v.g.set(ctx, dbToGain(this.gainDb), FADE / 3);
-    src.start(ctx.currentTime, loopOffset(ctx.currentTime, 0, src.loopStart, src.loopEnd));
+    src.start(ctx.currentTime, loopOffset(ctx.currentTime, epochFor(this.def.sync ?? this.def.id), src.loopStart, src.loopEnd));
     this.voice = v;
   }
 
@@ -119,9 +130,23 @@ export class PositionalSource {
     const v = this.voice;
     if (!v || !this.pos) return;
     const c = this.def.curve;
-    v.g.set(ctx, dbToGain(this.gainDb));
+    const delay = Math.min(MAX_DELAY, propagationDelay(this.distance, c));
+    if (v.delay && v.d && delayChange(v.delayNow, delay) === 'snap') {
+      // A jump (teleport): dip, move the delay while silent, come back. Gliding it would bend the pitch.
+      const now = ctx.currentTime;
+      v.gain.gain.cancelScheduledValues(now);
+      v.gain.gain.setTargetAtTime(0, now, FADE / 3);
+      v.delay.delayTime.cancelScheduledValues(now);
+      v.delay.delayTime.setValueAtTime(delay, now + FADE * 2);
+      v.gain.gain.setTargetAtTime(dbToGain(this.gainDb), now + FADE * 2, FADE / 3);
+      v.d.forget(delay);
+      v.g.forget(dbToGain(this.gainDb));
+    } else {
+      v.g.set(ctx, dbToGain(this.gainDb));
+      v.d?.set(ctx, delay, 0.2);
+    }
+    v.delayNow = delay;
     v.f.set(ctx, this.cutoff);
-    v.d?.set(ctx, Math.min(MAX_DELAY, propagationDelay(this.distance, c)), 0.2);
     v.s.set(ctx, reverbSend(this.distance, c));
     v.px.set(ctx, this.pos.x);
     v.py.set(ctx, this.pos.y);

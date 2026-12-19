@@ -22,6 +22,10 @@ export class Smoothed {
     this.last = value;
     this.param.setTargetAtTime(value, ctx.currentTime, tau);
   }
+  /** Record a target scheduled elsewhere, so the next set() compares against it. */
+  forget(value: number): void {
+    this.last = value;
+  }
   /** Immediate value for a node that isn't audible yet. */
   init(value: number): void {
     this.last = value;

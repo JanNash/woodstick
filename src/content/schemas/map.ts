@@ -47,6 +47,13 @@ export const SoundSchema = z
     /** Height above the ground, metres. */
     height: z.number().min(0).default(1.2),
     gain_db: z.number().max(12).default(0),
+    /** Play one channel of a stereo file (0 = left, 1 = right); positional sources are mono. */
+    channel: z.union([z.literal(0), z.literal(1)]).optional(),
+    /**
+     * Emitters with the same sync group play in step (e.g. the two PA towers of one mix).
+     * Without one, each emitter gets its own loop phase, so copies don't play in unison.
+     */
+    sync: Id.optional(),
   })
   .refine((s) => (s.prop === undefined) !== (s.at === undefined), 'Give exactly one of prop or at');
 export type Sound = z.infer<typeof SoundSchema>;

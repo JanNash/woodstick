@@ -151,7 +151,7 @@ export class AudioEngine {
     }
     g.assets.load(r.entry, r.base).then(
       (buf) => {
-        if (buf.numberOfChannels !== 1) console.warn(`Positional source ${s.def.id}: audio "${s.def.audioId}" has ${buf.numberOfChannels} channels; positional sources must be mono`);
+        if (buf.numberOfChannels !== 1 && s.def.channel === undefined) console.warn(`Positional source ${s.def.id}: audio "${s.def.audioId}" has ${buf.numberOfChannels} channels; positional sources must be mono`);
         s.buffer = buf;
       },
       (e: unknown) => {

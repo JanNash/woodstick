@@ -57,3 +57,26 @@ export function loopOffset(time: number, epoch: number, loopStart: number, loopE
   const t = (time - epoch) % len;
   return loopStart + (t < 0 ? t + len : t);
 }
+
+/**
+ * Lowpass Q for the air filter. Web Audio reads lowpass Q in dB: −3.0103 dB is Q 0.7071
+ * (Butterworth), flat with −3 dB at the cutoff, so airCutoff() is the −3 dB point (review A2).
+ */
+export const AIR_Q_DB = -3.0103;
+
+/** A propagation-delay change bigger than this in one frame is a jump (teleport), not motion. */
+export const DELAY_SNAP_S = 0.02;
+export const delayChange = (prev: number, next: number): 'smooth' | 'snap' => (Math.abs(next - prev) > DELAY_SNAP_S ? 'snap' : 'smooth');
+
+/**
+ * Loop epoch for a source (§3.7): deterministic per key, so it is the same on every client,
+ * but different keys don't play in unison (review A4). Seconds in [0, 3600).
+ */
+export function epochFor(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) / 4294967296) * 3600;
+}

@@ -152,6 +152,23 @@ describe('content loader: cross-references', () => {
     ]));
   });
 
+  it('two emitters in one sync group must not play the same signal (comb filtering)', async () => {
+    const files = basePack();
+    files['base/map.yaml'] = files['base/map.yaml']!.replace(
+      '    areas:',
+      `    sounds:
+      - { id: pa_l, audio: stage_a, sync: pa, channel: 0, at: { x: -5, z: -30 } }
+      - { id: pa_r, audio: stage_a, sync: pa, channel: 1, at: { x: 5, z: -30 } }
+      - { id: pa_x, audio: stage_a, sync: pa, channel: 1, at: { x: 9, z: -30 } }
+      - { id: fire_a, audio: guitar, at: { x: 0, z: 0 } }
+      - { id: fire_b, audio: guitar, at: { x: 3, z: 0 } }
+    areas:`,
+    );
+    const { messages } = await load(files);
+    expect(messages).toContain('base/map.yaml: regions.0.sounds.2: "pa_x" plays the same signal as "pa_r" in sync group pa (comb filtering); use another channel or file');
+    expect(messages.filter((m) => m.includes('comb filtering'))).toHaveLength(1);
+  });
+
   it('the lineup stage must be a prop of kind stage (not a platform)', async () => {
     const files = basePack();
     files['base/map.yaml'] = files['base/map.yaml']!.replace(

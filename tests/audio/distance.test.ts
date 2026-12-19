@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { airCutoff, distanceGain, gainToDb, loopOffset, propagationDelay, reverbSend, type CategoryCurve } from '../../src/audio/distance.ts';
+import { AIR_Q_DB, airCutoff, delayChange, distanceGain, epochFor, gainToDb, loopOffset, propagationDelay, reverbSend, type CategoryCurve } from '../../src/audio/distance.ts';
 import { selectVoices } from '../../src/audio/voices.ts';
 import { loadContentFromDisk } from '../../tools/nodeContent.ts';
 
@@ -89,5 +89,23 @@ describe('voice selection (§3.7)', () => {
   it('an active source wins a near-tie against a new one', () => {
     const sel = selectVoices([v('old', 10, -21, true), v('new', 10, -20, false)], 1);
     expect([...sel]).toEqual(['old']);
+  });
+});
+
+describe('review A2–A4 helpers', () => {
+  it('air filter Q is Butterworth in dB (−3 dB at the cutoff)', () => {
+    expect(10 ** (AIR_Q_DB / 20)).toBeCloseTo(Math.SQRT1_2, 4);
+  });
+  it('a delay jump over 20 ms snaps; walking-speed changes glide', () => {
+    expect(delayChange(0.4, 0.43)).toBe('snap');
+    expect(delayChange(0.4, 0.4 + 3.5 / 30 / 343)).toBe('smooth');
+  });
+  it('loop epochs: same key → same phase, different keys → different phase', () => {
+    expect(epochFor('festival_hill/fire_1')).toBe(epochFor('festival_hill/fire_1'));
+    const a = loopOffset(100, epochFor('festival_hill/fire_1'), 0, 12);
+    const b = loopOffset(100, epochFor('festival_hill/fire_2'), 0, 12);
+    expect(Math.abs(a - b)).toBeGreaterThan(0.05);
+    expect(epochFor('x')).toBeGreaterThanOrEqual(0);
+    expect(epochFor('x')).toBeLessThan(3600);
   });
 });
