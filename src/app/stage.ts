@@ -87,6 +87,12 @@ export class StageView {
     return stage.phase === 'act' && stage.act !== null ? (this.acts.get(stage.act)?.band.length ?? 0) : 0;
   }
 
+  /** Beats of the act on stage now as heard; null between acts. */
+  beatNow(stage: Readonly<StageState>): number | null {
+    const act = stage.phase === 'act' && stage.act !== null ? this.acts.get(stage.act) : undefined;
+    return act ? this.beat(act) : null;
+  }
+
   /** Beats of an act's loop as heard now; null without audio (figures use their own clock). */
   beat(act: Act): number | null {
     if (!this.beatSource) return null;

@@ -3,7 +3,7 @@ import { FixedLoop } from '../core/loop.ts';
 import { lerpVec3 } from '../core/math.ts';
 import { KeyboardMouseInput } from '../input/keyboardMouse.ts';
 import { Renderer } from '../render/renderer.ts';
-import { LocalSink, createSimFromContent, createTerrain, festivalTimeAt } from '../sim/index.ts';
+import { LocalSink, SEATED, createSimFromContent, createTerrain, festivalTimeAt } from '../sim/index.ts';
 import { Environment } from '../render/environment.ts';
 import { FigureRenderer, type FigureState } from '../render/figures/figureRenderer.ts';
 import * as THREE from 'three';
@@ -13,7 +13,8 @@ import { isLocked, requestLock } from './pointerLock.ts';
 import { createPauseMenu, createStartScreen } from './screens.ts';
 import { loadBrowserContent } from './content.ts';
 import { StageView } from './stage.ts';
-import { buildSourceDefs, resolveAudio } from './audioSources.ts';
+import { buildSourceDefs, resolveAudio, type NpcAudioView } from './audioSources.ts';
+import { Fades } from '../audio/fades.ts';
 import { showErrorOverlay } from './errorOverlay.ts';
 
 export async function boot(container: HTMLElement): Promise<void> {
@@ -43,13 +44,19 @@ export async function boot(container: HTMLElement): Promise<void> {
   // Audio (plan M4): sources from content; the context starts on the first click.
   let festivalTime = sim.festivalTime;
   audio.configure(config.audio, (id) => resolveAudio(registry, id));
-  const npcPosition = (id: string) => {
-    const n = sim.current.npcs.find((x) => x.id === id);
-    return n?.present ? n.pos : null;
+  // An NPC's own sound (Sunny's guitar) plays while it sits doing its thing; a group's
+  // chatter while anyone sits at the fire.
+  const npcAudio: NpcAudioView = {
+    soundPosition: (id) => {
+      const n = sim.current.npcs.find((x) => x.id === id);
+      return n?.present && !n.moving && SEATED.has(n.activity) ? n.pos : null;
+    },
+    occupied: (prop) => sim.current.npcs.some((n) => n.present && !n.moving && n.place === prop && SEATED.has(n.activity)),
   };
+  const fades = new Fades(2);
   const stage = new StageView(registry);
   stage.update(0, sim.current.stage);
-  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcPosition, stage.mix)) audio.addSource(def);
+  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcAudio, stage.mix, fades)) audio.addSource(def);
 
   // Stick figures (plan M5): one per NPC, plus dev-only extras for the 200-figure perf check.
   const DEBUG_EXTRA = import.meta.env.DEV ? 200 : 0;
@@ -61,11 +68,12 @@ export async function boot(container: HTMLElement): Promise<void> {
       id: npc.id,
       look: npc.look,
       bpm: npc.bpm,
-      // Strum in time with the guitar as heard (beats since the loop's epoch).
+      // Strum in time with the guitar as heard (beats since the loop's epoch); everyone
+      // else (dancers) moves to the act on stage.
       beat: npc.audio !== undefined && npc.bpm !== undefined ? () => {
         const t = audio.heardTime(`npc/${npc.id}`);
         return t === null ? null : (t * npc.bpm!) / 60;
-      } : undefined,
+      } : () => stage.beatNow(sim.current.stage),
     });
   }
   const npcCount = registry.npcs.length;
@@ -73,13 +81,25 @@ export async function boot(container: HTMLElement): Promise<void> {
   stage.build({ scene: renderer.scene, figures, terrainFor: (r) => terrains.get(r.id)!, heardTime: (id) => audio.heardTime(id) });
   const bandEnd = npcCount + stage.bandFigures;
   const hidden: FigureState = { present: false, x: 0, y: 0, z: 0, yaw: 0, activity: 'none' };
+  let frameAlpha = 1;
   const bandState: FigureState = { ...hidden };
   let extras: FigureState[] = [];
   const figureState = (i: number): FigureState => {
     if (i >= bandEnd) return extras[i - bandEnd] ?? hidden;
     if (i >= npcCount) return stage.figureState(i - npcCount, sim.current.stage, bandState);
-    const n = sim.current.npcs[i]!;
-    return { present: n.present, x: n.pos.x, y: n.pos.y, z: n.pos.z, yaw: n.yaw, activity: n.activity };
+    // Interpolated between the last two sim snapshots (the sim ticks at 30 Hz).
+    const a = sim.previous.npcs[i]!, n = sim.current.npcs[i]!;
+    const k = a.present ? frameAlpha : 1;
+    const dyaw = Math.atan2(Math.sin(n.yaw - a.yaw), Math.cos(n.yaw - a.yaw));
+    return {
+      present: n.present,
+      x: a.pos.x + (n.pos.x - a.pos.x) * k,
+      y: a.pos.y + (n.pos.y - a.pos.y) * k,
+      z: a.pos.z + (n.pos.z - a.pos.z) * k,
+      yaw: a.yaw + dyaw * k,
+      activity: n.moving ? 'walk' : n.activity,
+      walked: a.walked + (n.walked - a.walked) * k,
+    };
   };
   if (import.meta.env.DEV) {
     const HAIR = ['none', 'short', 'long', 'afro'] as const;
@@ -207,6 +227,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   const audioDebug = () => ({ state: `${audio.ctx?.state ?? 'not started'}${audio.isMuted ? '  MUTED (M)' : ''}`, voices: audio.activeVoices, maxVoices: config.audio.max_voices, rows: audio.debugRows(), errors: audio.errors, attention: audio.attention * audio.attentionStrength, focus: audio.attentionFocus });
   startFrameDriver((dt) => {
     const { alpha } = loop.advance(dt);
+    frameAlpha = alpha;
     sim.events.drain(); // consumers (HUD, audio, dialogue) arrive in later milestones
     const a = sim.previous.player;
     const b = sim.current.player;
@@ -224,6 +245,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     renderer.camera.getWorldDirection(fwd);
     up.set(0, 1, 0).applyQuaternion(renderer.camera.quaternion);
     stage.update(dt, sim.current.stage);
+    fades.tick(dt);
     audio.update(renderer.camera.position, fwd, up);
     rimColor.copy(env.lighting.directional.color).multiplyScalar(Math.min(1.5, env.lighting.directional.intensity) * 0.35);
     figures.setRim(rimColor);
