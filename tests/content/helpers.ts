@@ -43,6 +43,10 @@ export function basePack(over: Files = {}): Files {
     'base/config.yaml': `clock: { start: "Sat 19:00", scale: 24 }
 sim: { rate: 30, seed: t }
 player: { region: hill, spawn: { x: 0, z: 10 } }
+palette:
+  - { sun_elevation: -10, sky_zenith: "#000000", sky_horizon: "#111111", sun_color: "#000000", sun_intensity: 0, ambient_sky: "#222222", ambient_ground: "#000000", ambient_intensity: 0.3, fog_color: "#000000", fog_density: 0.003, exposure: 1 }
+  - { sun_elevation: 30, sky_zenith: "#3366aa", sky_horizon: "#aaccee", sun_color: "#ffffff", sun_intensity: 3, ambient_sky: "#ccddff", ambient_ground: "#554433", ambient_intensity: 1, fog_color: "#ccddee", fog_density: 0.0015, exposure: 1 }
+moonlight: { color: "#8ea6d8", intensity: 0.5 }
 `,
     'base/map.yaml': `regions:
   - id: hill

@@ -10,3 +10,13 @@ player:
   # Near campfire 1, about 150 m up the hill from the stage, facing north to the stage.
   spawn: { x: -38, z: 140 }
   yaw_deg: 0
+# Palette keyframes keyed by sun elevation (degrees). Sky, light, ambient, fog and
+# exposure interpolate between them, so the art direction is tweakable without code.
+palette:
+  - { sun_elevation: -18, sky_zenith: "#060914", sky_horizon: "#121a30", sun_color: "#000000", sun_intensity: 0,   ambient_sky: "#3c4a7a", ambient_ground: "#101018", ambient_intensity: 0.8, fog_color: "#0f1526", fog_density: 0.0026, exposure: 1.5 }
+  - { sun_elevation: -6,  sky_zenith: "#18213d", sky_horizon: "#6b4a5c", sun_color: "#ff6a30", sun_intensity: 0,   ambient_sky: "#56567e", ambient_ground: "#1a1410", ambient_intensity: 0.6, fog_color: "#3a3048", fog_density: 0.0032, exposure: 1.05 }
+  - { sun_elevation: 0,   sky_zenith: "#36467a", sky_horizon: "#f2955a", sun_color: "#ff8236", sun_intensity: 1.1, ambient_sky: "#c48a72", ambient_ground: "#3a2a1a", ambient_intensity: 0.6,  fog_color: "#d08860", fog_density: 0.0028, exposure: 1.0 }
+  - { sun_elevation: 6,   sky_zenith: "#4868a0", sky_horizon: "#f6be7e", sun_color: "#ffad6a", sun_intensity: 2.1, ambient_sky: "#e0b090", ambient_ground: "#4a3a22", ambient_intensity: 0.8,  fog_color: "#e8b888", fog_density: 0.0024, exposure: 1.0 }
+  - { sun_elevation: 20,  sky_zenith: "#3e72b6", sky_horizon: "#bcd2e6", sun_color: "#fff0d6", sun_intensity: 2.7, ambient_sky: "#c8d8f0", ambient_ground: "#5a4a30", ambient_intensity: 0.9,  fog_color: "#c8d4e0", fog_density: 0.0017, exposure: 1.0 }
+  - { sun_elevation: 60,  sky_zenith: "#2e64ae", sky_horizon: "#a8c6e6", sun_color: "#fffaf0", sun_intensity: 3.0, ambient_sky: "#d0e0ff", ambient_ground: "#5a4a30", ambient_intensity: 1.0,  fog_color: "#c0d0e4", fog_density: 0.0014, exposure: 1.0 }
+moonlight: { color: "#8ea6d8", intensity: 0.5 }

@@ -1,5 +1,21 @@
 import { z } from 'zod';
-import { FestivalTime } from './common.ts';
+import { Color, FestivalTime } from './common.ts';
+
+/** One palette keyframe, keyed by sun elevation (plan §4.2 item 1). */
+export const PaletteKeySchema = z.strictObject({
+  sun_elevation: z.number().min(-90).max(90),
+  sky_zenith: Color,
+  sky_horizon: Color,
+  sun_color: Color,
+  sun_intensity: z.number().min(0),
+  ambient_sky: Color,
+  ambient_ground: Color,
+  ambient_intensity: z.number().min(0),
+  fog_color: Color,
+  fog_density: z.number().min(0).max(0.1),
+  exposure: z.number().positive(),
+});
+export type PaletteKey = z.infer<typeof PaletteKeySchema>;
 
 /** <pack>/config.yaml: one per game (id "config/main"); mods change it via patches. */
 export const ConfigSchema = z.strictObject({
@@ -22,5 +38,13 @@ export const ConfigSchema = z.strictObject({
     radius: z.number().positive().default(0.3),
     eye_height: z.number().positive().default(1.62),
   }),
+  /** Sorted by sun_elevation ascending; everything in the sky/light/fog interpolates from it. */
+  palette: z
+    .array(PaletteKeySchema)
+    .min(2)
+    .refine((keys) => keys.every((k, i) => i === 0 || k.sun_elevation > keys[i - 1]!.sun_elevation), 'Keys must be sorted by sun_elevation, ascending, without duplicates'),
+  /** Moonlight on the shared directional light when the sun is down. */
+  moonlight: z.strictObject({ color: Color, intensity: z.number().min(0) }),
 });
+
 export type Config = z.infer<typeof ConfigSchema>;
