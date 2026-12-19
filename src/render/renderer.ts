@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import type { Region } from '../content/schemas/map.ts';
+import type { Terrain } from '../sim/terrain.ts';
+import { createProps } from './props.ts';
+import { createTerrainMesh } from './terrain.ts';
 
 /** Minimal M0 renderer: scene, camera, resize. Later milestones add terrain, sky, figures. */
 export class Renderer {
@@ -13,15 +17,18 @@ export class Renderer {
     container.append(this.three.domElement);
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.1, 3000);
     this.camera.rotation.order = 'YXZ';
-    this.scene.background = new THREE.Color('#3a2a3f');
-    // Placeholder ground until M2 terrain.
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2),
-      new THREE.MeshLambertMaterial({ color: '#4c5a2e' }),
-    );
-    this.scene.add(ground, new THREE.HemisphereLight('#ffd8a8', '#2a2018', 1.2));
+    this.scene.background = new THREE.Color('#c9a27a');
+    // Placeholder light until the M3 sky/lighting pass.
+    const sun = new THREE.DirectionalLight('#ffd2a0', 1.6);
+    sun.position.set(-200, 120, 80);
+    this.scene.add(new THREE.HemisphereLight('#ffd8a8', '#2a2018', 1.1), sun);
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  /** Add the static world of one region (terrain + props). */
+  addRegion(region: Region, terrain: Terrain): void {
+    this.scene.add(createTerrainMesh(region, terrain), createProps(region, terrain));
   }
 
   get canvas(): HTMLCanvasElement {

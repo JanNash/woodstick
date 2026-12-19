@@ -27,7 +27,11 @@ export class KeyboardMouseInput {
     window.addEventListener('keydown', (e) => {
       if (!this.enabled) return;
       this.keys.add(e.code);
-      if (!e.repeat) this.onKeyDownExtra.get(e.code)?.();
+      const action = this.onKeyDownExtra.get(e.code);
+      if (action) {
+        e.preventDefault(); // e.g. F3 is "find" in Firefox
+        if (!e.repeat) action();
+      }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());

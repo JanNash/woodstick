@@ -3,7 +3,8 @@ import { FixedLoop } from '../core/loop.ts';
 import { lerpVec3 } from '../core/math.ts';
 import { KeyboardMouseInput } from '../input/keyboardMouse.ts';
 import { Renderer } from '../render/renderer.ts';
-import { LocalSink, Sim } from '../sim/index.ts';
+import { LocalSink, createSimFromContent, createTerrain } from '../sim/index.ts';
+import { DebugHud } from './debugHud.ts';
 import { startFrameDriver } from './frameDriver.ts';
 import { isLocked, requestLock } from './pointerLock.ts';
 import { createPauseMenu, createStartScreen } from './screens.ts';
@@ -23,16 +24,16 @@ export async function boot(container: HTMLElement): Promise<void> {
   const renderer = new Renderer(container);
   const audio = new AudioEngine();
   const sink = new LocalSink();
-  const sim = new Sim(
-    {
-      seed: config.sim.seed,
-      spawn: { x: config.player.spawn.x, y: 0, z: config.player.spawn.z },
-      spawnYaw: (config.player.yaw_deg * Math.PI) / 180,
-    },
-    sink,
-  );
+  const sim = createSimFromContent(registry, sink);
+  for (const region of registry.regions) renderer.addRegion(region, region.id === config.player.region ? sim.world.terrain : createTerrain(region));
   const input = new KeyboardMouseInput(sink, renderer.canvas, (config.player.yaw_deg * Math.PI) / 180);
-  const loop = new FixedLoop({ tickRate: config.sim.rate, maxTicksPerFrame: 5 }, (dt) => sim.tick(dt));
+  // Input is sampled once per tick, right before the tick (fps-independent; one command per tick at most).
+  const loop = new FixedLoop({ tickRate: config.sim.rate, maxTicksPerFrame: 5 }, (dt) => {
+    input.update();
+    sim.tick(dt);
+  });
+  const hud = new DebugHud();
+  input.onKey('F3', () => hud.toggle());
   const EYE_HEIGHT = config.player.eye_height;
 
   // The sim stays paused behind the start screen until the player enters.
@@ -74,11 +75,10 @@ export async function boot(container: HTMLElement): Promise<void> {
 
   // Dev hook for acceptance checks (audioContext.state, pointer lock) from the console.
   if (import.meta.env.DEV) {
-    Object.assign(window, { __woodstick: { sim, audio, renderer, loop, registry } });
+    Object.assign(window, { __woodstick: { sim, sink, audio, renderer, loop, registry, hud } });
   }
 
   startFrameDriver((dt) => {
-    input.update();
     const { alpha } = loop.advance(dt);
     sim.events.drain(); // consumers (HUD, audio, dialogue) arrive in later milestones
     const a = sim.previous.player;
@@ -88,5 +88,6 @@ export async function boot(container: HTMLElement): Promise<void> {
     // Look comes from local mouse state, not the interpolated sim yaw (responsive look).
     renderer.camera.rotation.set(input.pitch, input.yaw, 0);
     renderer.render();
+    hud.update(dt, sim);
   });
 }
