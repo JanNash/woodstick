@@ -2,5 +2,7 @@
 id: otis
 name: Otis
 look: { height: 1.74, build: 0.7, hair: afro, tint: "#4a5f86", prop: cup }
+home: tent_10
 schedule:
   - { from: "Sat 18:00", to: "Sun 02:00", activity: talk, place: campfire_2 }
+  - { from: "Sun 02:00", to: "Sun 10:00", activity: sleep, place: tent_10 }

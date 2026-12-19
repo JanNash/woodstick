@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../_schemas/npc.json
+# A camper (plan M6): strolls in the afternoon, goes to the stage for the evening, sleeps at the tent after 02:00.
+id: moonbeam
+name: Moonbeam
+look: { height: 1.69, build: 0.25, hair: afro, tint: "#e0b84a", prop: none }
+home: tent_03
+schedule:
+  - { from: "Sat 11:00", to: "Sat 19:20", activity: wander, area: camp_west }
+  - { from: "Sat 19:20", to: "Sun 02:30", activity: dance, area: stage_front }
+  - { from: "Sun 02:30", to: "Sun 10:00", activity: sleep, place: tent_03 }

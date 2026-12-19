@@ -3,5 +3,7 @@
 id: marlow
 name: Marlow
 look: { height: 1.86, build: 0.2, hair: short, tint: "#6f7f4a", prop: hat }
+home: tent_08
 schedule:
   - { from: "Sat 17:30", to: "Sun 01:30", activity: talk, place: campfire_2 }
+  - { from: "Sun 01:30", to: "Sun 10:00", activity: sleep, place: tent_08 }

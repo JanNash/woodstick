@@ -185,3 +185,53 @@ describe('NPCs in the sim with base content', () => {
     expect(snap.npcs[0]!.pos.x).not.toBe(999);
   });
 });
+
+describe('M6 AC with base content', () => {
+  const load = async () => {
+    const { registry } = await loadContentFromDisk();
+    const sink = new LocalSink();
+    return { registry, sink, sim: createSimFromContent(registry, sink, { debug: true }) };
+  };
+  const area = (registry: Awaited<ReturnType<typeof load>>['registry'], id: string) => {
+    const r = registry.regions[0]!;
+    const a = r.areas.find((x) => x.id === id)!;
+    return { x: r.origin.x + a.center.x, z: r.origin.z + a.center.z, radius: a.radius };
+  };
+
+  it('wanderers walk towards the stage area in the evening', async () => {
+    const { registry, sim } = await load();
+    const front = area(registry, 'stage_front');
+    const dist = () => {
+      const d = sim.current.npcs.find((n) => n.id === 'dale')!;
+      return Math.hypot(d.pos.x - front.x, d.pos.z - front.z);
+    };
+    const start = dist();
+    // Clock scale 24 from Sat 19:00: Dale leaves at 19:15; run ~70 s of sim time.
+    for (let i = 0; i < 30 * 70; i++) sim.tick(1 / 30);
+    const dale = sim.current.npcs.find((n) => n.id === 'dale')!;
+    expect(dale.activity).toBe('watchStage');
+    expect(dale.moving).toBe(true);
+    expect(dist()).toBeLessThan(start - 20);
+  });
+
+  it('after a jump to the evening, dancers and watchers are at the stage; after 02:30 everyone sleeps at a tent', async () => {
+    const { registry, sim, sink } = await load();
+    const front = area(registry, 'stage_front');
+    sink.push({ type: 'jumpTime', seconds: parseFestivalTime('Sat 23:30') - sim.festivalTime });
+    sim.tick(1 / 30);
+    for (const id of ['dale', 'rosie', 'moonbeam', 'gus', 'leon']) {
+      const n = sim.current.npcs.find((x) => x.id === id)!;
+      expect(Math.hypot(n.pos.x - front.x, n.pos.z - front.z), id).toBeLessThan(front.radius);
+      expect(n.moving).toBe(false);
+    }
+    sink.push({ type: 'jumpTime', seconds: parseFestivalTime('Sun 02:40') - sim.festivalTime });
+    sim.tick(1 / 30);
+    const r = registry.regions[0]!;
+    for (const npc of registry.npcs) {
+      const n = sim.current.npcs.find((x) => x.id === npc.id)!;
+      expect(n.activity, npc.id).toBe('sleep');
+      const tent = r.props.find((p) => p.id === npc.home)!;
+      expect(Math.hypot(n.pos.x - (r.origin.x + tent.at.x), n.pos.z - (r.origin.z + tent.at.z)), npc.id).toBeLessThan(3);
+    }
+  });
+});
