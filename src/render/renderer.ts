@@ -15,13 +15,9 @@ export class Renderer {
     this.three.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.three.outputColorSpace = THREE.SRGBColorSpace;
     container.append(this.three.domElement);
-    this.camera = new THREE.PerspectiveCamera(70, 1, 0.1, 3000);
+    this.camera = new THREE.PerspectiveCamera(70, 1, 0.1, 2500);
     this.camera.rotation.order = 'YXZ';
-    this.scene.background = new THREE.Color('#c9a27a');
-    // Placeholder light until the M3 sky/lighting pass.
-    const sun = new THREE.DirectionalLight('#ffd2a0', 1.6);
-    sun.position.set(-200, 120, 80);
-    this.scene.add(new THREE.HemisphereLight('#ffd8a8', '#2a2018', 1.1), sun);
+    this.three.toneMapping = THREE.ACESFilmicToneMapping;
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
