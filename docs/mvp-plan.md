@@ -22,6 +22,8 @@ The MVP should prove one thing: **standing on a hillside at dusk, with a distant
 9. **M1 AC reworded:** the NPC schema has no `position` field. The AC is now: a typo `nmae:` in `npcs/sunny.yaml` shows `base/npcs/sunny.yaml: name: Required` and `base/npcs/sunny.yaml: nmae: Unknown field` in the browser and in `npm run validate` (exit code 1). All object schemas are strict.
 10. **Pause (Esc), single-player:** the sim and festival clock pause and the master bus ducks by 12 dB. Commands such as dialogue choices are still processed. In multiplayer Esc only opens the menu.
 11. **Walking speed is horizontal.** Slopes don't change it in the MVP.
+12. **Firefox only for now** (owner, after checkpoint 3). Manual checks run in Firefox; the Chrome and Safari rows of AUDIO-TESTS #10 and the "test Safari in every milestone" mitigation in §10 are suspended. The compatibility code already in place stays (listener fallback, Opus → AAC → WAV with decode fallback, resume on `visibilitychange`). The M12 Playwright smoke test (Chromium, Firefox, WebKit) is the safety net.
+13. **The time slider's setting persists across reloads** (localStorage), like the master volume.
 
 ---
 
