@@ -106,7 +106,10 @@ export async function boot(container: HTMLElement): Promise<void> {
   // M mutes/unmutes everything (kept across reloads); the volume setting is untouched.
   const MUTE_KEY = 'woodstick.muted';
   audio.setMuted(localStorage.getItem(MUTE_KEY) === '1');
-  input.onKey('KeyM', () => {
+  // M mutes anywhere, also on the start screen and in the pause menu (input.onKey only
+  // fires while playing).
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyM' || e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     audio.setMuted(!audio.isMuted);
     localStorage.setItem(MUTE_KEY, audio.isMuted ? '1' : '0');
   });
