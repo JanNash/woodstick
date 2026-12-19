@@ -1,7 +1,7 @@
 import type { AudioConfigSchema } from '../content/schemas/config.ts';
 import type { z } from 'zod';
 import { AudioAssets, type FetchBinary } from './assets.ts';
-import { dbToGain } from './distance.ts';
+import { dbToGain, epochFor, propagationDelay } from './distance.ts';
 import { Listener, type V3 } from './listener.ts';
 import { Smoothed } from './params.ts';
 import { makeImpulseResponse } from './reverbIr.ts';
@@ -161,6 +161,20 @@ export class AudioEngine {
         s.update(g.ctx);
       } else if (s.active) s.virtualize(g.ctx);
     }
+  }
+
+  /**
+   * Seconds of a source's loop as the listener hears it right now (output latency and
+   * propagation delay included), counted from its epoch; null before the context starts.
+   * Figures use it to move in time with their music (plan M5).
+   */
+  heardTime(sourceId: string): number | null {
+    const g = this.graph;
+    const s = this.sources.find((x) => x.def.id === sourceId);
+    if (!g || !s) return null;
+    const latency = g.ctx.outputLatency || g.ctx.baseLatency || 0;
+    const delay = Number.isFinite(s.distance) ? propagationDelay(s.distance, s.def.curve) : 0;
+    return g.ctx.currentTime - latency - delay - epochFor(s.def.sync ?? s.def.id);
   }
 
   debugRows(): AudioDebugRow[] {

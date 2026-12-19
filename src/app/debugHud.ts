@@ -36,7 +36,7 @@ export class DebugHud {
     this.el.hidden = !this.visible;
   }
 
-  update(dt: number, sim: Sim, festivalTime: number, sunElevation: number, audio: () => AudioDebug): void {
+  update(dt: number, sim: Sim, festivalTime: number, sunElevation: number, audio: () => AudioDebug, figures: { count: number; updated: number; ms: number; calls: number }): void {
     if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     const a = sim.previous.player.pos;
     const b = sim.current.player.pos;
@@ -52,6 +52,7 @@ export class DebugHud {
       `tick   ${sim.current.tick}${sim.current.paused ? '  (paused)' : ''}`,
       `time   ${formatFestivalTime(festivalTime)}  scale ${scaleLabel(Math.round(sim.current.clock.scale1 * 100) / 100)}`,
       `sun    ${sunElevation.toFixed(1)}°  phase ${dominantPhase(phaseWeights(festivalTime))}`,
+      `render ${figures.calls} draw calls  figures ${figures.count} (${figures.updated} posed, ${figures.ms.toFixed(2)} ms)`,
       ...audioLines(audio()),
     ].join('\n');
   }

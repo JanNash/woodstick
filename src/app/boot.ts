@@ -5,6 +5,7 @@ import { KeyboardMouseInput } from '../input/keyboardMouse.ts';
 import { Renderer } from '../render/renderer.ts';
 import { LocalSink, createSimFromContent, createTerrain, festivalTimeAt } from '../sim/index.ts';
 import { Environment } from '../render/environment.ts';
+import { FigureRenderer, type FigureState } from '../render/figures/figureRenderer.ts';
 import * as THREE from 'three';
 import { DebugHud } from './debugHud.ts';
 import { startFrameDriver } from './frameDriver.ts';
@@ -46,6 +47,54 @@ export async function boot(container: HTMLElement): Promise<void> {
     return n?.present ? n.pos : null;
   };
   for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcPosition)) audio.addSource(def);
+
+  // Stick figures (plan M5): one per NPC, plus dev-only extras for the 200-figure perf check.
+  const DEBUG_EXTRA = import.meta.env.DEV ? 200 : 0;
+  const figures = new FigureRenderer(registry.npcs.length + DEBUG_EXTRA);
+  renderer.scene.add(figures.group);
+  for (const npc of registry.npcs) {
+    figures.add({
+      id: npc.id,
+      look: npc.look,
+      bpm: npc.bpm,
+      // Strum in time with the guitar as heard (beats since the loop's epoch).
+      beat: npc.audio !== undefined && npc.bpm !== undefined ? () => {
+        const t = audio.heardTime(`npc/${npc.id}`);
+        return t === null ? null : (t * npc.bpm!) / 60;
+      } : undefined,
+    });
+  }
+  const npcCount = registry.npcs.length;
+  const hidden: FigureState = { present: false, x: 0, y: 0, z: 0, yaw: 0, activity: 'none' };
+  let extras: FigureState[] = [];
+  const figureState = (i: number): FigureState => {
+    if (i >= npcCount) return extras[i - npcCount] ?? hidden;
+    const n = sim.current.npcs[i]!;
+    return { present: n.present, x: n.pos.x, y: n.pos.y, z: n.pos.z, yaw: n.yaw, activity: n.activity };
+  };
+  if (import.meta.env.DEV) {
+    const HAIR = ['none', 'short', 'long', 'afro'] as const;
+    const PROPS = ['none', 'hat', 'cup', 'guitar'] as const;
+    const ACTS = ['talk', 'sit', 'idle', 'strum'] as const;
+    // B: toggle 200 figures in a grid around the player (perf check, plan M5 AC).
+    input.onKey('KeyB', () => {
+      if (extras.length) { extras = []; return; }
+      // Created on first use, so normal play doesn't draw 200 empty slots.
+      if (figures.count === npcCount) {
+        for (let k = 0; k < DEBUG_EXTRA; k++) {
+          figures.add({ id: `debug_${k}`, look: { height: 1.5 + ((k * 37) % 50) / 100, build: ((k * 53) % 100) / 100, hair: HAIR[k % 4]!, tint: `#${(((k * 2654435761) >>> 8) & 0xffffff).toString(16).padStart(6, '0')}`, prop: PROPS[(k >> 2) % 4]! }, bpm: 92 });
+        }
+      }
+      const p = sim.current.player.pos;
+      extras = Array.from({ length: DEBUG_EXTRA }, (_, k) => {
+        const x = p.x + ((k % 20) - 9.5) * 2.2;
+        const z = p.z - 4 - Math.floor(k / 20) * 2.2;
+        return { present: true, x, y: terrains.get(config.player.region)!.heightAt(x, z), z, yaw: (k * 0.7) % (2 * Math.PI), activity: ACTS[k % 4]! };
+      });
+    });
+  }
+  const rimColor = new THREE.Color();
+
   const VOLUME_KEY = 'woodstick.volume';
   const storedVolume = Number(localStorage.getItem(VOLUME_KEY) ?? '0.8');
   audio.setVolume(Number.isFinite(storedVolume) ? storedVolume : 0.8);
@@ -163,7 +212,10 @@ export async function boot(container: HTMLElement): Promise<void> {
     renderer.camera.getWorldDirection(fwd);
     up.set(0, 1, 0).applyQuaternion(renderer.camera.quaternion);
     audio.update(renderer.camera.position, fwd, up);
+    rimColor.copy(env.lighting.directional.color).multiplyScalar(Math.min(1.5, env.lighting.directional.intensity) * 0.35);
+    figures.setRim(rimColor);
+    figures.update(performance.now() / 1000, figureState, renderer.camera.position);
     renderer.render();
-    hud.update(dt, sim, festivalTime, env.sunElevation, audioDebug);
+    hud.update(dt, sim, festivalTime, env.sunElevation, audioDebug, { count: sim.current.npcs.filter((n) => n.present).length + extras.length, updated: figures.updatedLastFrame, ms: figures.lastUpdateMs, calls: renderer.three.info.render.calls });
   });
 }
