@@ -47,6 +47,15 @@ palette:
   - { sun_elevation: -10, sky_zenith: "#000000", sky_horizon: "#111111", sun_color: "#000000", sun_intensity: 0, ambient_sky: "#222222", ambient_ground: "#000000", ambient_intensity: 0.3, fog_color: "#000000", fog_density: 0.003, exposure: 1 }
   - { sun_elevation: 30, sky_zenith: "#3366aa", sky_horizon: "#aaccee", sun_color: "#ffffff", sun_intensity: 3, ambient_sky: "#ccddff", ambient_ground: "#554433", ambient_intensity: 1, fog_color: "#ccddee", fog_density: 0.0015, exposure: 1 }
 moonlight: { color: "#8ea6d8", intensity: 0.5 }
+audio:
+  limiter: { threshold_db: -6, ratio: 8 }
+  reverb: { decay: 1.2, early_ms: [43], seed: x }
+  categories:
+    stage: { ref: 20, rolloff: 0.8, max_distance: 600, min_gain_db: -30, air_scale: 120, min_cutoff: 1500, reverb_send: [0.15, 0.5], propagation: true }
+    music: { ref: 2, rolloff: 1.0, max_distance: 60, air_scale: 35, min_cutoff: 1000, reverb_send: [0.05, 0.4] }
+    voices: { ref: 1, rolloff: 1.4, max_distance: 25, air_scale: 25, min_cutoff: 1200, reverb_send: [0.05, 0.3] }
+    ambienceSpot: { ref: 1, rolloff: 1.2, max_distance: 20, air_scale: 20, min_cutoff: 2000, reverb_send: [0.1, 0.1] }
+    sfx: { ref: 1, rolloff: 1.0, max_distance: 15, reverb_send: [0, 0] }
 `,
     'base/map.yaml': `regions:
   - id: hill

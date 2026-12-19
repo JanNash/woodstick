@@ -1,0 +1,59 @@
+/**
+ * Distance gain, air absorption and reverb send per category (plan §3.3). Pure functions:
+ * the PannerNode only handles direction (rolloffFactor 0), so loudness is identical in
+ * every output mode and these curves are unit-tested.
+ */
+export interface CategoryCurve {
+  /** Distance (m) up to which the gain is 1. */
+  ref: number;
+  rolloff: number;
+  /** Beyond this the source is virtualized (§3.7). */
+  max_distance: number;
+  /** Floor in dB; omit = no floor. */
+  min_gain_db?: number | undefined;
+  /** Air absorption scale (m); omit = no air filter. */
+  air_scale?: number | undefined;
+  min_cutoff?: number | undefined;
+  /** Reverb send at 0 m and at max_distance (linear in between). */
+  reverb_send: readonly [number, number];
+  /** Sound travels at 343 m/s (stage only). */
+  propagation?: boolean | undefined;
+}
+
+export const MAX_CUTOFF = 20000;
+export const SPEED_OF_SOUND = 343;
+
+export const dbToGain = (db: number): number => 10 ** (db / 20);
+export const gainToDb = (g: number): number => (g <= 0 ? -Infinity : 20 * Math.log10(g));
+
+/** g(d) = ref / (ref + rolloff · max(d − ref, 0)), clamped to ≥ minGain. */
+export function distanceGain(d: number, c: CategoryCurve): number {
+  const g = c.ref / (c.ref + c.rolloff * Math.max(d - c.ref, 0));
+  return c.min_gain_db === undefined ? g : Math.max(g, dbToGain(c.min_gain_db));
+}
+
+/** cutoff(d) = clamp(20000 / (1 + d / airScale), minCutoff, 20000); 20 kHz when the category has no air filter. */
+export function airCutoff(d: number, c: CategoryCurve): number {
+  if (c.air_scale === undefined) return MAX_CUTOFF;
+  const f = MAX_CUTOFF / (1 + Math.max(d, 0) / c.air_scale);
+  return Math.min(MAX_CUTOFF, Math.max(c.min_cutoff ?? 20, f));
+}
+
+export function reverbSend(d: number, c: CategoryCurve): number {
+  const t = Math.min(1, Math.max(0, d / c.max_distance));
+  return c.reverb_send[0] + (c.reverb_send[1] - c.reverb_send[0]) * t;
+}
+
+export const propagationDelay = (d: number, c: CategoryCurve): number => (c.propagation ? Math.max(d, 0) / SPEED_OF_SOUND : 0);
+
+/**
+ * Clock-anchored loop offset (§3.7): where in the loop a source "would be" at `time`, so a
+ * re-activated source resumes in step (and all clients hear the same bar in multiplayer).
+ * Returns a buffer offset in seconds, within [loopStart, loopEnd).
+ */
+export function loopOffset(time: number, epoch: number, loopStart: number, loopEnd: number): number {
+  const len = loopEnd - loopStart;
+  if (len <= 0) return loopStart;
+  const t = (time - epoch) % len;
+  return loopStart + (t < 0 ? t + len : t);
+}

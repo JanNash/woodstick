@@ -17,6 +17,44 @@ export const PaletteKeySchema = z.strictObject({
 });
 export type PaletteKey = z.infer<typeof PaletteKeySchema>;
 
+/** Distance/air/reverb curve for one audio category (plan §3.3; see audio/distance.ts). */
+export const CategoryCurveSchema = z
+  .strictObject({
+    ref: z.number().positive(),
+    rolloff: z.number().min(0),
+    max_distance: z.number().positive(),
+    min_gain_db: z.number().max(0).optional(),
+    air_scale: z.number().positive().optional(),
+    min_cutoff: z.number().min(20).max(20000).optional(),
+    reverb_send: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+    propagation: z.boolean().default(false),
+  })
+  .refine((c) => c.max_distance > c.ref, { message: 'max_distance must be greater than ref', path: ['max_distance'] });
+export type CategoryCurveConfig = z.infer<typeof CategoryCurveSchema>;
+
+export const AudioConfigSchema = z.strictObject({
+  master_db: z.number().max(6).default(0),
+  /** At most this many positional voices play at once (§3.7). */
+  max_voices: z.number().int().min(1).max(64).default(24),
+  /** Soft limiter on the master bus (§3.2). */
+  limiter: z.strictObject({ threshold_db: z.number().max(0), ratio: z.number().min(1).max(20) }),
+  /** Procedural open-air impulse response (§3.4). */
+  reverb: z.strictObject({
+    decay: z.number().positive().max(6),
+    early_ms: z.array(z.number().positive().max(500)).max(8),
+    seed: z.union([z.string(), z.number()]),
+  }),
+  /** Master duck while paused (plan §0.10). */
+  pause_duck_db: z.number().max(0).default(-12),
+  categories: z.strictObject({
+    stage: CategoryCurveSchema,
+    music: CategoryCurveSchema,
+    voices: CategoryCurveSchema,
+    ambienceSpot: CategoryCurveSchema,
+    sfx: CategoryCurveSchema,
+  }),
+});
+
 /** <pack>/config.yaml: one per game (id "config/main"); mods change it via patches. */
 export const ConfigSchema = z.strictObject({
   clock: z.strictObject({
@@ -45,6 +83,7 @@ export const ConfigSchema = z.strictObject({
     .refine((keys) => keys.every((k, i) => i === 0 || k.sun_elevation > keys[i - 1]!.sun_elevation), 'Keys must be sorted by sun_elevation, ascending, without duplicates'),
   /** Moonlight on the shared directional light when the sun is down. */
   moonlight: z.strictObject({ color: Color, intensity: z.number().min(0) }),
+  audio: AudioConfigSchema,
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

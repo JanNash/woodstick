@@ -20,3 +20,17 @@ palette:
   - { sun_elevation: 20,  sky_zenith: "#3e72b6", sky_horizon: "#bcd2e6", sun_color: "#fff0d6", sun_intensity: 2.7, ambient_sky: "#c8d8f0", ambient_ground: "#5a4a30", ambient_intensity: 0.9,  fog_color: "#c8d4e0", fog_density: 0.0017, exposure: 1.0 }
   - { sun_elevation: 60,  sky_zenith: "#2e64ae", sky_horizon: "#a8c6e6", sun_color: "#fffaf0", sun_intensity: 3.0, ambient_sky: "#d0e0ff", ambient_ground: "#5a4a30", ambient_intensity: 1.0,  fog_color: "#c0d0e4", fog_density: 0.0014, exposure: 1.0 }
 moonlight: { color: "#8ea6d8", intensity: 0.5 }
+
+# Audio (plan §3). Distance and air curves per category, §3.3; tune by ear with F3.
+audio:
+  master_db: 0
+  max_voices: 24
+  limiter: { threshold_db: -6, ratio: 8 }
+  reverb: { decay: 1.2, early_ms: [43, 61, 88], seed: hillside }
+  pause_duck_db: -12
+  categories:
+    stage:        { ref: 20, rolloff: 0.8, max_distance: 600, min_gain_db: -30, air_scale: 120, min_cutoff: 1500, reverb_send: [0.15, 0.5], propagation: true }
+    music:        { ref: 2, rolloff: 1.0, max_distance: 60, air_scale: 35, min_cutoff: 1000, reverb_send: [0.05, 0.4] }
+    voices:       { ref: 1, rolloff: 1.4, max_distance: 25, air_scale: 25, min_cutoff: 1200, reverb_send: [0.05, 0.3] }
+    ambienceSpot: { ref: 1, rolloff: 1.2, max_distance: 20, air_scale: 20, min_cutoff: 2000, reverb_send: [0.1, 0.1] }
+    sfx:          { ref: 1, rolloff: 1.0, max_distance: 15, reverb_send: [0, 0] }
