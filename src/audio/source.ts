@@ -27,6 +27,8 @@ interface Voice {
   air: BiquadFilterNode;
   delay: DelayNode | null;
   delayNow: number;
+  /** Until this audio time a delay snap owns the gain; don't schedule over it. */
+  snapUntil: number;
   panner: PannerNode;
   send: GainNode;
   g: Smoothed;
@@ -100,7 +102,7 @@ export class PositionalSource {
     tail.connect(panner).connect(bus);
     tail.connect(send).connect(reverb);
     const v: Voice = {
-      src, gain, air, delay, delayNow, panner, send,
+      src, gain, air, delay, delayNow, snapUntil: 0, panner, send,
       g: new Smoothed(gain.gain), f: new Smoothed(air.frequency), d: delay ? new Smoothed(delay.delayTime) : null, s: new Smoothed(send.gain),
       px: new Smoothed(panner.positionX, 0), py: new Smoothed(panner.positionY, 0), pz: new Smoothed(panner.positionZ, 0),
     };
@@ -141,8 +143,9 @@ export class PositionalSource {
       v.gain.gain.setTargetAtTime(dbToGain(this.gainDb), now + FADE * 2, FADE / 3);
       v.d.forget(delay);
       v.g.forget(dbToGain(this.gainDb));
+      v.snapUntil = now + FADE * 2;
     } else {
-      v.g.set(ctx, dbToGain(this.gainDb));
+      if (ctx.currentTime >= v.snapUntil) v.g.set(ctx, dbToGain(this.gainDb));
       v.d?.set(ctx, delay, 0.2);
     }
     v.delayNow = delay;
