@@ -1,0 +1,50 @@
+import { copyVec3, type Vec3 } from '../core/math.ts';
+
+export interface MoveIntent {
+  forward: number;
+  right: number;
+  sprint: boolean;
+}
+
+export interface PlayerState {
+  pos: Vec3;
+  /** Radians; 0 looks along -Z, positive turns left (counter-clockwise seen from above). */
+  yaw: number;
+  pitch: number;
+  intent: MoveIntent;
+}
+
+/** Authoritative sim state. Plain data only, so it can be snapshotted and sent over a network. */
+export interface WorldState {
+  tick: number;
+  /** Seconds of sim time (advances only while not paused). */
+  simTime: number;
+  paused: boolean;
+  player: PlayerState;
+}
+
+/** Read-only view handed to presentation. Always a copy: never aliases live state. */
+export type Snapshot = Readonly<{
+  tick: number;
+  simTime: number;
+  paused: boolean;
+  player: Readonly<{ pos: Readonly<Vec3>; yaw: number; pitch: number }>;
+}>;
+
+export function createWorld(spawn: Vec3, yaw = 0): WorldState {
+  return {
+    tick: 0,
+    simTime: 0,
+    paused: false,
+    player: { pos: copyVec3(spawn), yaw, pitch: 0, intent: { forward: 0, right: 0, sprint: false } },
+  };
+}
+
+export function snapshot(w: WorldState): Snapshot {
+  return {
+    tick: w.tick,
+    simTime: w.simTime,
+    paused: w.paused,
+    player: { pos: copyVec3(w.player.pos), yaw: w.player.yaw, pitch: w.player.pitch },
+  };
+}

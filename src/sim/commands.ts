@@ -1,0 +1,48 @@
+/**
+ * All player input becomes Commands pushed through a CommandSink. Only the sim mutates
+ * state. LocalSink feeds the local sim; a NetSink will send to the server later.
+ */
+export type Command =
+  /** Held movement intent, applied every tick until replaced. forward/right in [-1, 1]. */
+  | { type: 'move'; forward: number; right: number; sprint: boolean; yaw: number; pitch: number }
+  | { type: 'interact'; target: string }
+  | { type: 'dialogueChoice'; idx: number }
+  | { type: 'setPaused'; paused: boolean };
+
+export type CommandType = Command['type'];
+
+export interface CommandEnvelope {
+  id: number;
+  cmd: Command;
+}
+
+export type Ack =
+  | { id: number; status: 'applied' }
+  | { id: number; status: 'rejected'; reason: string };
+
+export interface CommandSink {
+  /** Queue a command for the next tick. Returns its id; an Ack with that id always follows. */
+  push(cmd: Command): number;
+}
+
+export interface CommandSource {
+  /** Take every queued command, oldest first. */
+  take(): CommandEnvelope[];
+}
+
+export class LocalSink implements CommandSink, CommandSource {
+  private nextId = 1;
+  private queue: CommandEnvelope[] = [];
+
+  push(cmd: Command): number {
+    const id = this.nextId++;
+    this.queue.push({ id, cmd });
+    return id;
+  }
+
+  take(): CommandEnvelope[] {
+    const out = this.queue;
+    this.queue = [];
+    return out;
+  }
+}
