@@ -64,7 +64,7 @@ export function snapshot(w: WorldState): Snapshot {
     paused: w.paused,
     player: { pos: copyVec3(w.player.pos), yaw: w.player.yaw, pitch: w.player.pitch, speedFactor: w.player.speedFactor },
     clock: { ...w.clock },
-    npcs: w.npcs.map((n) => ({ ...n, pos: copyVec3(n.pos) })),
+    npcs: w.npcs.map((n) => ({ ...n, pos: copyVec3(n.pos), goal: n.goal && { ...n.goal } })),
     stage: { ...w.stage },
     festivalTime: festivalTimeAt(w.clock, w.simTime),
   };

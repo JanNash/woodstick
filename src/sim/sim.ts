@@ -7,7 +7,7 @@ import type { SimEvent } from './events.ts';
 import { createWorld, snapshot, type Snapshot, type WorldState } from './world.ts';
 import { resolveCircle, type Bounds, type Collider } from './systems/collision.ts';
 import { stepMovement, type MovementParams } from './systems/movement.ts';
-import { createNpcStates, stepNpcs, type NpcDef, type PlaceDef } from './systems/npcs.ts';
+import { createNpcStates, stepNpcs, type AreaDef, type NpcDef, type NpcWorld, type PlaceDef } from './systems/npcs.ts';
 import type { Terrain } from './terrain.ts';
 import { festivalTimeAt, jumpBy, rampTo } from './clock.ts';
 
@@ -21,6 +21,10 @@ export interface SimWorldDef {
   npcs: readonly NpcDef[];
   /** Props NPCs can sit at, by id. */
   places: ReadonlyMap<string, PlaceDef>;
+  /** Areas NPCs roam in (wander, dance, watchStage), by id. */
+  areas?: ReadonlyMap<string, AreaDef>;
+  /** Stage centre: watchers and dancers face it. */
+  stage?: { x: number; z: number };
   /** Stage lineup, sorted by start (plan M6). */
   acts?: readonly ActDef[];
 }
@@ -64,6 +68,9 @@ export class Sim {
   private readonly source: CommandSource;
   private prev: Snapshot;
   private curr: Snapshot;
+  private readonly npcWorld: NpcWorld;
+  /** Set by a time jump; NPCs teleport to their spots this tick. */
+  private jumped = false;
 
   constructor(options: SimOptions, source: CommandSource) {
     this.source = source;
@@ -73,8 +80,10 @@ export class Sim {
     this.maxScale = clock.maxScale;
     this.debug = options.debug ?? false;
     this.state = createWorld(options.spawn, options.spawnYaw ?? 0, clock.start, clock.scale, createNpcStates(this.world.npcs));
+    const w = this.world;
+    this.npcWorld = { places: w.places, areas: w.areas ?? new Map(), terrain: w.terrain, colliders: w.colliders, bounds: w.bounds, stage: w.stage ?? null };
     this.placePlayer();
-    this.placeNpcs();
+    this.placeNpcs(0, true);
     this.curr = snapshot(this.state);
     this.prev = this.curr;
   }
@@ -105,16 +114,19 @@ export class Sim {
         this.placePlayer();
       }
     }
-    // NPCs follow festival time (which a jump can move even while paused).
-    this.placeNpcs();
+    // NPCs follow festival time (which a jump can move even while paused) and walk in sim time.
+    this.placeNpcs(this.state.paused ? 0 : dt, this.jumped);
+    this.jumped = false;
     this.state.tick++;
     this.prev = this.curr;
     this.curr = snapshot(this.state);
   }
 
-  private placeNpcs(): void {
-    this.state.stage = currentAct(this.world.acts ?? [], festivalTimeAt(this.state.clock, this.state.simTime));
-    stepNpcs(this.state.npcs, this.world.npcs, this.world.places, this.world.terrain, festivalTimeAt(this.state.clock, this.state.simTime));
+  private placeNpcs(dt: number, snap: boolean): void {
+    const t = festivalTimeAt(this.state.clock, this.state.simTime);
+    this.state.stage = currentAct(this.world.acts ?? [], t);
+    const p = this.state.player.pos;
+    stepNpcs(this.state.npcs, this.world.npcs, this.npcWorld, t, dt, { snap, player: { x: p.x, z: p.z } });
   }
 
   /** Festival seconds now. */
@@ -171,6 +183,7 @@ export class Sim {
         if (!this.debug) return { id, status: 'rejected', reason: 'debug commands are disabled' };
         if (!Number.isFinite(cmd.seconds)) return { id, status: 'rejected', reason: 'invalid jump' };
         this.state.clock = jumpBy(this.state.clock, this.state.simTime, cmd.seconds);
+        this.jumped = true;
         this.events.push({ type: 'clockAnchor', anchor: { ...this.state.clock } });
         return { id, status: 'applied' };
       }
