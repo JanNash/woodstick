@@ -40,3 +40,21 @@ describe('currentAct (plan M6)', () => {
     expect(sim.current.stage).toEqual({ phase: 'changeover', act: 'molehill', prev: 'heap' });
   });
 });
+
+describe('adding an act is data only (plan M6 AC)', () => {
+  it('an act added to lineup.yaml and names.yaml plays at its time', async () => {
+    const { basePack, load } = await import('../content/helpers.ts');
+    const { createSimFromContent } = await import('../../src/sim/index.ts');
+    const files = basePack();
+    files['base/lineup.yaml'] += '  - { id: act_c, from: "Sat 22:30", to: "Sat 23:30", audio: stage_a, bpm: 90, band: [ { instrument: vocals }, { instrument: keys } ] }\n';
+    files['base/names.yaml'] += '  act_c: "Act C"\n';
+    const { messages, registry } = await load(files);
+    expect(messages).toEqual([]);
+    const sink = new LocalSink();
+    const sim = createSimFromContent(registry, sink, { debug: true });
+    sink.push({ type: 'jumpTime', seconds: t('Sat 22:45') - sim.festivalTime });
+    sim.tick(1 / 30);
+    expect(sim.current.stage).toEqual({ phase: 'act', act: 'act_c', prev: null });
+    expect(registry.actName('act_c')).toBe('Act C');
+  });
+});
