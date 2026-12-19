@@ -11,6 +11,7 @@ import { startFrameDriver } from './frameDriver.ts';
 import { isLocked, requestLock } from './pointerLock.ts';
 import { createPauseMenu, createStartScreen } from './screens.ts';
 import { loadBrowserContent } from './content.ts';
+import { buildSourceDefs, resolveAudio } from './audioSources.ts';
 import { showErrorOverlay } from './errorOverlay.ts';
 
 export async function boot(container: HTMLElement): Promise<void> {
@@ -27,7 +28,8 @@ export async function boot(container: HTMLElement): Promise<void> {
   const audio = new AudioEngine();
   const sink = new LocalSink();
   const sim = createSimFromContent(registry, sink);
-  for (const region of registry.regions) renderer.addRegion(region, region.id === config.player.region ? sim.world.terrain : createTerrain(region));
+  const terrains = new Map(registry.regions.map((r) => [r.id, r.id === config.player.region ? sim.world.terrain : createTerrain(r)]));
+  for (const region of registry.regions) renderer.addRegion(region, terrains.get(region.id)!);
   const input = new KeyboardMouseInput(sink, renderer.canvas, (config.player.yaw_deg * Math.PI) / 180);
   // Input is sampled once per tick, right before the tick (fps-independent; one command per tick at most).
   const loop = new FixedLoop({ tickRate: config.sim.rate, maxTicksPerFrame: 5 }, (dt) => {
@@ -35,6 +37,15 @@ export async function boot(container: HTMLElement): Promise<void> {
     sim.tick(dt);
   });
   const env = new Environment(renderer.scene, config);
+
+  // Audio (plan M4): sources from content; the context starts on the first click.
+  let festivalTime = sim.festivalTime;
+  audio.configure(config.audio, (id) => resolveAudio(registry, id));
+  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, () => festivalTime)) audio.addSource(def);
+  const VOLUME_KEY = 'woodstick.volume';
+  const storedVolume = Number(localStorage.getItem(VOLUME_KEY) ?? '0.8');
+  audio.setVolume(Number.isFinite(storedVolume) ? storedVolume : 0.8);
+  audio.setPaused(true);
   const hud = new DebugHud();
   input.onKey('F3', () => hud.toggle());
 
@@ -68,6 +79,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     input.enabled = running;
     if (!running) input.clearHeld();
     sink.push({ type: 'setPaused', paused: !running });
+    audio.setPaused(!running);
   };
 
   const tryEnter = async (screen: typeof start) => {
@@ -87,6 +99,11 @@ export async function boot(container: HTMLElement): Promise<void> {
   start.el.addEventListener('click', () => void tryEnter(start));
   pause.resumeButton.addEventListener('click', () => void tryEnter(pause));
   pause.onTimeScale((scale) => setScale(scale, 0.5));
+  pause.setVolume(audio.volumeLevel);
+  pause.onVolume((v) => {
+    audio.setVolume(v);
+    localStorage.setItem(VOLUME_KEY, String(v));
+  });
   document.addEventListener('pointerlockchange', () => {
     if (entered && !isLocked(renderer.canvas)) {
       setRunning(false);
@@ -102,6 +119,9 @@ export async function boot(container: HTMLElement): Promise<void> {
   }
 
   const focus = new THREE.Vector3();
+  const fwd = new THREE.Vector3();
+  const up = new THREE.Vector3();
+  const audioDebug = () => ({ state: audio.ctx?.state ?? 'not started', voices: audio.activeVoices, maxVoices: config.audio.max_voices, rows: audio.debugRows(), errors: audio.errors });
   startFrameDriver((dt) => {
     const { alpha } = loop.advance(dt);
     sim.events.drain(); // consumers (HUD, audio, dialogue) arrive in later milestones
@@ -113,10 +133,15 @@ export async function boot(container: HTMLElement): Promise<void> {
     renderer.camera.rotation.set(input.pitch, input.yaw, 0);
     // Festival time at the interpolated sim time (smooth between ticks).
     const simTime = sim.previous.simTime + (sim.current.simTime - sim.previous.simTime) * alpha;
-    const festivalTime = festivalTimeAt(sim.current.clock, Math.max(simTime, sim.current.clock.simTime));
+    festivalTime = festivalTimeAt(sim.current.clock, Math.max(simTime, sim.current.clock.simTime));
     focus.set(pos.x, pos.y, pos.z);
     env.update(festivalTime, renderer.three, renderer.camera, focus);
+    // The listener follows the camera every frame.
+    renderer.camera.updateMatrixWorld();
+    renderer.camera.getWorldDirection(fwd);
+    up.set(0, 1, 0).applyQuaternion(renderer.camera.quaternion);
+    audio.update(renderer.camera.position, fwd, up);
     renderer.render();
-    hud.update(dt, sim, festivalTime, env.sunElevation);
+    hud.update(dt, sim, festivalTime, env.sunElevation, audioDebug);
   });
 }

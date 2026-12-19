@@ -44,6 +44,25 @@ export interface PauseMenu extends Screen {
   /** Show the current scale on the slider. */
   setTimeScale(scale: number): void;
   onTimeScale(fn: (scale: number) => void): void;
+  /** Master volume, 0..1. */
+  setVolume(v: number): void;
+  onVolume(fn: (v: number) => void): void;
+}
+
+function sliderRow(label: string, min: number, max: number): { row: HTMLLabelElement; slider: HTMLInputElement; value: HTMLSpanElement } {
+  const row = document.createElement('label');
+  row.className = 'setting';
+  const name = document.createElement('span');
+  name.textContent = label;
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = String(min);
+  slider.max = String(max);
+  slider.step = '1';
+  const value = document.createElement('span');
+  value.className = 'value';
+  row.append(name, slider, value);
+  return { row, slider, value };
 }
 
 export function createPauseMenu(): PauseMenu {
@@ -54,19 +73,14 @@ export function createPauseMenu(): PauseMenu {
   resume.className = 'resume';
   resume.textContent = 'Resume';
 
-  const row = document.createElement('label');
-  row.className = 'setting';
-  const name = document.createElement('span');
-  name.textContent = 'Time';
-  const slider = document.createElement('input');
-  slider.type = 'range';
-  slider.min = '0';
-  slider.max = String(TIME_SCALE_STOPS.length - 1);
-  slider.step = '1';
-  const value = document.createElement('span');
-  value.className = 'value';
-  row.append(name, slider, value);
-  s.body.append(resume, row);
+  const { row, slider, value } = sliderRow('Time', 0, TIME_SCALE_STOPS.length - 1);
+  const vol = sliderRow('Volume', 0, 100);
+  s.body.append(resume, row, vol.row);
+  let volumeListener: (v: number) => void = () => {};
+  vol.slider.addEventListener('input', () => {
+    vol.value.textContent = `${vol.slider.value}%`;
+    volumeListener(Number(vol.slider.value) / 100);
+  });
 
   let listener: (scale: number) => void = () => {};
   slider.addEventListener('input', () => {
@@ -86,6 +100,13 @@ export function createPauseMenu(): PauseMenu {
     },
     onTimeScale(fn) {
       listener = fn;
+    },
+    setVolume(v: number) {
+      vol.slider.value = String(Math.round(v * 100));
+      vol.value.textContent = `${vol.slider.value}%`;
+    },
+    onVolume(fn) {
+      volumeListener = fn;
     },
   };
 }

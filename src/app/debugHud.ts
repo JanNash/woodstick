@@ -2,8 +2,17 @@ import type { Sim } from '../sim/sim.ts';
 import { formatFestivalTime } from '../content/time.ts';
 import { dominantPhase, phaseWeights } from '../sim/sun.ts';
 import { scaleLabel } from './screens.ts';
+import type { AudioDebugRow } from '../audio/engine.ts';
 
-/** F3 debug HUD (text only). Audio rows join in M4. */
+export interface AudioDebug {
+  state: string;
+  voices: number;
+  maxVoices: number;
+  rows: AudioDebugRow[];
+  errors: readonly string[];
+}
+
+/** F3 debug HUD (text only), including live audio source rows (plan M4). */
 export class DebugHud {
   private readonly el = document.createElement('div');
   private visible = false;
@@ -21,7 +30,7 @@ export class DebugHud {
     this.el.hidden = !this.visible;
   }
 
-  update(dt: number, sim: Sim, festivalTime: number, sunElevation: number): void {
+  update(dt: number, sim: Sim, festivalTime: number, sunElevation: number, audio: () => AudioDebug): void {
     if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     const a = sim.previous.player.pos;
     const b = sim.current.player.pos;
@@ -36,6 +45,20 @@ export class DebugHud {
       `tick   ${sim.current.tick}${sim.current.paused ? '  (paused)' : ''}`,
       `time   ${formatFestivalTime(festivalTime)}  scale ${scaleLabel(Math.round(sim.current.clock.scale1 * 100) / 100)}`,
       `sun    ${sunElevation.toFixed(1)}°  phase ${dominantPhase(phaseWeights(festivalTime))}`,
+      ...audioLines(audio()),
     ].join('\n');
   }
+}
+
+function audioLines(a: AudioDebug): string[] {
+  const lines = [`audio  ${a.state}  voices ${a.voices}/${a.maxVoices}`];
+  const rows = [...a.rows].sort((x, y) => x.distance - y.distance);
+  for (const r of rows) {
+    const state = !r.loaded ? 'loading' : r.active ? 'ACTIVE' : 'virtual';
+    const d = Number.isFinite(r.distance) ? `${r.distance.toFixed(1).padStart(6)} m` : '     — ';
+    const g = Number.isFinite(r.gainDb) ? `${r.gainDb.toFixed(1).padStart(6)} dB` : '     — ';
+    lines.push(`  ${r.id.padEnd(22)} ${r.category.padEnd(12)} ${d} ${g}  lpf ${(r.cutoff / 1000).toFixed(1).padStart(4)}k  ${state}`);
+  }
+  for (const e of a.errors.slice(-3)) lines.push(`  ! ${e}`);
+  return lines;
 }

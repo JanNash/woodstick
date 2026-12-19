@@ -93,6 +93,10 @@ export class AudioEngine {
     if (this.graph.ctx.state !== 'running') await this.graph.ctx.resume();
   }
 
+  get volumeLevel(): number {
+    return this.volume;
+  }
+
   /** Master volume, 0..1 (perceptual: squared). */
   setVolume(v: number): void {
     this.volume = Math.min(1, Math.max(0, v));
