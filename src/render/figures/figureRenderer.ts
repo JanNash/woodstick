@@ -14,8 +14,11 @@ export interface FigureLook {
   build: number;
   hair: 'none' | 'short' | 'long' | 'afro';
   tint: string;
-  prop: 'none' | 'guitar' | 'hat' | 'cup';
+  prop: 'none' | FigureProp;
 }
+
+/** Props a figure can carry: NPC looks use the first three; band members their instrument. */
+export type FigureProp = 'guitar' | 'hat' | 'cup' | 'bass' | 'drums' | 'keys' | 'mic' | 'horn' | 'conga';
 
 export interface FigureSpec {
   id: string;
@@ -33,6 +36,8 @@ export interface FigureState {
   z: number;
   yaw: number;
   activity: string;
+  /** Metres walked (walk cycle phase). */
+  walked?: number;
 }
 
 /** Full pose updates within this distance; beyond it 15 Hz, staggered (plan §4.1 LOD). */
@@ -41,6 +46,12 @@ const FAR_HZ = 15;
 
 const BODY = new THREE.Color('#2b2520');
 const GUITAR = new THREE.Color('#5b3a20');
+const METAL = new THREE.Color('#6d6a64');
+const DRUM = new THREE.Color('#8c8577');
+
+/** Which instanced mesh draws each prop (bass shares the guitar mesh, scaled longer). */
+type PropMesh = 'guitars' | 'hats' | 'cups' | 'drums' | 'keys' | 'mics' | 'horns' | 'congas';
+const PROP_MESH: Record<FigureProp, PropMesh> = { guitar: 'guitars', bass: 'guitars', hat: 'hats', cup: 'cups', drums: 'drums', keys: 'keys', mic: 'mics', horn: 'horns', conga: 'congas' };
 
 interface Figure {
   spec: FigureSpec;
@@ -51,11 +62,9 @@ interface Figure {
   lastUpdate: number;
   visible: boolean;
   tint: THREE.Color;
-  /** Slot in each prop mesh, or −1: prop meshes only have slots for figures that use them. */
+  /** Slot in the hair mesh and in its prop's mesh, or −1: prop meshes only have slots for figures that use them. */
   hairSlot: number;
-  hatSlot: number;
-  guitarSlot: number;
-  cupSlot: number;
+  propSlot: number;
 }
 
 export class FigureRenderer {
@@ -65,9 +74,7 @@ export class FigureRenderer {
   private readonly limbs: THREE.InstancedMesh;
   private readonly heads: THREE.InstancedMesh;
   private readonly hair: THREE.InstancedMesh;
-  private readonly hats: THREE.InstancedMesh;
-  private readonly guitars: THREE.InstancedMesh;
-  private readonly cups: THREE.InstancedMesh;
+  private readonly props: Record<PropMesh, THREE.InstancedMesh>;
   private readonly figures: Figure[] = [];
   private readonly rig = new Rig();
   private readonly capacity: number;
@@ -122,9 +129,20 @@ export class FigureRenderer {
     this.limbs = make(new THREE.CapsuleGeometry(0.5, 1, 1, 5), capacity * SEGMENTS_PER_FIGURE, 'figure-limbs');
     this.heads = make(new THREE.IcosahedronGeometry(1, 1), capacity, 'figure-heads');
     this.hair = make(new THREE.IcosahedronGeometry(1, 1), capacity, 'figure-hair');
-    this.hats = make(hatGeometry(), capacity, 'figure-hats');
-    this.guitars = make(guitarGeometry(), capacity, 'figure-guitars');
-    this.cups = make(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 8), capacity, 'figure-cups');
+    this.props = {
+      hats: make(hatGeometry(), capacity, 'figure-hats'),
+      guitars: make(guitarGeometry(), capacity, 'figure-guitars'),
+      cups: make(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 8), capacity, 'figure-cups'),
+      drums: make(drumKitGeometry(), capacity, 'figure-drums'),
+      keys: make(keyboardGeometry(), capacity, 'figure-keys'),
+      mics: make(micStandGeometry(), capacity, 'figure-mics'),
+      horns: make(hornGeometry(), capacity, 'figure-horns'),
+      congas: make(congaGeometry(), capacity, 'figure-congas'),
+    };
+  }
+
+  private get allMeshes(): THREE.InstancedMesh[] {
+    return [this.limbs, this.heads, this.hair, ...Object.values(this.props)];
   }
 
   get count(): number {
@@ -140,15 +158,16 @@ export class FigureRenderer {
     const f: Figure = {
       spec, p: proportions(look.height, look.build), pose: 'idle', prevPose: 'idle', blendStart: -Infinity, lastUpdate: -Infinity, visible: false, tint,
       hairSlot: slot(this.hair, look.hair !== 'none'),
-      hatSlot: slot(this.hats, look.prop === 'hat'),
-      guitarSlot: slot(this.guitars, look.prop === 'guitar'),
-      cupSlot: slot(this.cups, look.prop === 'cup'),
+      propSlot: look.prop === 'none' ? -1 : slot(this.props[PROP_MESH[look.prop]], true),
     };
     this.figures.push(f);
     for (let k = 0; k < SEGMENTS_PER_FIGURE; k++) this.limbs.setColorAt(i * SEGMENTS_PER_FIGURE + k, tint);
-    if (f.guitarSlot >= 0) this.guitars.setColorAt(f.guitarSlot, GUITAR);
-    if (f.hatSlot >= 0) this.hats.setColorAt(f.hatSlot, tint);
-    for (const mesh of [this.limbs, this.guitars, this.hats]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (look.prop !== 'none') {
+      const color = look.prop === 'hat' ? tint : look.prop === 'guitar' || look.prop === 'bass' ? GUITAR : look.prop === 'drums' || look.prop === 'conga' ? DRUM : look.prop === 'cup' ? BODY : METAL;
+      const mesh = this.props[PROP_MESH[look.prop]];
+      mesh.setColorAt(f.propSlot, color);
+    }
+    for (const mesh of this.allMeshes) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     // Draw only slots that belong to figures.
     this.limbs.count = this.figures.length * SEGMENTS_PER_FIGURE;
     this.heads.count = this.figures.length;
@@ -185,7 +204,7 @@ export class FigureRenderer {
       this.write(i, f, st, time);
       updated++;
     }
-    for (const mesh of [this.limbs, this.heads, this.hair, this.hats, this.guitars, this.cups]) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of this.allMeshes) mesh.instanceMatrix.needsUpdate = true;
     this.updatedLastFrame = updated;
     this.lastUpdateMs = performance.now() - t0;
   }
@@ -193,7 +212,7 @@ export class FigureRenderer {
   private write(i: number, f: Figure, st: FigureState, time: number): void {
     const p = f.p;
     const beat = f.spec.beat?.() ?? (f.spec.bpm ? (time * f.spec.bpm) / 60 : undefined);
-    const params = { seed: f.spec.id, proportions: p, beat: beat ?? undefined };
+    const params = { seed: f.spec.id, proportions: p, beat: beat ?? undefined, walked: st.walked };
     let pose = evaluatePose(f.pose, time, params);
     const w = (time - f.blendStart) / BLEND_SECONDS;
     if (w < 1 && f.prevPose !== f.pose) pose = blendPoses(evaluatePose(f.prevPose, time, params), pose, Math.max(0, w));
@@ -215,14 +234,52 @@ export class FigureRenderer {
     if (look.hair === 'short') this.attach(this.hair, f.hairSlot, head, 0, r * 1.2, 0.012, r * 1.04, r * 0.7, r * 1.04);
     else if (look.hair === 'long') this.attach(this.hair, f.hairSlot, head, 0, r * 0.55, 0.05, r * 1.08, r * 1.55, r * 0.95);
     else if (look.hair === 'afro') this.attach(this.hair, f.hairSlot, head, 0, r * 1.25, 0.02, r * 1.6, r * 1.5, r * 1.6);
-    if (f.hatSlot >= 0) this.attach(this.hats, f.hatSlot, head, 0, r * 1.75, 0, r * 1.1, r * 1.1, r * 1.1);
-    if (f.guitarSlot >= 0) {
-      // On the lap, in front of the belly, neck to the figure's left and slightly up.
-      this.local.makeRotationZ(-0.45).setPosition(-0.04, p.spine * 0.22, -0.17);
-      this.m.multiplyMatrices(this.rig.frames.get('spine')!, this.local).premultiply(this.world);
-      this.guitars.setMatrixAt(f.guitarSlot, this.m);
+    if (f.propSlot >= 0) this.writeProp(f, look.prop as FigureProp, head, r);
+  }
+
+  private writeProp(f: Figure, prop: FigureProp, head: THREE.Matrix4, r: number): void {
+    const p = f.p;
+    const mesh = this.props[PROP_MESH[prop]];
+    const k = f.propSlot;
+    switch (prop) {
+      case 'hat':
+        this.attach(mesh, k, head, 0, r * 1.75, 0, r * 1.1, r * 1.1, r * 1.1);
+        break;
+      case 'cup':
+        this.attach(mesh, k, this.rig.frames.get('handR')!, 0, -0.03, 0, 1, 1, 1);
+        break;
+      case 'guitar':
+      case 'bass': {
+        // In front of the belly, neck to the figure's left and slightly up; a bass is longer.
+        const len = prop === 'bass' ? 1.2 : 1;
+        this.local.makeRotationZ(-0.45).scale(this.s.set(len, 1, 1)).setPosition(-0.04, p.spine * 0.22, -0.17);
+        this.m.multiplyMatrices(this.rig.frames.get('spine')!, this.local).premultiply(this.world);
+        mesh.setMatrixAt(k, this.m);
+        break;
+      }
+      case 'horn':
+        this.attach(mesh, k, this.rig.frames.get('handR')!, 0.04, 0, 0, 1, 1, 1);
+        break;
+      // Floor-standing instruments sit in front of the figure, in figure space.
+      case 'drums':
+        this.ground(mesh, k, -0.62);
+        break;
+      case 'keys':
+        this.ground(mesh, k, -0.5);
+        break;
+      case 'mic':
+        this.ground(mesh, k, -0.38);
+        break;
+      case 'conga':
+        this.ground(mesh, k, -0.42);
+        break;
     }
-    if (f.cupSlot >= 0) this.attach(this.cups, f.cupSlot, this.rig.frames.get('handR')!, 0, -0.03, 0, 1, 1, 1);
+  }
+
+  /** A prop standing on the ground at distance `z` in front of the figure. */
+  private ground(mesh: THREE.InstancedMesh, k: number, z: number): void {
+    this.local.makeTranslation(0, 0, z);
+    mesh.setMatrixAt(k, this.m.multiplyMatrices(this.world, this.local));
   }
 
   /** Instance matrix = world × joint frame × T(x, y, z) × S(sx, sy, sz). */
@@ -248,8 +305,9 @@ export class FigureRenderer {
     f.visible = false;
     for (let k = 0; k < SEGMENTS_PER_FIGURE; k++) this.limbs.setMatrixAt(i * SEGMENTS_PER_FIGURE + k, this.zero);
     this.heads.setMatrixAt(i, this.zero);
-    const slots: [THREE.InstancedMesh, number][] = [[this.hair, f.hairSlot], [this.hats, f.hatSlot], [this.guitars, f.guitarSlot], [this.cups, f.cupSlot]];
-    for (const [mesh, k] of slots) if (k >= 0) mesh.setMatrixAt(k, this.zero);
+    if (f.hairSlot >= 0) this.hair.setMatrixAt(f.hairSlot, this.zero);
+    const prop = f.spec.look.prop;
+    if (prop !== 'none') this.props[PROP_MESH[prop]].setMatrixAt(f.propSlot, this.zero);
   }
 }
 
@@ -269,4 +327,49 @@ function guitarGeometry(): THREE.BufferGeometry {
   const parts = [body, waist, neck, head].map((g) => (g.index ? g.toNonIndexed() : g));
   for (const g of parts) for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
   return mergeGeometries(parts)!;
+}
+
+/** Merge parts into one position+normal geometry. */
+function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const flat = parts.map((g) => (g.index ? g.toNonIndexed() : g));
+  for (const g of flat) for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
+  return mergeGeometries(flat)!;
+}
+
+/** Bass drum, snare, a tom, a hi-hat and a cymbal, around the drummer's knees (origin = drummer's front). */
+function drumKitGeometry(): THREE.BufferGeometry {
+  const kick = new THREE.CylinderGeometry(0.28, 0.28, 0.4, 12).rotateX(Math.PI / 2).translate(0, 0.29, -0.15);
+  const snare = new THREE.CylinderGeometry(0.18, 0.18, 0.14, 12).translate(-0.3, 0.62, 0.25);
+  const tom = new THREE.CylinderGeometry(0.15, 0.15, 0.18, 10).translate(0.1, 0.72, 0.02);
+  const hat = new THREE.CylinderGeometry(0.19, 0.19, 0.02, 12).translate(-0.55, 0.95, 0.35);
+  const cym = new THREE.CylinderGeometry(0.24, 0.24, 0.015, 12).rotateX(0.25).translate(0.45, 1.15, 0.05);
+  const stands = [[-0.55, 0.35], [0.45, 0.05]].map(([x, z]) => new THREE.CylinderGeometry(0.012, 0.012, 1, 4).translate(x!, 0.5, z!));
+  return merge([kick, snare, tom, hat, cym, ...stands]);
+}
+
+/** An organ/electric piano on two legs at hip height. */
+function keyboardGeometry(): THREE.BufferGeometry {
+  const top = new THREE.BoxGeometry(1.1, 0.12, 0.4).translate(0, 0.92, 0);
+  const legs = [-0.48, 0.48].map((x) => new THREE.BoxGeometry(0.05, 0.86, 0.32).translate(x, 0.43, 0));
+  return merge([top, ...legs]);
+}
+
+/** A mic stand: base, pole and mic at mouth height (the singer's left hand holds it). */
+function micStandGeometry(): THREE.BufferGeometry {
+  const base = new THREE.CylinderGeometry(0.14, 0.14, 0.03, 8).translate(0, 0.015, 0);
+  const pole = new THREE.CylinderGeometry(0.01, 0.01, 1.5, 4).translate(0, 0.75, 0);
+  const mic = new THREE.SphereGeometry(0.035, 6, 4).translate(0, 1.52, 0.04);
+  return merge([base, pole, mic]);
+}
+
+/** A horn held at the mouth: a tube with a bell, pointing forward and down from the hand. */
+function hornGeometry(): THREE.BufferGeometry {
+  const tube = new THREE.CylinderGeometry(0.025, 0.02, 0.35, 6).translate(0, -0.17, 0);
+  const bell = new THREE.CylinderGeometry(0.07, 0.025, 0.1, 8).translate(0, -0.38, 0);
+  return merge([tube, bell]);
+}
+
+/** Two congas side by side. */
+function congaGeometry(): THREE.BufferGeometry {
+  return merge([-0.18, 0.18].map((x, i) => new THREE.CylinderGeometry(0.14, 0.11, 0.75 - i * 0.05, 10).translate(x, (0.75 - i * 0.05) / 2, 0)));
 }

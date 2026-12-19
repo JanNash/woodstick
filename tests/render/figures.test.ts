@@ -149,14 +149,17 @@ describe('instanced figure renderer', async () => {
   it('draw calls do not grow with the number of figures; only added slots are drawn', () => {
     const r = new FigureRenderer(300);
     const meshes = () => r.group.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
-    expect(meshes().length).toBe(6);
+    const n = meshes().length;
+    expect(n).toBe(11); // limbs, heads, hair + 8 prop meshes
     for (let i = 0; i < 250; i++) r.add({ id: `f${i}`, look });
-    expect(meshes().length).toBe(6);
-    expect(meshes().find((m) => m.name === 'figure-limbs')!.count).toBe(250 * 14);
+    for (const prop of ['drums', 'keys', 'mic', 'horn', 'conga', 'bass'] as const) r.add({ id: prop, look: { ...look, prop } });
+    expect(meshes().length).toBe(n);
+    expect(meshes().find((m) => m.name === 'figure-limbs')!.count).toBe(256 * 14);
+    expect(meshes().find((m) => m.name === 'figure-drums')!.count).toBe(1);
     // Prop meshes only draw slots for figures that have the prop (review M6).
     r.add({ id: 'bare', look: { ...look, hair: 'none', prop: 'none' } });
-    expect(meshes().find((m) => m.name === 'figure-guitars')!.count).toBe(250);
-    expect(meshes().find((m) => m.name === 'figure-hair')!.count).toBe(250);
+    expect(meshes().find((m) => m.name === 'figure-guitars')!.count).toBe(251); // 250 guitars + 1 bass
+    expect(meshes().find((m) => m.name === 'figure-hair')!.count).toBe(256);
     expect(meshes().find((m) => m.name === 'figure-hats')!.count).toBe(0);
   });
   it('places a present figure at its position and hides an absent one', () => {
