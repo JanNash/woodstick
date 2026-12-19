@@ -6,6 +6,7 @@ import type { SimEvent } from './events.ts';
 import { createWorld, snapshot, type Snapshot, type WorldState } from './world.ts';
 import { resolveCircle, type Bounds, type Collider } from './systems/collision.ts';
 import { stepMovement, type MovementParams } from './systems/movement.ts';
+import { createNpcStates, stepNpcs, type NpcDef, type PlaceDef } from './systems/npcs.ts';
 import type { Terrain } from './terrain.ts';
 import { festivalTimeAt, jumpBy, rampTo } from './clock.ts';
 
@@ -16,6 +17,9 @@ export interface SimWorldDef {
   bounds: Bounds;
   movement: MovementParams;
   playerRadius: number;
+  npcs: readonly NpcDef[];
+  /** Props NPCs can sit at, by id. */
+  places: ReadonlyMap<string, PlaceDef>;
 }
 
 export interface SimOptions {
@@ -37,6 +41,8 @@ const FLAT_WORLD: SimWorldDef = {
   bounds: { minX: -Infinity, maxX: Infinity, minZ: -Infinity, maxZ: Infinity },
   movement: { walkSpeed: 1.4, sprintSpeed: 3.5 },
   playerRadius: 0.3,
+  npcs: [],
+  places: new Map(),
 };
 
 const MAX_PITCH = (85 * Math.PI) / 180;
@@ -63,8 +69,9 @@ export class Sim {
     const clock = options.clock ?? { start: 0, scale: 1, maxScale: 3600 };
     this.maxScale = clock.maxScale;
     this.debug = options.debug ?? false;
-    this.state = createWorld(options.spawn, options.spawnYaw ?? 0, clock.start, clock.scale);
+    this.state = createWorld(options.spawn, options.spawnYaw ?? 0, clock.start, clock.scale, createNpcStates(this.world.npcs));
     this.placePlayer();
+    this.placeNpcs();
     this.curr = snapshot(this.state);
     this.prev = this.curr;
   }
@@ -89,9 +96,15 @@ export class Sim {
       stepMovement(p.pos, p.intent, p.yaw, dt, f === 1 ? m : { walkSpeed: m.walkSpeed * f, sprintSpeed: m.sprintSpeed * f });
       this.placePlayer();
     }
+    // NPCs follow festival time (which a jump can move even while paused).
+    this.placeNpcs();
     this.state.tick++;
     this.prev = this.curr;
     this.curr = snapshot(this.state);
+  }
+
+  private placeNpcs(): void {
+    stepNpcs(this.state.npcs, this.world.npcs, this.world.places, this.world.terrain, festivalTimeAt(this.state.clock, this.state.simTime));
   }
 
   /** Festival seconds now. */

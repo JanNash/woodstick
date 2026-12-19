@@ -25,6 +25,16 @@ export function createSimFromContent(registry: ContentRegistry, source: CommandS
         bounds: boundsFromRegion(region),
         movement: { walkSpeed: config.player.walk_speed, sprintSpeed: config.player.sprint_speed },
         playerRadius: config.player.radius,
+        npcs: registry.npcs.map((n) => ({
+          id: n.id,
+          schedule: n.schedule.map((e) => ({ from: parseFestivalTime(e.from), to: parseFestivalTime(e.to), activity: e.activity, place: e.place })),
+        })),
+        places: new Map(
+          region.props.map((p) => [
+            p.id,
+            { id: p.id, x: region.origin.x + p.at.x, z: region.origin.z + p.at.z, radius: 'circle' in p.shape ? p.shape.circle.r : Math.max(p.shape.box.w, p.shape.box.d) / 2 },
+          ]),
+        ),
       },
     },
     source,

@@ -13,6 +13,8 @@ function simWith(world?: Partial<SimWorldDef>, spawn = { x: 0, y: 0, z: 0 }) {
     bounds: { minX: -1000, maxX: 1000, minZ: -1000, maxZ: 1000 },
     movement: { walkSpeed: 1.4, sprintSpeed: 3.5 },
     playerRadius: 0.3,
+    npcs: [],
+    places: new Map(),
   };
   const sim = new Sim({ seed: 1, spawn, world: { ...base, ...world } }, sink);
   return { sim, sink };

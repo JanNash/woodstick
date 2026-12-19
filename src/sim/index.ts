@@ -9,3 +9,4 @@ export * from './systems/movement.ts';
 export * from './clock.ts';
 export * from './sun.ts';
 export * from './schedule.ts';
+export * from './systems/npcs.ts';
