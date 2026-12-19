@@ -41,7 +41,12 @@ export const TerrainSchema = z.strictObject({
 export const SoundSchema = z
   .strictObject({
     id: Id,
-    audio: Id,
+    /** A fixed audio id; or use `feed`. */
+    audio: Id.optional(),
+    /** `stage`: plays whatever the lineup puts on the stage (the act's loop, or the changeover loop), crossfading on changes (plan M6). */
+    feed: z.literal('stage').optional(),
+    /** Only sound while the stage is in this phase (e.g. crowd murmur between sets); fades over 3 s. */
+    during: z.enum(['act', 'changeover']).optional(),
     prop: Id.optional(),
     at: XZ.optional(),
     /** Height above the ground, metres. */
@@ -55,7 +60,8 @@ export const SoundSchema = z
      */
     sync: Id.optional(),
   })
-  .refine((s) => (s.prop === undefined) !== (s.at === undefined), 'Give exactly one of prop or at');
+  .refine((s) => (s.prop === undefined) !== (s.at === undefined), 'Give exactly one of prop or at')
+  .refine((s) => (s.audio === undefined) !== (s.feed === undefined), 'Give exactly one of audio or feed');
 export type Sound = z.infer<typeof SoundSchema>;
 
 /**

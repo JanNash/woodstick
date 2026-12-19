@@ -18,7 +18,12 @@ export interface SourceDef {
   sync?: string | undefined;
   /** World position this frame; null = nowhere (silent, virtualized). */
   position(): V3 | null;
+  /** Extra amplitude 0..1 this frame (stage crossfades); 0 = silent, virtualized. */
+  level?: (() => number) | undefined;
 }
+
+/** Below this level a source counts as silent. */
+const MIN_LEVEL = 0.001;
 
 /** Nodes that exist only while the source has a voice. */
 interface Voice {
@@ -78,14 +83,15 @@ export class PositionalSource {
 
   /** Measure against the listener; returns false if the source has no position. */
   measure(listener: V3): boolean {
-    this.pos = this.def.position();
+    const level = this.def.level ? this.def.level() : 1;
+    this.pos = level > MIN_LEVEL ? this.def.position() : null;
     if (!this.pos) {
       this.distance = Infinity;
       this.gainDb = -Infinity;
       return false;
     }
     this.distance = Math.hypot(this.pos.x - listener.x, this.pos.y - listener.y, this.pos.z - listener.z);
-    this.gainDb = this.def.gainDb + gainToDb(distanceGain(this.distance, this.def.curve));
+    this.gainDb = this.def.gainDb + gainToDb(distanceGain(this.distance, this.def.curve) * level);
     this.cutoff = airCutoff(this.distance, this.def.curve);
     return true;
   }

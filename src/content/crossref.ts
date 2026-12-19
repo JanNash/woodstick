@@ -124,9 +124,12 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
     entry.value.sounds.forEach((snd, i) => {
       if (ids.has(snd.id)) at(entry, `sounds.${i}.id`, `Duplicate sound id "${snd.id}"`);
       ids.add(snd.id);
-      const a = audio(snd.audio);
-      if (!a) at(entry, `sounds.${i}.audio`, missing('audio id', 'audio', snd.audio));
-      else if (!POSITIONAL.has(a.value.category)) at(entry, `sounds.${i}.audio`, `Audio "${snd.audio}" is category ${a.value.category}; positional sources can't be ambience beds`);
+      if (snd.audio !== undefined) {
+        const a = audio(snd.audio);
+        if (!a) at(entry, `sounds.${i}.audio`, missing('audio id', 'audio', snd.audio));
+        else if (!POSITIONAL.has(a.value.category)) at(entry, `sounds.${i}.audio`, `Audio "${snd.audio}" is category ${a.value.category}; positional sources can't be ambience beds`);
+      } else if (!reg.has('lineup/main')) at(entry, `sounds.${i}.feed`, 'A stage feed needs a lineup.yaml');
+      if (snd.during !== undefined && !reg.has('lineup/main')) at(entry, `sounds.${i}.during`, 'Needs a lineup.yaml');
       if (snd.prop !== undefined && !entry.value.props.some((p) => p.id === snd.prop)) at(entry, `sounds.${i}.prop`, `Unknown prop "${snd.prop}" in region ${entry.value.id}`);
     });
     // Two emitters in one sync group playing the same channel of the same audio send an
@@ -134,7 +137,7 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
     const seen = new Map<string, string>();
     entry.value.sounds.forEach((snd, i) => {
       if (snd.sync === undefined) return;
-      const key = `${snd.sync}|${snd.audio}|${snd.channel ?? 'mono'}`;
+      const key = `${snd.sync}|${snd.audio ?? `feed:${snd.feed}`}|${snd.channel ?? 'mono'}`;
       const other = seen.get(key);
       if (other) at(entry, `sounds.${i}`, `"${snd.id}" plays the same signal as "${other}" in sync group ${snd.sync} (comb filtering); use another channel or file`);
       else seen.set(key, snd.id);

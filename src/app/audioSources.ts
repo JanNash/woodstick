@@ -4,7 +4,10 @@ import type { V3 } from '../audio/listener.ts';
 import type { ContentRegistry } from '../content/registry.ts';
 import type { AudioEntry } from '../content/schemas/audio.ts';
 import type { Config } from '../content/schemas/config.ts';
-import type { Region } from '../content/schemas/map.ts';
+import type { Region, Sound } from '../content/schemas/map.ts';
+import type { LineupMeta } from '../content/registry.ts';
+import type { Act } from '../content/schemas/lineup.ts';
+import type { StageMix } from '../audio/stageMix.ts';
 import type { Terrain } from '../sim/terrain.ts';
 
 /** A seated figure's sound comes from about chest/guitar height. */
@@ -25,6 +28,7 @@ export function buildSourceDefs(
   config: Config,
   terrainFor: (region: Region) => Terrain,
   npcPosition: (id: string) => V3 | null,
+  stage: StageMix,
 ): SourceDef[] {
   const curves = config.audio.categories as Record<string, CategoryCurve>;
   const defs: SourceDef[] = [];
@@ -44,12 +48,22 @@ export function buildSourceDefs(
   for (const region of registry.regions) {
     const terrain = terrainFor(region);
     for (const s of region.sounds) {
-      const b = base(s.audio, s.gain_db);
-      if (!b) continue;
       const prop = s.prop !== undefined ? region.props.find((p) => p.id === s.prop) : undefined;
       const xz = prop ? prop.at : s.at!;
       const pos = placePos(region, terrain, xz.x, xz.z, s.height);
-      defs.push({ id: `${region.id}/${s.id}`, ...b, channel: s.channel, sync: s.sync === undefined ? undefined : `${region.id}/${s.sync}`, position: () => pos });
+      const common = { channel: s.channel, sync: s.sync === undefined ? undefined : `${region.id}/${s.sync}`, position: () => pos };
+      const during = s.during;
+      const phaseLevel = during === undefined ? undefined : () => stage.phaseLevel(during);
+      if (s.audio !== undefined) {
+        const b = base(s.audio, s.gain_db);
+        if (b) defs.push({ id: `${region.id}/${s.id}`, ...b, ...common, level: phaseLevel });
+        continue;
+      }
+      // Stage feed: one source per stage loop, each faded by the stage mix.
+      for (const audioId of stageAudioIds(registry)) {
+        const b = base(audioId, s.gain_db);
+        if (b) defs.push({ id: stageSourceId(region, s, audioId), ...b, ...common, level: () => stage.level(audioId) * (phaseLevel ? phaseLevel() : 1) });
+      }
     }
   }
 
@@ -67,4 +81,17 @@ export function buildSourceDefs(
     });
   }
   return defs;
+}
+
+/** Every loop the stage can play: the acts' loops and the changeover loop. */
+export function stageAudioIds(registry: ContentRegistry): string[] {
+  const ids = new Set<string>();
+  const meta = registry.get<LineupMeta>('lineup/main');
+  if (meta) ids.add(meta.value.changeover_audio);
+  for (const [, e] of registry.list<Act>('act')) ids.add(e.value.audio);
+  return [...ids];
+}
+
+export function stageSourceId(region: Region, sound: Sound, audioId: string): string {
+  return `${region.id}/${sound.id}:${audioId}`;
 }

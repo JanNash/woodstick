@@ -122,6 +122,22 @@ describe('content loader: cross-references', () => {
     expect(messages).toContain('base/npcs/sunny.yaml: schedule.1.from: Overlaps the previous entry (ends Sat 18:00)');
   });
 
+  it('a sound gives exactly one of audio or feed', async () => {
+    const files = basePack();
+    files['base/map.yaml'] += '    sounds:\n      - { id: both, audio: x, feed: stage, at: { x: 0, z: 0 } }\n';
+    const { messages } = await load(files);
+    expect(messages).toContain('base/map.yaml: regions.0.sounds.0: Give exactly one of audio or feed');
+  });
+
+  it('a stage feed needs a lineup', async () => {
+    const files = basePack();
+    files['base/map.yaml'] += '    sounds:\n      - { id: fed, feed: stage, at: { x: 0, z: 0 } }\n';
+    delete files['base/lineup.yaml'];
+    files['base/mod.yaml'] = files['base/mod.yaml']!.replace('  lineup: [lineup.yaml]\n', '');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/map.yaml: regions.0.sounds.0.feed: A stage feed needs a lineup.yaml');
+  });
+
   it('a loop with a bpm must hold whole beats', async () => {
     const files = basePack();
     files['base/audio/audio.yaml'] = files['base/audio/audio.yaml']!.replace('  bpm: 92\n', '  bpm: 92\n  loop: { start: 0, end: 21 }\n');

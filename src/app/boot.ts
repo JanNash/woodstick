@@ -12,6 +12,7 @@ import { startFrameDriver } from './frameDriver.ts';
 import { isLocked, requestLock } from './pointerLock.ts';
 import { createPauseMenu, createStartScreen } from './screens.ts';
 import { loadBrowserContent } from './content.ts';
+import { StageView } from './stage.ts';
 import { buildSourceDefs, resolveAudio } from './audioSources.ts';
 import { showErrorOverlay } from './errorOverlay.ts';
 
@@ -46,7 +47,9 @@ export async function boot(container: HTMLElement): Promise<void> {
     const n = sim.current.npcs.find((x) => x.id === id);
     return n?.present ? n.pos : null;
   };
-  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcPosition)) audio.addSource(def);
+  const stage = new StageView(registry);
+  stage.update(0, sim.current.stage);
+  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcPosition, stage.mix)) audio.addSource(def);
 
   // Stick figures (plan M5): one per NPC, plus dev-only extras for the 200-figure perf check.
   const DEBUG_EXTRA = import.meta.env.DEV ? 200 : 0;
@@ -214,6 +217,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     renderer.camera.updateMatrixWorld();
     renderer.camera.getWorldDirection(fwd);
     up.set(0, 1, 0).applyQuaternion(renderer.camera.quaternion);
+    stage.update(dt, sim.current.stage);
     audio.update(renderer.camera.position, fwd, up);
     rimColor.copy(env.lighting.directional.color).multiplyScalar(Math.min(1.5, env.lighting.directional.intensity) * 0.35);
     figures.setRim(rimColor);
