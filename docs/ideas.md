@@ -18,3 +18,18 @@ Not in the MVP scope (docs/mvp-plan.md). Collect ideas here; move one into the p
   drawn into a canvas texture as cells are revealed), so mod content can still appear.
 - Open question: how "explored" is tracked (sim state, grid of visited cells, saved with
   the game).
+
+## Bring your own music for the main stage
+
+- Players can pick audio files they already own (e.g. their own copy of the official
+  festival recordings) and map them to the lineup's time slots. The game plays them
+  through the normal stage chain (PA towers, distance, air absorption, reverb,
+  propagation delay, dialogue ducking). The game itself distributes nothing.
+- Multiplayer sync works as for the built-in stage audio: track and offset follow the
+  festival clock, but every player needs the same files.
+- **Why not Spotify:** the Web Playback SDK needs Premium per player and plays a
+  DRM-protected stream that can't be routed through Web Audio, so no spatial audio (only
+  a volume knob). Spotify's developer terms (to re-check) forbid syncing recordings with
+  visual media and altering/overlaying them. Real recordings in the game would also need
+  master and publishing licences, and would undo the parody-names rule (CLAUDE.md).
+- Not legal advice; check the current terms before building anything like this.
