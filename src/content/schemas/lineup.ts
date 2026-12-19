@@ -20,6 +20,8 @@ export const LineupFileSchema = z.strictObject({
   stage: Id,
   /** Audio id played between acts (tuning, mic checks). */
   changeover_audio: Id,
+  /** Sign prop (kind sign) that shows the current act's name. */
+  sign: Id.optional(),
   acts: z.array(ActSchema).min(1),
 });
 export type Act = z.infer<typeof ActSchema>;

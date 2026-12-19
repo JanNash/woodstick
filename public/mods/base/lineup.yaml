@@ -5,6 +5,7 @@
 # Display names live only in names.yaml; the comments name the real act for reference.
 stage: main_stage
 changeover_audio: stage_tuning
+sign: stage_sign
 acts:
   # Quill [S2]
   - id: quilt

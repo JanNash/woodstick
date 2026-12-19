@@ -27,6 +27,8 @@ export interface PackInfo {
 export interface LineupMeta {
   stage: string;
   changeover_audio: string;
+  /** Sign prop next to the stage that shows the act's name (plan M6). */
+  sign?: string | undefined;
 }
 
 /** Namespaces of content ids ("npc/sunny"). */

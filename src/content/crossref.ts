@@ -177,6 +177,13 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
     const p = props.get(lineup.value.stage);
     if (!p) at(lineup, 'stage', `Unknown place "${lineup.value.stage}"`);
     else if (p.kind !== 'stage') at(lineup, 'stage', `"${lineup.value.stage}" is a ${p.kind}, not a stage`);
+    const sign = lineup.value.sign;
+    if (sign !== undefined) {
+      const sp = props.get(sign);
+      if (!sp) at(lineup, 'sign', `Unknown place "${sign}"`);
+      else if (sp.kind !== 'sign') at(lineup, 'sign', `"${sign}" is a ${sp.kind}, not a sign`);
+      else if (!sp.region.props.some((q) => q.id === sign && 'box' in q.shape)) at(lineup, 'sign', `Sign "${sign}" needs a box shape`);
+    }
     const ch = audio(lineup.value.changeover_audio);
     if (!ch) at(lineup, 'changeover_audio', missing('audio id', 'audio', lineup.value.changeover_audio));
   }

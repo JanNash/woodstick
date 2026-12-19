@@ -119,6 +119,14 @@ function buildProp(p: Prop): THREE.Object3D {
       }
       break;
     }
+    case 'sign': {
+      // Two posts and a board on top; the painted face is drawn by the stage sign (M6).
+      const { w, d, h } = box!;
+      const { boardY, boardH } = signBoard(h);
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(w, boardH, d).translate(0, boardY, 0), mat(color)));
+      for (const sx of [-1, 1]) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.12).translate(sx * w * 0.42, h / 2, -d), mat('#4a3524')));
+      break;
+    }
     case 'tree': {
       const h = circle!.h;
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(circle!.r * 0.6, circle!.r, h * 0.45, 6).translate(0, h * 0.225, 0), mat('#3b2c20')));
@@ -131,4 +139,10 @@ function buildProp(p: Prop): THREE.Object3D {
     }
   }
   return g;
+}
+
+/** A sign's board: centre height and height for a sign prop of height h. */
+export function signBoard(h: number): { boardY: number; boardH: number } {
+  const boardH = h * 0.55;
+  return { boardY: h - boardH / 2, boardH };
 }

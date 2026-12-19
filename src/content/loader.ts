@@ -43,7 +43,7 @@ export interface LoadResult {
   errors: ContentError[];
 }
 
-const LineupMetaSchema = z.strictObject({ stage: Id, changeover_audio: Id });
+const LineupMetaSchema = z.strictObject({ stage: Id, changeover_audio: Id, sign: Id.optional() });
 
 /** Schema of one entry per namespace (used for list files and to re-validate patched entries). */
 const ENTRY_SCHEMAS: Record<string, z.ZodType> = {
@@ -234,13 +234,13 @@ function splitFile(kind: FileKind, file: string, text: string, pack: string, err
     value.forEach((v, i) => one(ns, v, [...path, i]));
   };
   /** Checks a top-level object has exactly the given keys (strict shell). */
-  const shell = (keys: string[]): Record<string, unknown> | null => {
+  const shell = (keys: string[], optional: string[] = []): Record<string, unknown> | null => {
     if (!isPlainObject(data)) {
       errors.push({ pack, file, message: 'Expected a mapping at the top level' });
       return null;
     }
     let ok = true;
-    for (const k of Object.keys(data)) if (!keys.includes(k)) {
+    for (const k of Object.keys(data)) if (!keys.includes(k) && !optional.includes(k)) {
       errors.push({ pack, file, path: k, message: 'Unknown field' });
       ok = false;
     }
@@ -272,8 +272,8 @@ function splitFile(kind: FileKind, file: string, text: string, pack: string, err
       if ((obj = shell(['regions']))) list('region', obj.regions, ['regions']);
       break;
     case 'lineup':
-      if ((obj = shell(['stage', 'changeover_audio', 'acts']))) {
-        one('lineup', { stage: obj.stage, changeover_audio: obj.changeover_audio }, [], () => 'main');
+      if ((obj = shell(['stage', 'changeover_audio', 'acts'], ['sign']))) {
+        one('lineup', { stage: obj.stage, changeover_audio: obj.changeover_audio, ...(obj.sign === undefined ? {} : { sign: obj.sign }) }, [], () => 'main');
         list('act', obj.acts, ['acts']);
       }
       break;

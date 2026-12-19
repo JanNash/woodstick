@@ -26,6 +26,8 @@ regions:
       - { id: tower_5, kind: speaker_tower, at: { x: -32, z: 14 }, shape: { box: { w: 2.2, d: 2.2, h: 20 } } }
       - { id: tower_6, kind: speaker_tower, at: { x: 32, z: 14 }, shape: { box: { w: 2.2, d: 2.2, h: 20 } } }
       # Fence ("Peace Fence") between stage and crowd, with gaps at the sides.
+      # Hand-painted sign beside the stage: shows the act's name (lineup.yaml).
+      - { id: stage_sign, kind: sign, at: { x: -19, z: 2.5 }, rot_deg: 12, shape: { box: { w: 4.2, d: 0.15, h: 3.6 } } }
       - { id: stage_fence, kind: fence, at: { x: 0, z: 1 }, shape: { box: { w: 34, d: 0.3, h: 1.4 } } }
       # Mixing platform, about 23 m from the stage (history §4).
       - { id: mix_platform, kind: platform, at: { x: 0, z: 16 }, shape: { box: { w: 6, d: 4, h: 2.2 } } }
