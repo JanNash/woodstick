@@ -122,6 +122,17 @@ describe('content loader: cross-references', () => {
     expect(messages).toContain('base/npcs/sunny.yaml: schedule.1.from: Overlaps the previous entry (ends Sat 18:00)');
   });
 
+  it('the lineup stage must be a prop of kind stage (not a platform)', async () => {
+    const files = basePack();
+    files['base/map.yaml'] = files['base/map.yaml']!.replace(
+      "    areas:",
+      "      - { id: mixer, kind: platform, at: { x: 0, z: -10 }, shape: { box: { w: 4, d: 3, h: 2 } } }\n    areas:",
+    );
+    files['base/lineup.yaml'] = files['base/lineup.yaml']!.replace('stage: stage', 'stage: mixer');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/lineup.yaml: stage: "mixer" is a platform, not a stage');
+  });
+
   it('strum bpm must match the attached audio asset', async () => {
     const files = basePack();
     files['base/npcs/sunny.yaml'] = files['base/npcs/sunny.yaml']!.replace('bpm: 92', 'bpm: 96');

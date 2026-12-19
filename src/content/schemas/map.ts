@@ -7,7 +7,7 @@ export const ShapeSchema = z.union([
   z.strictObject({ circle: z.strictObject({ r: z.number().positive(), h: z.number().positive() }) }),
 ]);
 
-export const PROP_KINDS = ['tent', 'stage', 'speaker_tower', 'campfire', 'sign', 'log', 'rock', 'tree', 'fence'] as const;
+export const PROP_KINDS = ['tent', 'stage', 'speaker_tower', 'campfire', 'sign', 'log', 'rock', 'tree', 'fence', 'platform'] as const;
 
 export const PropSchema = z.strictObject({
   id: Id,

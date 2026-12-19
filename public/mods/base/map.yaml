@@ -28,7 +28,7 @@ regions:
       # Fence ("Peace Fence") between stage and crowd, with gaps at the sides.
       - { id: stage_fence, kind: fence, at: { x: 0, z: 1 }, shape: { box: { w: 34, d: 0.3, h: 1.4 } } }
       # Mixing platform, about 23 m from the stage (history §4).
-      - { id: mix_platform, kind: stage, at: { x: 0, z: 16 }, shape: { box: { w: 6, d: 4, h: 2.2 } }, color: "#5a4632" }
+      - { id: mix_platform, kind: platform, at: { x: 0, z: 16 }, shape: { box: { w: 6, d: 4, h: 2.2 } } }
       # Campfires on the upper hillside.
       - { id: campfire_1, kind: campfire, at: { x: -40, z: 134 }, shape: { circle: { r: 0.9, h: 0.4 } } }
       - { id: campfire_2, kind: campfire, at: { x: 46, z: 152 }, shape: { circle: { r: 0.9, h: 0.4 } } }
