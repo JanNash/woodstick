@@ -47,6 +47,8 @@ export const SoundSchema = z
     feed: z.literal('stage').optional(),
     /** Only sound while the stage is in this phase (e.g. crowd murmur between sets); fades over 3 s. */
     during: z.enum(['act', 'changeover']).optional(),
+    /** Only sound while NPCs sit at the emitter's prop (e.g. a group's chatter); fades over 2 s. */
+    when_occupied: z.boolean().default(false),
     prop: Id.optional(),
     at: XZ.optional(),
     /** Height above the ground, metres. */
@@ -61,7 +63,8 @@ export const SoundSchema = z
     sync: Id.optional(),
   })
   .refine((s) => (s.prop === undefined) !== (s.at === undefined), 'Give exactly one of prop or at')
-  .refine((s) => (s.audio === undefined) !== (s.feed === undefined), 'Give exactly one of audio or feed');
+  .refine((s) => (s.audio === undefined) !== (s.feed === undefined), 'Give exactly one of audio or feed')
+  .refine((s) => !s.when_occupied || s.prop !== undefined, { message: 'when_occupied needs a prop', path: ['when_occupied'] });
 export type Sound = z.infer<typeof SoundSchema>;
 
 /**

@@ -8,6 +8,15 @@ import type { Region, Sound } from '../content/schemas/map.ts';
 import type { LineupMeta } from '../content/registry.ts';
 import type { Act } from '../content/schemas/lineup.ts';
 import type { StageMix } from '../audio/stageMix.ts';
+import type { Fades } from '../audio/fades.ts';
+
+/** What sources need to know about NPCs each frame. */
+export interface NpcAudioView {
+  /** Where an NPC's own sound comes from, or null when it shouldn't sound (absent, walking, asleep). */
+  soundPosition(id: string): V3 | null;
+  /** NPCs are sitting at this prop now. */
+  occupied(propId: string): boolean;
+}
 import type { Terrain } from '../sim/terrain.ts';
 
 /** A seated figure's sound comes from about chest/guitar height. */
@@ -27,8 +36,9 @@ export function buildSourceDefs(
   registry: ContentRegistry,
   config: Config,
   terrainFor: (region: Region) => Terrain,
-  npcPosition: (id: string) => V3 | null,
+  npcs: NpcAudioView,
   stage: StageMix,
+  fades: Fades,
 ): SourceDef[] {
   const curves = config.audio.categories as Record<string, CategoryCurve>;
   const defs: SourceDef[] = [];
@@ -53,7 +63,9 @@ export function buildSourceDefs(
       const pos = placePos(region, terrain, xz.x, xz.z, s.height);
       const common = { channel: s.channel, sync: s.sync === undefined ? undefined : `${region.id}/${s.sync}`, position: () => pos };
       const during = s.during;
-      const phaseLevel = during === undefined ? undefined : () => stage.phaseLevel(during);
+      const occupiedBy = s.when_occupied ? s.prop : undefined;
+      const phaseLevel = during !== undefined ? () => stage.phaseLevel(during)
+        : occupiedBy !== undefined ? () => fades.level(`occupied/${region.id}/${s.id}`, npcs.occupied(occupiedBy)) : undefined;
       if (s.audio !== undefined) {
         const b = base(s.audio, s.gain_db);
         if (b) defs.push({ id: `${region.id}/${s.id}`, ...b, ...common, level: phaseLevel });
@@ -71,12 +83,16 @@ export function buildSourceDefs(
     if (npc.audio === undefined) continue;
     const b = base(npc.audio, 0);
     if (!b) continue;
+    // Keeps the last position while fading out after the NPC stops (stands up, walks off).
+    let last: V3 | null = null;
     defs.push({
       id: `npc/${npc.id}`,
       ...b,
+      level: () => fades.level(`npc/${npc.id}`, npcs.soundPosition(npc.id) !== null),
       position: () => {
-        const n = npcPosition(npc.id);
-        return n ? { x: n.x, y: n.y + SEATED_HEIGHT_M, z: n.z } : null;
+        const n = npcs.soundPosition(npc.id);
+        if (n) last = { x: n.x, y: n.y + SEATED_HEIGHT_M, z: n.z };
+        return last;
       },
     });
   }

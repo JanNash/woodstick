@@ -129,6 +129,20 @@ describe('content loader: cross-references', () => {
     expect(messages).toContain('base/map.yaml: regions.0.sounds.0: Give exactly one of audio or feed');
   });
 
+  it('when_occupied needs a prop', async () => {
+    const files = basePack();
+    files['base/map.yaml'] += '    sounds:\n      - { id: c, audio: x, at: { x: 0, z: 0 }, when_occupied: true }\n';
+    const { messages } = await load(files);
+    expect(messages).toContain('base/map.yaml: regions.0.sounds.0.when_occupied: when_occupied needs a prop');
+  });
+
+  it('a lineup sign must be a sign prop', async () => {
+    const files = basePack();
+    files['base/lineup.yaml'] = files['base/lineup.yaml']!.replace('stage: stage', 'stage: stage\nsign: fire_1');
+    const { messages } = await load(files);
+    expect(messages).toContain('base/lineup.yaml: sign: "fire_1" is a campfire, not a sign');
+  });
+
   it('a stage feed needs a lineup', async () => {
     const files = basePack();
     files['base/map.yaml'] += '    sounds:\n      - { id: fed, feed: stage, at: { x: 0, z: 0 } }\n';
