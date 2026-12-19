@@ -63,8 +63,8 @@ regions:
     # Static sound emitters (plan M4). The stage feed is a fixed placeholder loop until the
     # lineup drives it (M6); the chatter moves to the campfire-2 talkers in M5.
     sounds:
-      - { id: pa_left, audio: stage_act_1, channel: 0, sync: stage, prop: tower_3, height: 12 }
-      - { id: pa_right, audio: stage_act_1, channel: 1, sync: stage, prop: tower_4, height: 12 }
+      - { id: pa_left, audio: stage_act_1, channel: 0, sync: stage, prop: tower_3, height: 12, gain_db: -3 }
+      - { id: pa_right, audio: stage_act_1, channel: 1, sync: stage, prop: tower_4, height: 12, gain_db: -3 }
       - { id: fire_1, audio: fire_crackle, prop: campfire_1, height: 0.3 }
       - { id: fire_2, audio: fire_crackle, prop: campfire_2, height: 0.3, gain_db: -2 }
       - { id: chatter_2, audio: chatter_group_1, at: { x: 48, z: 155 }, height: 1.1 }

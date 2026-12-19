@@ -132,7 +132,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   const focus = new THREE.Vector3();
   const fwd = new THREE.Vector3();
   const up = new THREE.Vector3();
-  const audioDebug = () => ({ state: audio.ctx?.state ?? 'not started', voices: audio.activeVoices, maxVoices: config.audio.max_voices, rows: audio.debugRows(), errors: audio.errors });
+  const audioDebug = () => ({ state: audio.ctx?.state ?? 'not started', voices: audio.activeVoices, maxVoices: config.audio.max_voices, rows: audio.debugRows(), errors: audio.errors, attention: audio.attention * audio.attentionStrength, focus: audio.attentionFocus });
   startFrameDriver((dt) => {
     const { alpha } = loop.advance(dt);
     sim.events.drain(); // consumers (HUD, audio, dialogue) arrive in later milestones

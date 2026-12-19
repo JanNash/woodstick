@@ -9,6 +9,8 @@ export interface AudioDebug {
   voices: number;
   maxVoices: number;
   rows: AudioDebugRow[];
+  attention: number;
+  focus: string | null;
   errors: readonly string[];
 }
 
@@ -56,7 +58,7 @@ export class DebugHud {
 }
 
 function audioLines(a: AudioDebug): string[] {
-  const lines = [`audio  ${a.state}  voices ${a.voices}/${a.maxVoices}`];
+  const lines = [`audio  ${a.state}  voices ${a.voices}/${a.maxVoices}  attention ${(a.attention * 100).toFixed(0)}%${a.focus ? ` on ${a.focus}` : ''}`];
   const rows = [...a.rows].sort((x, y) => x.distance - y.distance);
   for (const r of rows) {
     const state = !r.loaded ? 'loading' : r.active ? 'ACTIVE' : 'virtual';

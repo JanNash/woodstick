@@ -61,6 +61,17 @@ export class PositionalSource {
     this.def = def;
   }
 
+  /** Position measured this frame (null = nowhere). */
+  get position(): V3 | null {
+    return this.pos;
+  }
+
+  /** Attention focus offsets for this frame (after measure()). */
+  applyAttention(db: number, cutoff: number): void {
+    this.gainDb += db;
+    this.cutoff = Math.min(this.cutoff, cutoff);
+  }
+
   get active(): boolean {
     return this.voice !== null;
   }

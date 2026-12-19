@@ -7,6 +7,7 @@ import { Smoothed } from './params.ts';
 import { makeImpulseResponse } from './reverbIr.ts';
 import { PositionalSource, type SourceDef } from './source.ts';
 import { selectVoices } from './voices.ts';
+import { attentionOffsets, attentionTarget, smoothAttention, type AttentionCandidate } from './attention.ts';
 import type { AudioEntry } from '../content/schemas/audio.ts';
 
 type AudioConfig = z.infer<typeof AudioConfigSchema>;
@@ -63,6 +64,12 @@ export class AudioEngine {
   private volume = 1;
   private paused = false;
   panningModel: PanningModelType = 'HRTF';
+  /** Smoothed attention amount (0..1) and the source holding it. */
+  attention = 0;
+  attentionFocus: string | null = null;
+  /** Multiplies the attention duck; a later focus/defocus item can change it. */
+  attentionStrength = 1;
+  private lastUpdate = -1;
   readonly errors: string[] = [];
 
   get ctx(): AudioContext | null {
@@ -71,6 +78,7 @@ export class AudioEngine {
 
   configure(config: AudioConfig, resolveEntry: (audioId: string) => { entry: AudioEntry; base: string } | undefined): void {
     this.config = config;
+    this.attentionStrength = config.attention.strength;
     this.resolveEntry = resolveEntry;
   }
 
@@ -114,9 +122,25 @@ export class AudioEngine {
     const g = this.graph;
     if (!g || !this.config || g.ctx.state !== 'running') return;
     g.listener.set(g.ctx, pos, fwd, up);
+    const now = g.ctx.currentTime;
+    const dt = this.lastUpdate < 0 ? 0 : now - this.lastUpdate;
+    this.lastUpdate = now;
+    const holders: AttentionCandidate[] = [];
+    for (const s of this.sources) {
+      if (s.measure(pos) && s.buffer && s.position) holders.push({ id: s.def.id, category: s.def.category, pos: s.position });
+    }
+    // Attention focus (plan §0.14): smoothed amount, then per-source duck.
+    const att = this.config.attention;
+    const target = attentionTarget(pos, fwd, holders, att);
+    if (target.focusId !== null) this.attentionFocus = target.focusId;
+    this.attention = smoothAttention(this.attention, target.amount, dt, att.tau);
+    if (this.attention < 0.01 && target.amount === 0) this.attentionFocus = null;
+    const amount = this.attention * this.attentionStrength;
     const candidates = [];
     for (const s of this.sources) {
-      if (!s.measure(pos) || !s.buffer) continue;
+      if (!s.position || !s.buffer) continue;
+      const o = attentionOffsets(s.def.category, s.def.id === this.attentionFocus, amount, att);
+      s.applyAttention(o.db, o.cutoff);
       candidates.push({ id: s.def.id, distance: s.distance, maxDistance: s.def.curve.max_distance, gainDb: s.gainDb, active: s.active });
     }
     const keep = selectVoices(candidates, this.config.max_voices);
