@@ -50,6 +50,7 @@ moonlight: { color: "#8ea6d8", intensity: 0.5 }
 audio:
   limiter: { threshold_db: -6, ratio: 8 }
   reverb: { decay: 1.2, early_ms: [43], seed: x }
+  attention: { holders: [music], near: 3, range: 10, angle_full_deg: 20, angle_zero_deg: 60, tau: 0.5, duck: { stage: { db: -7, lpf: 5000 } } }
   categories:
     stage: { ref: 20, rolloff: 0.8, max_distance: 600, min_gain_db: -30, air_scale: 120, min_cutoff: 1500, reverb_send: [0.15, 0.5] }
     music: { ref: 2, rolloff: 1.0, max_distance: 60, air_scale: 35, min_cutoff: 1000, reverb_send: [0.05, 0.4] }

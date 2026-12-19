@@ -45,6 +45,20 @@ export const AudioConfigSchema = z.strictObject({
     early_ms: z.array(z.number().positive().max(500)).max(8),
     seed: z.union([z.string(), z.number()]),
   }),
+  /** Attention focus (plan §0.14): facing a nearby foreground sound ducks other prominent ones. */
+  attention: z
+    .strictObject({
+      holders: z.array(z.enum(['stage', 'music', 'voices', 'ambienceSpot', 'sfx'])).min(1),
+      near: z.number().min(0),
+      range: z.number().positive(),
+      angle_full_deg: z.number().min(0).max(180),
+      angle_zero_deg: z.number().min(0).max(180),
+      tau: z.number().min(0).max(5),
+      strength: z.number().min(0).max(3).default(1),
+      duck: z.partialRecord(z.enum(['stage', 'music', 'voices', 'ambienceSpot', 'sfx']), z.strictObject({ db: z.number().max(0).min(-40), lpf: z.number().min(200).max(20000).optional() })),
+    })
+    .refine((a) => a.range > a.near, { message: 'range must be greater than near', path: ['range'] })
+    .refine((a) => a.angle_zero_deg > a.angle_full_deg, { message: 'angle_zero_deg must be greater than angle_full_deg', path: ['angle_zero_deg'] }),
   /** Master duck while paused (plan §0.10). */
   pause_duck_db: z.number().max(0).default(-12),
   categories: z.strictObject({
