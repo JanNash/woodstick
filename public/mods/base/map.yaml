@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../_schemas/map.json
+# PROVISIONAL layout (M1 pipeline fixture). The real layout follows docs/history.md in M2.
+regions:
+  - id: festival_hill
+    name: Festival hill
+    origin: { x: 0, z: 0 }
+    bounds: { min_x: -120, max_x: 120, min_z: -40, max_z: 200 }
+    terrain:
+      bowl: { center: { x: 0, z: 0 }, flat_radius: 25, grade: 0.12 }
+      noise: { amplitude: 0.6, scale: 18, seed: hill }
+    props:
+      - { id: main_stage, kind: stage, at: { x: 0, z: 0 }, shape: { box: { w: 24, d: 12, h: 2.5 } } }
+      - { id: campfire_1, kind: campfire, at: { x: -20, z: 70 }, shape: { circle: { r: 0.8, h: 0.4 } } }
+      - { id: tent_07, kind: tent, at: { x: -14, z: 40 }, rot_deg: 20, shape: { box: { w: 2.2, d: 2.6, h: 1.4 } } }
+    areas:
+      - { id: field_north, center: { x: 0, z: 110 }, radius: 30 }

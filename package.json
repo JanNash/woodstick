@@ -7,7 +7,9 @@
     "node": ">=23.6"
   },
   "scripts": {
+    "predev": "npm run gen-schemas",
     "dev": "vite",
+    "prebuild": "npm run gen-schemas && npm run validate",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -15,6 +17,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
     "lint": "eslint .",
     "validate": "node tools/validate-content.ts",
+    "gen-schemas": "node tools/gen-json-schemas.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run validate"
   },
   "dependencies": {

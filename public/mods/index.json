@@ -1,0 +1,4 @@
+{
+  "$schema": "./_schemas/index.json",
+  "packs": ["base"]
+}

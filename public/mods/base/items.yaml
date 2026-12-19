@@ -1,0 +1,2 @@
+# yaml-language-server: $schema=../_schemas/items.json
+- { id: harmonica, name: Harmonica, model: small_box, color: "#b0b0b0" }

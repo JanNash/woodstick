@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../_schemas/mod.json
+id: base
+name: Woodstick base game
+version: 0.1.0
+game_version: ">=0.1 <0.2"
+allow_nc: true
+files:
+  config: [config.yaml]
+  map: [map.yaml]
+  npcs: [npcs/sunny.yaml]
+  dialogue: [dialogue/sunny.ink]
+  quests: [quests/lost_harmonica.yaml]
+  items: [items.yaml]
+  audio: [audio/audio.yaml]

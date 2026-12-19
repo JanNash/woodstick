@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../_schemas/npc.json
+id: sunny
+name: Sunny
+look: { height: 1.65, build: 0.3, hair: long, tint: "#c9a36b", prop: none }
+dialogue: sunny.ink
+home: tent_07
+schedule:
+  - { from: "Sat 10:00", to: "Sat 18:00", activity: wander, area: field_north }
+  - { from: "Sat 18:00", to: "Sun 02:00", activity: sit, place: campfire_1 }
+  - { from: "Sun 02:00", to: "Sun 10:00", activity: sleep, place: tent_07 }

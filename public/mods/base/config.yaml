@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../_schemas/config.json
+clock:
+  start: "Sat 19:00"
+  scale: 24
+sim:
+  rate: 30
+  seed: woodstick
+player:
+  region: festival_hill
+  spawn: { x: 0, z: 60 }
+  yaw_deg: 0
