@@ -19,6 +19,9 @@ export async function boot(container: HTMLElement): Promise<void> {
   const input = new KeyboardMouseInput(sink, renderer.canvas);
   const loop = new FixedLoop({ tickRate: SIM_RATE, maxTicksPerFrame: 5 }, (dt) => sim.tick(dt));
 
+  // The sim stays paused behind the start screen until the player enters.
+  sink.push({ type: 'setPaused', paused: true });
+
   const start = createStartScreen();
   const pause = createPauseMenu();
   let entered = false;
