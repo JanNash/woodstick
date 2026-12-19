@@ -61,3 +61,36 @@ describe('rig and poses (plan §4.1)', () => {
     expect(Math.max(...a) - rest).toBeGreaterThan(0.15);
   });
 });
+
+describe('instanced figure renderer', async () => {
+  const { FigureRenderer } = await import('../../src/render/figures/figureRenderer.ts');
+  const look = { height: 1.7, build: 0.4, hair: 'long' as const, tint: '#c9a36b', prop: 'guitar' as const };
+  it('draw calls do not grow with the number of figures; only added slots are drawn', () => {
+    const r = new FigureRenderer(300);
+    const meshes = () => r.group.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
+    expect(meshes().length).toBe(6);
+    for (let i = 0; i < 250; i++) r.add({ id: `f${i}`, look });
+    expect(meshes().length).toBe(6);
+    expect(meshes().find((m) => m.name === 'figure-limbs')!.count).toBe(250 * 14);
+  });
+  it('places a present figure at its position and hides an absent one', () => {
+    const r = new FigureRenderer(2);
+    r.add({ id: 'a', look });
+    r.add({ id: 'b', look });
+    const states = [
+      { present: true, x: 10, y: 2, z: -5, yaw: 0, activity: 'strum' },
+      { present: false, x: 0, y: 0, z: 0, yaw: 0, activity: 'none' },
+    ];
+    r.update(1, (i) => states[i]!, new THREE.Vector3());
+    const heads = r.group.getObjectByName('figure-heads') as THREE.InstancedMesh;
+    const m = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    heads.getMatrixAt(0, m);
+    pos.setFromMatrixPosition(m);
+    expect(pos.x).toBeCloseTo(10, 0);
+    expect(pos.z).toBeCloseTo(-5, 0);
+    expect(pos.y).toBeGreaterThan(2.5);
+    heads.getMatrixAt(1, m);
+    expect(m.determinant()).toBe(0);
+  });
+});
