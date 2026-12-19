@@ -3,6 +3,7 @@ import type { CommandSource } from './commands.ts';
 import { Sim } from './sim.ts';
 import { boundsFromRegion, collidersFromRegion } from './systems/collision.ts';
 import { createTerrain } from './terrain.ts';
+import { parseFestivalTime } from '../content/time.ts';
 
 /** Build a Sim from validated content (no Zod at runtime in the sim). */
 export function createSimFromContent(registry: ContentRegistry, source: CommandSource): Sim {
@@ -14,6 +15,7 @@ export function createSimFromContent(registry: ContentRegistry, source: CommandS
   return new Sim(
     {
       seed: config.sim.seed,
+      clock: { start: parseFestivalTime(config.clock.start), scale: config.clock.scale, maxScale: config.clock.max_scale },
       spawn,
       spawnYaw: (config.player.yaw_deg * Math.PI) / 180,
       world: {

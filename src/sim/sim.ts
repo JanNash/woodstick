@@ -7,6 +7,7 @@ import { createWorld, snapshot, type Snapshot, type WorldState } from './world.t
 import { resolveCircle, type Bounds, type Collider } from './systems/collision.ts';
 import { stepMovement, type MovementParams } from './systems/movement.ts';
 import type { Terrain } from './terrain.ts';
+import { festivalTimeAt, jumpBy, rampTo } from './clock.ts';
 
 /** Static world description the sim moves the player through. */
 export interface SimWorldDef {
@@ -23,6 +24,7 @@ export interface SimOptions {
   spawnYaw?: number;
   /** Omitted: flat, unbounded ground with no obstacles (tests). */
   world?: SimWorldDef;
+  clock?: { start: number; scale: number; maxScale: number };
 }
 
 const FLAT_WORLD: SimWorldDef = {
@@ -44,6 +46,7 @@ export class Sim {
   readonly events = new EventQueue<SimEvent>();
   readonly rng: Rng;
   readonly world: SimWorldDef;
+  private readonly maxScale: number;
   private readonly source: CommandSource;
   private prev: Snapshot;
   private curr: Snapshot;
@@ -52,7 +55,9 @@ export class Sim {
     this.source = source;
     this.rng = new Rng(options.seed);
     this.world = options.world ?? FLAT_WORLD;
-    this.state = createWorld(options.spawn, options.spawnYaw ?? 0);
+    const clock = options.clock ?? { start: 0, scale: 1, maxScale: 3600 };
+    this.maxScale = clock.maxScale;
+    this.state = createWorld(options.spawn, options.spawnYaw ?? 0, clock.start, clock.scale);
     this.placePlayer();
     this.curr = snapshot(this.state);
     this.prev = this.curr;
@@ -79,6 +84,11 @@ export class Sim {
     this.state.tick++;
     this.prev = this.curr;
     this.curr = snapshot(this.state);
+  }
+
+  /** Festival seconds now. */
+  get festivalTime(): number {
+    return festivalTimeAt(this.state.clock, this.state.simTime);
   }
 
   /** Collision, bounds and ground height for the player. */
@@ -112,6 +122,20 @@ export class Sim {
           this.events.push({ type: 'paused', paused: cmd.paused });
         }
         return { id, status: 'applied' };
+      case 'setTimeScale': {
+        if (!Number.isFinite(cmd.scale) || !Number.isFinite(cmd.rampSeconds) || cmd.scale < 0 || cmd.rampSeconds < 0) {
+          return { id, status: 'rejected', reason: 'invalid time scale' };
+        }
+        this.state.clock = rampTo(this.state.clock, this.state.simTime, Math.min(cmd.scale, this.maxScale), cmd.rampSeconds);
+        this.events.push({ type: 'clockAnchor', anchor: { ...this.state.clock } });
+        return { id, status: 'applied' };
+      }
+      case 'jumpTime': {
+        if (!Number.isFinite(cmd.seconds)) return { id, status: 'rejected', reason: 'invalid jump' };
+        this.state.clock = jumpBy(this.state.clock, this.state.simTime, cmd.seconds);
+        this.events.push({ type: 'clockAnchor', anchor: { ...this.state.clock } });
+        return { id, status: 'applied' };
+      }
       case 'interact':
       case 'dialogueChoice':
         return { id, status: 'rejected', reason: `${cmd.type} not implemented yet` };

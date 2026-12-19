@@ -1,4 +1,5 @@
 import { copyVec3, type Vec3 } from '../core/math.ts';
+import { createAnchor, festivalTimeAt, type ClockAnchor } from './clock.ts';
 
 export interface MoveIntent {
   forward: number;
@@ -21,6 +22,7 @@ export interface WorldState {
   simTime: number;
   paused: boolean;
   player: PlayerState;
+  clock: ClockAnchor;
 }
 
 /** Read-only view handed to presentation. Always a copy: never aliases live state. */
@@ -29,13 +31,17 @@ export type Snapshot = Readonly<{
   simTime: number;
   paused: boolean;
   player: Readonly<{ pos: Readonly<Vec3>; yaw: number; pitch: number }>;
+  clock: Readonly<ClockAnchor>;
+  /** Festival seconds at simTime. */
+  festivalTime: number;
 }>;
 
-export function createWorld(spawn: Vec3, yaw = 0): WorldState {
+export function createWorld(spawn: Vec3, yaw = 0, festivalStart = 0, scale = 1): WorldState {
   return {
     tick: 0,
     simTime: 0,
     paused: false,
+    clock: createAnchor(festivalStart, 0, scale),
     player: { pos: copyVec3(spawn), yaw, pitch: 0, intent: { forward: 0, right: 0, sprint: false } },
   };
 }
@@ -46,5 +52,7 @@ export function snapshot(w: WorldState): Snapshot {
     simTime: w.simTime,
     paused: w.paused,
     player: { pos: copyVec3(w.player.pos), yaw: w.player.yaw, pitch: w.player.pitch },
+    clock: { ...w.clock },
+    festivalTime: festivalTimeAt(w.clock, w.simTime),
   };
 }

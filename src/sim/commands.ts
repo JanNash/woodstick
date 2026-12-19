@@ -7,7 +7,11 @@ export type Command =
   | { type: 'move'; forward: number; right: number; sprint: boolean; yaw: number; pitch: number }
   | { type: 'interact'; target: string }
   | { type: 'dialogueChoice'; idx: number }
-  | { type: 'setPaused'; paused: boolean };
+  | { type: 'setPaused'; paused: boolean }
+  /** Change the festival time scale, ramped over rampSeconds of sim time (0 = instant). */
+  | { type: 'setTimeScale'; scale: number; rampSeconds: number }
+  /** Debug: move festival time (e.g. "T" = +3600). */
+  | { type: 'jumpTime'; seconds: number };
 
 export type CommandType = Command['type'];
 
