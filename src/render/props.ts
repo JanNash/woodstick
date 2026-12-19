@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Prop, Region } from '../content/schemas/map.ts';
 import type { Terrain } from '../sim/terrain.ts';
 
@@ -12,6 +13,7 @@ const DEFAULT_COLORS: Record<Prop['kind'], string> = {
   rock: '#6e6a62',
   tree: '#2f3b22',
   fence: '#7a6346',
+  platform: '#5a4632',
 };
 
 const materials = new Map<string, THREE.MeshLambertMaterial>();
@@ -21,24 +23,41 @@ const mat = (color: string) => {
   return m;
 };
 
-/** Simple primitives for map props, placed from map.yaml (no hard-coded positions). */
+/**
+ * Simple primitives for map props, placed from map.yaml (no hard-coded positions). Static
+ * geometry is merged per material, so draw calls don't grow with the number of props.
+ */
 export function createProps(region: Region, terrain: Terrain): THREE.Group {
   const group = new THREE.Group();
   group.name = 'props';
+  const byMaterial = new Map<THREE.Material, { casters: THREE.BufferGeometry[]; others: THREE.BufferGeometry[] }>();
   for (const p of region.props) {
     const obj = buildProp(p);
     const x = region.origin.x + p.at.x;
     const z = region.origin.z + p.at.z;
     obj.position.set(x, terrain.heightAt(x, z), z);
     obj.rotation.y = (p.rot_deg * Math.PI) / 180;
-    obj.name = p.id;
+    obj.updateMatrixWorld(true);
     obj.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        o.castShadow = p.kind !== 'campfire';
-        o.receiveShadow = true;
-      }
+      if (!(o instanceof THREE.Mesh)) return;
+      const g = (o.geometry as THREE.BufferGeometry).clone().applyMatrix4(o.matrixWorld);
+      const flat = g.index ? g.toNonIndexed() : g;
+      for (const name of Object.keys(flat.attributes)) if (name !== 'position' && name !== 'normal') flat.deleteAttribute(name);
+      const bucket = byMaterial.get(o.material as THREE.Material) ?? { casters: [], others: [] };
+      (p.kind === 'campfire' ? bucket.others : bucket.casters).push(flat);
+      byMaterial.set(o.material as THREE.Material, bucket);
     });
-    group.add(obj);
+  }
+  for (const [material, { casters, others }] of byMaterial) {
+    for (const [list, cast] of [[casters, true], [others, false]] as const) {
+      if (list.length === 0) continue;
+      const merged = mergeGeometries(list as THREE.BufferGeometry[], false);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.castShadow = cast;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
   }
   return group;
 }
