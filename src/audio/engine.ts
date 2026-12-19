@@ -1,20 +1,194 @@
-/** M0: owns the AudioContext. Buses and sources arrive in M4. */
+import type { AudioConfigSchema } from '../content/schemas/config.ts';
+import type { z } from 'zod';
+import { AudioAssets, type FetchBinary } from './assets.ts';
+import { dbToGain } from './distance.ts';
+import { Listener, type V3 } from './listener.ts';
+import { Smoothed } from './params.ts';
+import { makeImpulseResponse } from './reverbIr.ts';
+import { PositionalSource, type SourceDef } from './source.ts';
+import { selectVoices } from './voices.ts';
+import type { AudioEntry } from '../content/schemas/audio.ts';
+
+type AudioConfig = z.infer<typeof AudioConfigSchema>;
+
+export const BUSES = ['stage', 'music', 'voices', 'ambience', 'sfx', 'reverb'] as const;
+export type BusName = (typeof BUSES)[number];
+
+/** Category → bus (ambienceSpot shares the ambience bus). */
+export const busFor = (category: string): BusName =>
+  category === 'ambienceSpot' ? 'ambience' : (BUSES as readonly string[]).includes(category) ? (category as BusName) : 'sfx';
+
+interface Bus {
+  /** Per-bus volume (settings, M10). */
+  volume: GainNode;
+  /** Conversation focus / duck (M8). */
+  focus: GainNode;
+}
+
+interface Graph {
+  ctx: AudioContext;
+  buses: Record<BusName, Bus>;
+  master: GainNode;
+  masterGain: Smoothed;
+  pauseDuck: Smoothed;
+  listener: Listener;
+  assets: AudioAssets;
+}
+
+export interface AudioDebugRow {
+  id: string;
+  category: string;
+  distance: number;
+  gainDb: number;
+  cutoff: number;
+  active: boolean;
+  loaded: boolean;
+}
+
+/**
+ * Plan §3.2: category buses → master → soft limiter → destination, one procedural reverb
+ * bus, positional sources with our own distance curves and HRTF direction. The context is
+ * created on the first user gesture (start()).
+ */
 export class AudioEngine {
-  private context: AudioContext | null = null;
+  private graph: Graph | null = null;
+  private readonly sources: PositionalSource[] = [];
+  private config: AudioConfig | null = null;
+  private fetchBinary: FetchBinary = async (url) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return r.arrayBuffer();
+  };
+  private resolveEntry: (audioId: string) => { entry: AudioEntry; base: string } | undefined = () => undefined;
+  private volume = 1;
+  private paused = false;
+  panningModel: PanningModelType = 'HRTF';
+  readonly errors: string[] = [];
 
   get ctx(): AudioContext | null {
-    return this.context;
+    return this.graph?.ctx ?? null;
+  }
+
+  configure(config: AudioConfig, resolveEntry: (audioId: string) => { entry: AudioEntry; base: string } | undefined): void {
+    this.config = config;
+    this.resolveEntry = resolveEntry;
+  }
+
+  addSource(def: SourceDef): void {
+    const s = new PositionalSource(def);
+    this.sources.push(s);
+    if (this.graph) this.loadSource(s, this.graph);
   }
 
   /** Must be called from a user gesture: creates (first time) and resumes the context. */
   async start(): Promise<void> {
-    if (!this.context) {
-      this.context = new AudioContext({ latencyHint: 'interactive' });
+    if (!this.graph) {
+      this.graph = this.build(new AudioContext({ latencyHint: 'interactive' }));
       // Safari may suspend the context when the tab is backgrounded.
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') void this.context?.resume();
+        if (document.visibilityState === 'visible') void this.graph?.ctx.resume();
       });
+      for (const s of this.sources) this.loadSource(s, this.graph);
     }
-    if (this.context.state !== 'running') await this.context.resume();
+    if (this.graph.ctx.state !== 'running') await this.graph.ctx.resume();
+  }
+
+  /** Master volume, 0..1 (perceptual: squared). */
+  setVolume(v: number): void {
+    this.volume = Math.min(1, Math.max(0, v));
+    this.applyMaster();
+  }
+
+  /** Paused game: master ducked by config pause_duck_db (plan §0.10). */
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (this.graph && this.config) this.graph.pauseDuck.set(this.graph.ctx, paused ? dbToGain(this.config.pause_duck_db) : 1, 0.15);
+  }
+
+  /** Per frame: listener from the camera, voice selection, smoothed source parameters. */
+  update(pos: V3, fwd: V3, up: V3): void {
+    const g = this.graph;
+    if (!g || !this.config || g.ctx.state !== 'running') return;
+    g.listener.set(g.ctx, pos, fwd, up);
+    const candidates = [];
+    for (const s of this.sources) {
+      if (!s.measure(pos) || !s.buffer) continue;
+      candidates.push({ id: s.def.id, distance: s.distance, maxDistance: s.def.curve.max_distance, gainDb: s.gainDb, active: s.active });
+    }
+    const keep = selectVoices(candidates, this.config.max_voices);
+    for (const s of this.sources) {
+      if (keep.has(s.def.id)) {
+        if (!s.active) s.activate(g.ctx, g.buses[busFor(s.def.category)].volume, g.buses.reverb.volume, this.panningModel);
+        s.update(g.ctx);
+      } else if (s.active) s.virtualize(g.ctx);
+    }
+  }
+
+  debugRows(): AudioDebugRow[] {
+    return this.sources.map((s) => ({
+      id: s.def.id, category: s.def.category, distance: s.distance, gainDb: s.gainDb, cutoff: s.cutoff, active: s.active, loaded: s.buffer !== null,
+    }));
+  }
+
+  get activeVoices(): number {
+    return this.sources.filter((s) => s.active).length;
+  }
+
+  private applyMaster(): void {
+    if (!this.graph || !this.config) return;
+    this.graph.masterGain.set(this.graph.ctx, dbToGain(this.config.master_db) * this.volume * this.volume, 0.05);
+  }
+
+  private loadSource(s: PositionalSource, g: Graph): void {
+    const r = this.resolveEntry(s.def.audioId);
+    if (!r) {
+      this.errors.push(`No audio entry "${s.def.audioId}" for source ${s.def.id}`);
+      return;
+    }
+    g.assets.load(r.entry, r.base).then(
+      (buf) => {
+        if (buf.numberOfChannels !== 1) console.warn(`Positional source ${s.def.id}: audio "${s.def.audioId}" has ${buf.numberOfChannels} channels; positional sources must be mono`);
+        s.buffer = buf;
+      },
+      (e: unknown) => {
+        const msg = e instanceof Error ? e.message : String(e);
+        this.errors.push(msg);
+        console.error(msg);
+      },
+    );
+  }
+
+  private build(ctx: AudioContext): Graph {
+    const cfg = this.config;
+    if (!cfg) throw new Error('AudioEngine.configure() must run before start()');
+    const limiter = new DynamicsCompressorNode(ctx, { threshold: cfg.limiter.threshold_db, ratio: cfg.limiter.ratio, knee: 6, attack: 0.003, release: 0.25 });
+    const duck = new GainNode(ctx, { gain: this.paused ? dbToGain(cfg.pause_duck_db) : 1 });
+    const master = new GainNode(ctx, { gain: dbToGain(cfg.master_db) * this.volume * this.volume });
+    master.connect(duck).connect(limiter).connect(ctx.destination);
+    const buses = {} as Record<BusName, Bus>;
+    for (const name of BUSES) {
+      const volume = new GainNode(ctx, { gain: 1 });
+      const focus = new GainNode(ctx, { gain: 1 });
+      volume.connect(focus);
+      buses[name] = { volume, focus };
+    }
+    // Reverb: the bus volume feeds the convolver; its output goes to master.
+    const convolver = new ConvolverNode(ctx);
+    const [l, r] = makeImpulseResponse(ctx.sampleRate, cfg.reverb.decay, cfg.reverb.early_ms, cfg.reverb.seed);
+    const ir = new AudioBuffer({ numberOfChannels: 2, length: l.length, sampleRate: ctx.sampleRate });
+    ir.copyToChannel(l as Float32Array<ArrayBuffer>, 0);
+    ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
+    convolver.buffer = ir;
+    for (const name of BUSES) {
+      if (name === 'reverb') buses.reverb.focus.connect(convolver).connect(master);
+      else buses[name].focus.connect(master);
+    }
+    return {
+      ctx, buses, master,
+      masterGain: new Smoothed(master.gain),
+      pauseDuck: new Smoothed(duck.gain),
+      listener: new Listener(ctx),
+      assets: new AudioAssets(ctx, this.fetchBinary, (mime) => document.createElement('audio').canPlayType(mime) !== ''),
+    };
   }
 }

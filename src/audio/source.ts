@@ -1,0 +1,130 @@
+import { airCutoff, dbToGain, distanceGain, gainToDb, loopOffset, propagationDelay, reverbSend, type CategoryCurve } from './distance.ts';
+import { Smoothed } from './params.ts';
+import { createPanner } from './spatializers/hrtf.ts';
+import type { V3 } from './listener.ts';
+
+export interface SourceDef {
+  id: string;
+  /** Audio manifest id. */
+  audioId: string;
+  category: string;
+  curve: CategoryCurve;
+  /** Manifest trim + per-emitter gain, dB. */
+  gainDb: number;
+  loop?: { start: number; end: number } | undefined;
+  /** World position this frame; null = nowhere (silent, virtualized). */
+  position(): V3 | null;
+}
+
+/** Nodes that exist only while the source has a voice. */
+interface Voice {
+  src: AudioBufferSourceNode;
+  gain: GainNode;
+  air: BiquadFilterNode;
+  delay: DelayNode | null;
+  panner: PannerNode;
+  send: GainNode;
+  g: Smoothed;
+  f: Smoothed;
+  d: Smoothed | null;
+  s: Smoothed;
+  px: Smoothed;
+  py: Smoothed;
+  pz: Smoothed;
+}
+
+const FADE = 0.05;
+const MAX_DELAY = 2.5;
+
+/**
+ * One positional source (plan §3.2): buffer → gain (trim × distance) → air lowpass →
+ * [propagation delay] → panner → category bus, plus a reverb send after the delay.
+ */
+export class PositionalSource {
+  readonly def: SourceDef;
+  buffer: AudioBuffer | null = null;
+  distance = Infinity;
+  /** Trim + distance gain, dB (for voice selection and the debug overlay). */
+  gainDb = -Infinity;
+  cutoff = 20000;
+  private voice: Voice | null = null;
+  private pos: V3 | null = null;
+
+  constructor(def: SourceDef) {
+    this.def = def;
+  }
+
+  get active(): boolean {
+    return this.voice !== null;
+  }
+
+  /** Measure against the listener; returns false if the source has no position. */
+  measure(listener: V3): boolean {
+    this.pos = this.def.position();
+    if (!this.pos) {
+      this.distance = Infinity;
+      this.gainDb = -Infinity;
+      return false;
+    }
+    this.distance = Math.hypot(this.pos.x - listener.x, this.pos.y - listener.y, this.pos.z - listener.z);
+    this.gainDb = this.def.gainDb + gainToDb(distanceGain(this.distance, this.def.curve));
+    this.cutoff = airCutoff(this.distance, this.def.curve);
+    return true;
+  }
+
+  activate(ctx: AudioContext, bus: AudioNode, reverb: AudioNode, panningModel: PanningModelType): void {
+    if (this.voice || !this.buffer || !this.pos) return;
+    const c = this.def.curve;
+    const src = new AudioBufferSourceNode(ctx, { buffer: this.buffer, loop: true });
+    const loop = this.def.loop ?? { start: 0, end: this.buffer.duration };
+    src.loopStart = loop.start;
+    src.loopEnd = Math.min(loop.end, this.buffer.duration);
+    const gain = new GainNode(ctx, { gain: 0 });
+    const air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: this.cutoff, Q: 0.5 });
+    const delay = c.propagation ? new DelayNode(ctx, { maxDelayTime: MAX_DELAY, delayTime: Math.min(MAX_DELAY, propagationDelay(this.distance, c)) }) : null;
+    const panner = createPanner(ctx, panningModel, this.pos);
+    const send = new GainNode(ctx, { gain: reverbSend(this.distance, c) });
+    src.connect(gain).connect(air);
+    const tail: AudioNode = delay ? (air.connect(delay), delay) : air;
+    tail.connect(panner).connect(bus);
+    tail.connect(send).connect(reverb);
+    const v: Voice = {
+      src, gain, air, delay, panner, send,
+      g: new Smoothed(gain.gain), f: new Smoothed(air.frequency), d: delay ? new Smoothed(delay.delayTime) : null, s: new Smoothed(send.gain),
+      px: new Smoothed(panner.positionX, 0), py: new Smoothed(panner.positionY, 0), pz: new Smoothed(panner.positionZ, 0),
+    };
+    // Fade in over FADE from silence; start where the loop "would be" (clock-anchored, epoch 0).
+    v.g.set(ctx, dbToGain(this.gainDb), FADE / 3);
+    src.start(ctx.currentTime, loopOffset(ctx.currentTime, 0, src.loopStart, src.loopEnd));
+    this.voice = v;
+  }
+
+  /** Fade out, then stop and drop the nodes. */
+  virtualize(ctx: AudioContext): void {
+    const v = this.voice;
+    if (!v) return;
+    this.voice = null;
+    v.gain.gain.cancelScheduledValues(ctx.currentTime);
+    v.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE / 3);
+    v.src.stop(ctx.currentTime + FADE * 2);
+    v.src.onended = () => {
+      v.src.disconnect();
+      v.send.disconnect();
+      v.panner.disconnect();
+    };
+  }
+
+  /** Per frame while active: smoothed gain, cutoff, delay, send and position. */
+  update(ctx: AudioContext): void {
+    const v = this.voice;
+    if (!v || !this.pos) return;
+    const c = this.def.curve;
+    v.g.set(ctx, dbToGain(this.gainDb));
+    v.f.set(ctx, this.cutoff);
+    v.d?.set(ctx, Math.min(MAX_DELAY, propagationDelay(this.distance, c)), 0.2);
+    v.s.set(ctx, reverbSend(this.distance, c));
+    v.px.set(ctx, this.pos.x);
+    v.py.set(ctx, this.pos.y);
+    v.pz.set(ctx, this.pos.z);
+  }
+}
