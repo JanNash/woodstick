@@ -38,19 +38,23 @@ export async function boot(container: HTMLElement): Promise<void> {
   const hud = new DebugHud();
   input.onKey('F3', () => hud.toggle());
 
-  // Clock debug keys (plan M3). All go through commands; only the sim changes the clock.
+  // Clock debug keys (plan M3), dev builds only; players use the time slider.
+  // All go through commands; only the sim changes the clock.
   const currentScale = () => sim.current.clock.scale1;
   let scaleBeforePause = config.clock.scale;
   const setScale = (scale: number, ramp = 0.4) => sink.push({ type: 'setTimeScale', scale, rampSeconds: ramp });
-  input.onKey('KeyT', () => sink.push({ type: 'jumpTime', seconds: 3600 }));
-  input.onKey('BracketRight', () => setScale(Math.min(config.clock.max_scale, Math.max(1, currentScale() * 2))));
-  input.onKey('BracketLeft', () => setScale(currentScale() / 2));
-  input.onKey('KeyP', () => {
-    if (currentScale() > 0) {
-      scaleBeforePause = currentScale();
-      setScale(0, 0.3);
-    } else setScale(scaleBeforePause || 1, 0.3);
-  });
+  if (import.meta.env.DEV) {
+    input.onKey('KeyT', () => sink.push({ type: 'jumpTime', seconds: 3600 }));
+    input.onKey('BracketRight', () => setScale(Math.min(config.clock.max_scale, Math.max(1, currentScale() * 2))));
+    // Halving stops at 1/8 real time; one more press pauses the clock.
+    input.onKey('BracketLeft', () => setScale(currentScale() / 2 < 0.125 ? 0 : currentScale() / 2));
+    input.onKey('KeyP', () => {
+      if (currentScale() > 0) {
+        scaleBeforePause = currentScale();
+        setScale(0, 0.3);
+      } else setScale(scaleBeforePause || 1, 0.3);
+    });
+  }
   const EYE_HEIGHT = config.player.eye_height;
 
   // The sim stays paused behind the start screen until the player enters.
