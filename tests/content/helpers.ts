@@ -51,7 +51,7 @@ audio:
   limiter: { threshold_db: -6, ratio: 8 }
   reverb: { decay: 1.2, early_ms: [43], seed: x }
   categories:
-    stage: { ref: 20, rolloff: 0.8, max_distance: 600, min_gain_db: -30, air_scale: 120, min_cutoff: 1500, reverb_send: [0.15, 0.5], propagation: true }
+    stage: { ref: 20, rolloff: 0.8, max_distance: 600, min_gain_db: -30, air_scale: 120, min_cutoff: 1500, reverb_send: [0.15, 0.5] }
     music: { ref: 2, rolloff: 1.0, max_distance: 60, air_scale: 35, min_cutoff: 1000, reverb_send: [0.05, 0.4] }
     voices: { ref: 1, rolloff: 1.4, max_distance: 25, air_scale: 25, min_cutoff: 1200, reverb_send: [0.05, 0.3] }
     ambienceSpot: { ref: 1, rolloff: 1.2, max_distance: 20, air_scale: 20, min_cutoff: 2000, reverb_send: [0.1, 0.1] }

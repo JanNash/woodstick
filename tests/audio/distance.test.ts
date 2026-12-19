@@ -52,10 +52,11 @@ describe('distance curves (plan §3.3)', () => {
     expect(distanceGain(1, c)).toBe(1);
   });
 
-  it('sfx has no air filter; only the stage has propagation delay', () => {
+  it('sfx has no air filter; every category is delayed by distance unless it opts out', () => {
     expect(airCutoff(14, cats.sfx!)).toBe(20000);
     expect(propagationDelay(343, cats.stage!)).toBeCloseTo(1, 6);
-    expect(propagationDelay(50, cats.music!)).toBe(0);
+    expect(propagationDelay(34.3, cats.music!)).toBeCloseTo(0.1, 6);
+    expect(propagationDelay(50, { ...cats.music!, propagation: false })).toBe(0);
   });
 });
 

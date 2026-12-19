@@ -16,7 +16,7 @@ export interface CategoryCurve {
   min_cutoff?: number | undefined;
   /** Reverb send at 0 m and at max_distance (linear in between). */
   reverb_send: readonly [number, number];
-  /** Sound travels at 343 m/s (stage only). */
+  /** Sound travels at 343 m/s; on unless false (plan §0.15). */
   propagation?: boolean | undefined;
 }
 
@@ -44,7 +44,7 @@ export function reverbSend(d: number, c: CategoryCurve): number {
   return c.reverb_send[0] + (c.reverb_send[1] - c.reverb_send[0]) * t;
 }
 
-export const propagationDelay = (d: number, c: CategoryCurve): number => (c.propagation ? Math.max(d, 0) / SPEED_OF_SOUND : 0);
+export const propagationDelay = (d: number, c: CategoryCurve): number => (c.propagation === false ? 0 : Math.max(d, 0) / SPEED_OF_SOUND);
 
 /**
  * Clock-anchored loop offset (§3.7): where in the loop a source "would be" at `time`, so a

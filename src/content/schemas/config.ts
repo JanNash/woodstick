@@ -27,7 +27,8 @@ export const CategoryCurveSchema = z
     air_scale: z.number().positive().optional(),
     min_cutoff: z.number().min(20).max(20000).optional(),
     reverb_send: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
-    propagation: z.boolean().default(false),
+    /** Sound travels at 343 m/s: delay by distance (gives Doppler when either side moves). */
+    propagation: z.boolean().default(true),
   })
   .refine((c) => c.max_distance > c.ref, { message: 'max_distance must be greater than ref', path: ['max_distance'] });
 export type CategoryCurveConfig = z.infer<typeof CategoryCurveSchema>;

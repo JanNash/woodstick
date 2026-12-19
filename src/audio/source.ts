@@ -45,7 +45,7 @@ const MAX_DELAY = 2.5;
 
 /**
  * One positional source (plan §3.2): buffer → gain (trim × distance) → air lowpass →
- * [propagation delay] → panner → category bus, plus a reverb send after the delay.
+ * propagation delay → panner → category bus, plus a reverb send after the delay.
  */
 export class PositionalSource {
   readonly def: SourceDef;
@@ -89,7 +89,7 @@ export class PositionalSource {
     const gain = new GainNode(ctx, { gain: 0 });
     const air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: this.cutoff, Q: AIR_Q_DB });
     const delayNow = Math.min(MAX_DELAY, propagationDelay(this.distance, c));
-    const delay = c.propagation ? new DelayNode(ctx, { maxDelayTime: MAX_DELAY, delayTime: delayNow }) : null;
+    const delay = c.propagation !== false ? new DelayNode(ctx, { maxDelayTime: MAX_DELAY, delayTime: delayNow }) : null;
     const panner = createPanner(ctx, panningModel, this.pos);
     const send = new GainNode(ctx, { gain: reverbSend(this.distance, c) });
     if (this.def.channel !== undefined && this.buffer.numberOfChannels > 1) {
