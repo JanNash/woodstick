@@ -62,6 +62,7 @@ export class AudioEngine {
   };
   private resolveEntry: (audioId: string) => { entry: AudioEntry; base: string } | undefined = () => undefined;
   private volume = 1;
+  private muted = false;
   private paused = false;
   panningModel: PanningModelType = 'HRTF';
   /** Smoothed attention amount (0..1) and the source holding it. */
@@ -108,6 +109,16 @@ export class AudioEngine {
   /** Master volume, 0..1 (perceptual: squared). */
   setVolume(v: number): void {
     this.volume = Math.min(1, Math.max(0, v));
+    this.applyMaster();
+  }
+
+  get isMuted(): boolean {
+    return this.muted;
+  }
+
+  /** Mute key: silences the master without touching the volume setting. */
+  setMuted(muted: boolean): void {
+    this.muted = muted;
     this.applyMaster();
   }
 
@@ -162,9 +173,13 @@ export class AudioEngine {
     return this.sources.filter((s) => s.active).length;
   }
 
+  private masterLevel(): number {
+    return this.muted ? 0 : dbToGain(this.config!.master_db) * this.volume * this.volume;
+  }
+
   private applyMaster(): void {
     if (!this.graph || !this.config) return;
-    this.graph.masterGain.set(this.graph.ctx, dbToGain(this.config.master_db) * this.volume * this.volume, 0.05);
+    this.graph.masterGain.set(this.graph.ctx, this.masterLevel(), 0.05);
   }
 
   private loadSource(s: PositionalSource, g: Graph): void {
@@ -191,7 +206,7 @@ export class AudioEngine {
     if (!cfg) throw new Error('AudioEngine.configure() must run before start()');
     const limiter = new DynamicsCompressorNode(ctx, { threshold: cfg.limiter.threshold_db, ratio: cfg.limiter.ratio, knee: 6, attack: 0.003, release: 0.25 });
     const duck = new GainNode(ctx, { gain: this.paused ? dbToGain(cfg.pause_duck_db) : 1 });
-    const master = new GainNode(ctx, { gain: dbToGain(cfg.master_db) * this.volume * this.volume });
+    const master = new GainNode(ctx, { gain: this.masterLevel() });
     master.connect(duck).connect(limiter).connect(ctx.destination);
     const buses = {} as Record<BusName, Bus>;
     for (const name of BUSES) {

@@ -50,6 +50,13 @@ export async function boot(container: HTMLElement): Promise<void> {
   const stageProp = playerRegion?.props.find((p) => p.kind === 'stage');
   const hud = new DebugHud(playerRegion && stageProp ? { x: playerRegion.origin.x + stageProp.at.x, z: playerRegion.origin.z + stageProp.at.z } : undefined);
   input.onKey('F3', () => hud.toggle());
+  // M mutes/unmutes everything (kept across reloads); the volume setting is untouched.
+  const MUTE_KEY = 'woodstick.muted';
+  audio.setMuted(localStorage.getItem(MUTE_KEY) === '1');
+  input.onKey('KeyM', () => {
+    audio.setMuted(!audio.isMuted);
+    localStorage.setItem(MUTE_KEY, audio.isMuted ? '1' : '0');
+  });
 
   // Clock debug keys (plan M3), dev builds only; players use the time slider.
   // All go through commands; only the sim changes the clock.
@@ -132,7 +139,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   const focus = new THREE.Vector3();
   const fwd = new THREE.Vector3();
   const up = new THREE.Vector3();
-  const audioDebug = () => ({ state: audio.ctx?.state ?? 'not started', voices: audio.activeVoices, maxVoices: config.audio.max_voices, rows: audio.debugRows(), errors: audio.errors, attention: audio.attention * audio.attentionStrength, focus: audio.attentionFocus });
+  const audioDebug = () => ({ state: `${audio.ctx?.state ?? 'not started'}${audio.isMuted ? '  MUTED (M)' : ''}`, voices: audio.activeVoices, maxVoices: config.audio.max_voices, rows: audio.debugRows(), errors: audio.errors, attention: audio.attention * audio.attentionStrength, focus: audio.attentionFocus });
   startFrameDriver((dt) => {
     const { alpha } = loop.advance(dt);
     sim.events.drain(); // consumers (HUD, audio, dialogue) arrive in later milestones

@@ -31,7 +31,7 @@ function makeOverlay(title: string, message: string, hint: string): Screen & { b
 }
 
 export const createStartScreen = (): Screen =>
-  makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · WASD to walk · Shift to run · Esc to pause');
+  makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · WASD to walk · Shift to run · M to mute · Esc to pause');
 
 /** Time-scale slider stops: 0 = clock paused, 1 = real time. */
 export const TIME_SCALE_STOPS = [0, 1, 2, 6, 12, 24, 60, 120, 360, 1200, 3600] as const;
@@ -66,7 +66,7 @@ function sliderRow(label: string, min: number, max: number): { row: HTMLLabelEle
 }
 
 export function createPauseMenu(): PauseMenu {
-  const hint = import.meta.env.DEV ? 'Esc releases the mouse · T +1 h · [ ] halve/double time · P pause clock · G 10× speed · F3 debug' : 'Esc releases the mouse · F3 debug';
+  const hint = import.meta.env.DEV ? 'Esc releases the mouse · T +1 h · [ ] halve/double time · P pause clock · G 10× speed · M mute · F3 debug' : 'Esc releases the mouse · M mute · F3 debug';
   const s = makeOverlay('Paused', 'Click Resume to continue', hint);
   s.el.classList.add('pause');
   const resume = document.createElement('button');
