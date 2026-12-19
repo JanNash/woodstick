@@ -12,7 +12,6 @@
     "prebuild": "npm run gen-schemas && npm run gen-audio && npm run validate",
     "build": "vite build",
     "preview": "vite preview",
-    "pretest": "npm run gen-audio",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
