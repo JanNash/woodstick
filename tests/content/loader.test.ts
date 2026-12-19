@@ -56,6 +56,25 @@ describe('content loader: error messages name file and field', () => {
     expect(messages).toContain('base/items.yaml: File not found (listed in mod.yaml)');
   });
 
+  it('a fetch failure other than not-found is reported as such (e.g. CORS for ?mods=)', async () => {
+    const { messages } = await load(basePack(), {
+      extraPacks: ['https://other.test/p/'],
+      fetchText: async (p) => {
+        if (p.startsWith('https://')) throw new TypeError('Failed to fetch');
+        const files = basePack();
+        const key = p.replace(/^mods\//, '');
+        if (!(key in files)) throw new Error('unexpected');
+        return files[key]!;
+      },
+    });
+    expect(messages).toContain("https://other.test/p/mod.yaml: Couldn't load: Failed to fetch");
+  });
+
+  it('INCLUDE in Ink is rejected with its line', async () => {
+    const { messages } = await load(basePack({ 'base/dialogue/sunny.ink': 'INCLUDE other.ink\n=== start ===\nHi\n-> END\n' }));
+    expect(messages).toEqual(["base/dialogue/sunny.ink:1: Ink: INCLUDE isn't supported (one dialogue file per NPC)"]);
+  });
+
   it('M1 AC: a broken Ink choice shows file and line (offset for the prepended EXTERNALs)', async () => {
     const files = basePack({ 'base/dialogue/sunny.ink': '=== start ===\nHi.\n* [Bye -> END\n' });
     const { messages } = await load(files);

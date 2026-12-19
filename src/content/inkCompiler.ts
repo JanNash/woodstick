@@ -47,6 +47,10 @@ export function compileInk(source: string, pack: string, file: string): InkCompi
       errors.push({ pack, file, message: `Ink: ${msg.replace(/^ERROR: /, '')}` });
     }
   }
+  // INCLUDE would need a file handler; content from included files would silently go missing.
+  source.split('\n').forEach((text, i) => {
+    if (/^\s*INCLUDE\b/.test(text)) errors.push({ pack, file, line: i + 1, message: "Ink: INCLUDE isn't supported (one dialogue file per NPC)" });
+  });
   if (!START_KNOT.test(source)) errors.push({ pack, file, message: 'Ink: missing the "=== start ===" knot (the entry point)' });
   return errors.length > 0 ? { errors } : { json, errors };
 }
