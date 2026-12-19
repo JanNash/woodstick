@@ -51,6 +51,11 @@ interface Figure {
   lastUpdate: number;
   visible: boolean;
   tint: THREE.Color;
+  /** Slot in each prop mesh, or −1: prop meshes only have slots for figures that use them. */
+  hairSlot: number;
+  hatSlot: number;
+  guitarSlot: number;
+  cupSlot: number;
 }
 
 export class FigureRenderer {
@@ -130,14 +135,23 @@ export class FigureRenderer {
     if (this.figures.length >= this.capacity) throw new Error(`Figure capacity ${this.capacity} reached`);
     const i = this.figures.length;
     const tint = BODY.clone().lerp(new THREE.Color(spec.look.tint), 0.35);
-    this.figures.push({ spec, p: proportions(spec.look.height, spec.look.build), pose: 'idle', prevPose: 'idle', blendStart: -Infinity, lastUpdate: -Infinity, visible: false, tint });
+    const look = spec.look;
+    const slot = (mesh: THREE.InstancedMesh, used: boolean) => (used ? mesh.count++ : -1);
+    const f: Figure = {
+      spec, p: proportions(look.height, look.build), pose: 'idle', prevPose: 'idle', blendStart: -Infinity, lastUpdate: -Infinity, visible: false, tint,
+      hairSlot: slot(this.hair, look.hair !== 'none'),
+      hatSlot: slot(this.hats, look.prop === 'hat'),
+      guitarSlot: slot(this.guitars, look.prop === 'guitar'),
+      cupSlot: slot(this.cups, look.prop === 'cup'),
+    };
+    this.figures.push(f);
     for (let k = 0; k < SEGMENTS_PER_FIGURE; k++) this.limbs.setColorAt(i * SEGMENTS_PER_FIGURE + k, tint);
-    this.guitars.setColorAt(i, GUITAR);
-    this.hats.setColorAt(i, tint);
+    if (f.guitarSlot >= 0) this.guitars.setColorAt(f.guitarSlot, GUITAR);
+    if (f.hatSlot >= 0) this.hats.setColorAt(f.hatSlot, tint);
     for (const mesh of [this.limbs, this.guitars, this.hats]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     // Draw only slots that belong to figures.
     this.limbs.count = this.figures.length * SEGMENTS_PER_FIGURE;
-    for (const mesh of [this.heads, this.hair, this.hats, this.guitars, this.cups]) mesh.count = this.figures.length;
+    this.heads.count = this.figures.length;
     return i;
   }
 
@@ -198,20 +212,17 @@ export class FigureRenderer {
     const r = p.headR;
     this.attach(this.heads, i, head, 0, r * 0.95, 0, r, r * 1.08, r);
     const look = f.spec.look;
-    if (look.hair === 'short') this.attach(this.hair, i, head, 0, r * 1.2, 0.012, r * 1.04, r * 0.7, r * 1.04);
-    else if (look.hair === 'long') this.attach(this.hair, i, head, 0, r * 0.55, 0.05, r * 1.08, r * 1.55, r * 0.95);
-    else if (look.hair === 'afro') this.attach(this.hair, i, head, 0, r * 1.25, 0.02, r * 1.6, r * 1.5, r * 1.6);
-    else this.hair.setMatrixAt(i, this.zero);
-    if (look.prop === 'hat') this.attach(this.hats, i, head, 0, r * 1.75, 0, r * 1.1, r * 1.1, r * 1.1);
-    else this.hats.setMatrixAt(i, this.zero);
-    if (look.prop === 'guitar') {
+    if (look.hair === 'short') this.attach(this.hair, f.hairSlot, head, 0, r * 1.2, 0.012, r * 1.04, r * 0.7, r * 1.04);
+    else if (look.hair === 'long') this.attach(this.hair, f.hairSlot, head, 0, r * 0.55, 0.05, r * 1.08, r * 1.55, r * 0.95);
+    else if (look.hair === 'afro') this.attach(this.hair, f.hairSlot, head, 0, r * 1.25, 0.02, r * 1.6, r * 1.5, r * 1.6);
+    if (f.hatSlot >= 0) this.attach(this.hats, f.hatSlot, head, 0, r * 1.75, 0, r * 1.1, r * 1.1, r * 1.1);
+    if (f.guitarSlot >= 0) {
       // On the lap, in front of the belly, neck to the figure's left and slightly up.
       this.local.makeRotationZ(-0.45).setPosition(-0.04, p.spine * 0.22, -0.17);
       this.m.multiplyMatrices(this.rig.frames.get('spine')!, this.local).premultiply(this.world);
-      this.guitars.setMatrixAt(i, this.m);
-    } else this.guitars.setMatrixAt(i, this.zero);
-    if (look.prop === 'cup') this.attach(this.cups, i, this.rig.frames.get('handR')!, 0, -0.03, 0, 1, 1, 1);
-    else this.cups.setMatrixAt(i, this.zero);
+      this.guitars.setMatrixAt(f.guitarSlot, this.m);
+    }
+    if (f.cupSlot >= 0) this.attach(this.cups, f.cupSlot, this.rig.frames.get('handR')!, 0, -0.03, 0, 1, 1, 1);
   }
 
   /** Instance matrix = world × joint frame × T(x, y, z) × S(sx, sy, sz). */
@@ -236,7 +247,9 @@ export class FigureRenderer {
     const f = this.figures[i]!;
     f.visible = false;
     for (let k = 0; k < SEGMENTS_PER_FIGURE; k++) this.limbs.setMatrixAt(i * SEGMENTS_PER_FIGURE + k, this.zero);
-    for (const mesh of [this.heads, this.hair, this.hats, this.guitars, this.cups]) mesh.setMatrixAt(i, this.zero);
+    this.heads.setMatrixAt(i, this.zero);
+    const slots: [THREE.InstancedMesh, number][] = [[this.hair, f.hairSlot], [this.hats, f.hatSlot], [this.guitars, f.guitarSlot], [this.cups, f.cupSlot]];
+    for (const [mesh, k] of slots) if (k >= 0) mesh.setMatrixAt(k, this.zero);
   }
 }
 
@@ -249,8 +262,8 @@ function hatGeometry(): THREE.BufferGeometry {
 
 function guitarGeometry(): THREE.BufferGeometry {
   // Body in the XY plane (front faces −Z), neck along −X.
-  const body = new THREE.SphereGeometry(1, 10, 8).scale(0.2, 0.17, 0.05);
-  const waist = new THREE.SphereGeometry(1, 10, 8).scale(0.15, 0.13, 0.05).translate(-0.2, 0, 0);
+  const body = new THREE.SphereGeometry(1, 8, 5).scale(0.2, 0.17, 0.05);
+  const waist = new THREE.SphereGeometry(1, 8, 5).scale(0.15, 0.13, 0.05).translate(-0.2, 0, 0);
   const neck = new THREE.BoxGeometry(0.5, 0.045, 0.025).translate(-0.55, 0, -0.01);
   const head = new THREE.BoxGeometry(0.14, 0.07, 0.03).translate(-0.86, 0, -0.01);
   const parts = [body, waist, neck, head].map((g) => (g.index ? g.toNonIndexed() : g));

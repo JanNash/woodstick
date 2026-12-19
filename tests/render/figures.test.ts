@@ -80,6 +80,11 @@ describe('instanced figure renderer', async () => {
     for (let i = 0; i < 250; i++) r.add({ id: `f${i}`, look });
     expect(meshes().length).toBe(6);
     expect(meshes().find((m) => m.name === 'figure-limbs')!.count).toBe(250 * 14);
+    // Prop meshes only draw slots for figures that have the prop (review M6).
+    r.add({ id: 'bare', look: { ...look, hair: 'none', prop: 'none' } });
+    expect(meshes().find((m) => m.name === 'figure-guitars')!.count).toBe(250);
+    expect(meshes().find((m) => m.name === 'figure-hair')!.count).toBe(250);
+    expect(meshes().find((m) => m.name === 'figure-hats')!.count).toBe(0);
   });
   it('places a present figure at its position and hides an absent one', () => {
     const r = new FigureRenderer(2);
