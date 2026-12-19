@@ -13,6 +13,8 @@ export interface PlayerState {
   yaw: number;
   pitch: number;
   intent: MoveIntent;
+  /** Debug speed multiplier (1 unless a dev build changed it). */
+  speedFactor: number;
 }
 
 /** Authoritative sim state. Plain data only, so it can be snapshotted and sent over a network. */
@@ -30,7 +32,7 @@ export type Snapshot = Readonly<{
   tick: number;
   simTime: number;
   paused: boolean;
-  player: Readonly<{ pos: Readonly<Vec3>; yaw: number; pitch: number }>;
+  player: Readonly<{ pos: Readonly<Vec3>; yaw: number; pitch: number; speedFactor: number }>;
   clock: Readonly<ClockAnchor>;
   /** Festival seconds at simTime. */
   festivalTime: number;
@@ -42,7 +44,7 @@ export function createWorld(spawn: Vec3, yaw = 0, festivalStart = 0, scale = 1):
     simTime: 0,
     paused: false,
     clock: createAnchor(festivalStart, 0, scale),
-    player: { pos: copyVec3(spawn), yaw, pitch: 0, intent: { forward: 0, right: 0, sprint: false } },
+    player: { pos: copyVec3(spawn), yaw, pitch: 0, intent: { forward: 0, right: 0, sprint: false }, speedFactor: 1 },
   };
 }
 
@@ -51,7 +53,7 @@ export function snapshot(w: WorldState): Snapshot {
     tick: w.tick,
     simTime: w.simTime,
     paused: w.paused,
-    player: { pos: copyVec3(w.player.pos), yaw: w.player.yaw, pitch: w.player.pitch },
+    player: { pos: copyVec3(w.player.pos), yaw: w.player.yaw, pitch: w.player.pitch, speedFactor: w.player.speedFactor },
     clock: { ...w.clock },
     festivalTime: festivalTimeAt(w.clock, w.simTime),
   };

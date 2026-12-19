@@ -27,7 +27,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   const renderer = new Renderer(container);
   const audio = new AudioEngine();
   const sink = new LocalSink();
-  const sim = createSimFromContent(registry, sink);
+  const sim = createSimFromContent(registry, sink, { debug: import.meta.env.DEV });
   const terrains = new Map(registry.regions.map((r) => [r.id, r.id === config.player.region ? sim.world.terrain : createTerrain(r)]));
   for (const region of registry.regions) renderer.addRegion(region, terrains.get(region.id)!);
   const input = new KeyboardMouseInput(sink, renderer.canvas, (config.player.yaw_deg * Math.PI) / 180);
@@ -61,6 +61,8 @@ export async function boot(container: HTMLElement): Promise<void> {
     input.onKey('BracketRight', () => setScale(Math.min(config.clock.max_scale, Math.max(1, currentScale() * 2))));
     // Halving stops at 1/8 real time; one more press pauses the clock.
     input.onKey('BracketLeft', () => setScale(currentScale() / 2 < 0.125 ? 0 : currentScale() / 2));
+    // G: 10× walking/running speed for getting around while debugging.
+    input.onKey('KeyG', () => sink.push({ type: 'debugSpeed', factor: sim.current.player.speedFactor === 1 ? 10 : 1 }));
     input.onKey('KeyP', () => {
       if (currentScale() > 0) {
         scaleBeforePause = currentScale();

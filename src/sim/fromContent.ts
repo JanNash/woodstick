@@ -6,7 +6,7 @@ import { createTerrain } from './terrain.ts';
 import { parseFestivalTime } from '../content/time.ts';
 
 /** Build a Sim from validated content (no Zod at runtime in the sim). */
-export function createSimFromContent(registry: ContentRegistry, source: CommandSource): Sim {
+export function createSimFromContent(registry: ContentRegistry, source: CommandSource, opts: { debug?: boolean } = {}): Sim {
   const config = registry.config;
   if (!config) throw new Error('No config in content');
   const region = registry.regions.find((r) => r.id === config.player.region);
@@ -15,6 +15,7 @@ export function createSimFromContent(registry: ContentRegistry, source: CommandS
   return new Sim(
     {
       seed: config.sim.seed,
+      debug: opts.debug ?? false,
       clock: { start: parseFestivalTime(config.clock.start), scale: config.clock.scale, maxScale: config.clock.max_scale },
       spawn,
       spawnYaw: (config.player.yaw_deg * Math.PI) / 180,

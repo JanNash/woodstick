@@ -10,7 +10,7 @@ player:
   # Near campfire 1, about 150 m up the hill from the stage, facing north to the stage.
   spawn: { x: -38, z: 140 }
   yaw_deg: 0
-  sprint_speed: 35   # dev: 10x the default 3.5 m/s for getting around quickly
+  sprint_speed: 3.5
 # Palette keyframes keyed by sun elevation (degrees). Sky, light, ambient, fog and
 # exposure interpolate between them, so the art direction is tweakable without code.
 palette:

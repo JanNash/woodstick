@@ -66,7 +66,7 @@ function sliderRow(label: string, min: number, max: number): { row: HTMLLabelEle
 }
 
 export function createPauseMenu(): PauseMenu {
-  const hint = import.meta.env.DEV ? 'Esc releases the mouse · T +1 h · [ ] halve/double time · P pause clock · F3 debug' : 'Esc releases the mouse · F3 debug';
+  const hint = import.meta.env.DEV ? 'Esc releases the mouse · T +1 h · [ ] halve/double time · P pause clock · G 10× speed · F3 debug' : 'Esc releases the mouse · F3 debug';
   const s = makeOverlay('Paused', 'Click Resume to continue', hint);
   s.el.classList.add('pause');
   const resume = document.createElement('button');

@@ -121,3 +121,28 @@ describe('collision', () => {
     expect(sim.state.player.pos.z).toBeCloseTo(-4.7, 6);
   });
 });
+
+describe('debug speed (dev builds only)', () => {
+  it('is rejected unless the sim allows debug commands', async () => {
+    const { Sim, LocalSink } = await import('../../src/sim/index.ts');
+    const sink = new LocalSink();
+    const sim = new Sim({ seed: 1, spawn: { x: 0, y: 0, z: 0 } }, sink);
+    sink.push({ type: 'debugSpeed', factor: 10 });
+    sim.tick(1 / 30);
+    const ack = sim.events.drain().find((e) => e.type === 'ack');
+    expect(ack).toMatchObject({ ack: { status: 'rejected', reason: 'debug commands are disabled' } });
+  });
+
+  it('multiplies walking speed by the factor', async () => {
+    const { Sim, LocalSink } = await import('../../src/sim/index.ts');
+    const sink = new LocalSink();
+    const sim = new Sim({ seed: 1, spawn: { x: 0, y: 0, z: 0 }, debug: true }, sink);
+    sink.push({ type: 'debugSpeed', factor: 10 });
+    sink.push({ type: 'move', forward: 1, right: 0, sprint: false, yaw: 0, pitch: 0 });
+    for (let i = 0; i < 30; i++) sim.tick(1 / 30);
+    expect(-sim.current.player.pos.z).toBeCloseTo(14, 1);
+    sink.push({ type: 'debugSpeed', factor: 0.5 });
+    sim.tick(1 / 30);
+    expect(sim.events.drain().filter((e) => e.type === 'ack').at(-1)).toMatchObject({ ack: { status: 'rejected', reason: 'invalid speed factor' } });
+  });
+});

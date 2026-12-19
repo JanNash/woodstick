@@ -25,7 +25,11 @@ export interface SimOptions {
   /** Omitted: flat, unbounded ground with no obstacles (tests). */
   world?: SimWorldDef;
   clock?: { start: number; scale: number; maxScale: number };
+  /** Accept debug commands (debugSpeed). Dev builds only; a server keeps this off. */
+  debug?: boolean;
 }
+
+export const MAX_DEBUG_SPEED = 20;
 
 const FLAT_WORLD: SimWorldDef = {
   terrain: { heightAt: () => 0, mudAt: () => 0 },
@@ -47,6 +51,7 @@ export class Sim {
   readonly rng: Rng;
   readonly world: SimWorldDef;
   private readonly maxScale: number;
+  private readonly debug: boolean;
   private readonly source: CommandSource;
   private prev: Snapshot;
   private curr: Snapshot;
@@ -57,6 +62,7 @@ export class Sim {
     this.world = options.world ?? FLAT_WORLD;
     const clock = options.clock ?? { start: 0, scale: 1, maxScale: 3600 };
     this.maxScale = clock.maxScale;
+    this.debug = options.debug ?? false;
     this.state = createWorld(options.spawn, options.spawnYaw ?? 0, clock.start, clock.scale);
     this.placePlayer();
     this.curr = snapshot(this.state);
@@ -78,7 +84,9 @@ export class Sim {
     if (!this.state.paused) {
       this.state.simTime += dt;
       const p = this.state.player;
-      stepMovement(p.pos, p.intent, p.yaw, dt, this.world.movement);
+      const m = this.world.movement;
+      const f = p.speedFactor;
+      stepMovement(p.pos, p.intent, p.yaw, dt, f === 1 ? m : { walkSpeed: m.walkSpeed * f, sprintSpeed: m.sprintSpeed * f });
       this.placePlayer();
     }
     this.state.tick++;
@@ -116,6 +124,11 @@ export class Sim {
         p.pitch = clamp(cmd.pitch, -MAX_PITCH, MAX_PITCH);
         return { id, status: 'applied' };
       }
+      case 'debugSpeed':
+        if (!this.debug) return { id, status: 'rejected', reason: 'debug commands are disabled' };
+        if (!Number.isFinite(cmd.factor) || cmd.factor < 1 || cmd.factor > MAX_DEBUG_SPEED) return { id, status: 'rejected', reason: 'invalid speed factor' };
+        p.speedFactor = cmd.factor;
+        return { id, status: 'applied' };
       case 'setPaused':
         if (this.state.paused !== cmd.paused) {
           this.state.paused = cmd.paused;

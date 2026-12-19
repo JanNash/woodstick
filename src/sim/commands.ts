@@ -11,7 +11,9 @@ export type Command =
   /** Change the festival time scale, ramped over rampSeconds of sim time (0 = instant). */
   | { type: 'setTimeScale'; scale: number; rampSeconds: number }
   /** Debug: move festival time (e.g. "T" = +3600). */
-  | { type: 'jumpTime'; seconds: number };
+  | { type: 'jumpTime'; seconds: number }
+  /** Debug: multiply walking and running speed (dev builds only; the sim rejects it otherwise). */
+  | { type: 'debugSpeed'; factor: number };
 
 export type CommandType = Command['type'];
 
