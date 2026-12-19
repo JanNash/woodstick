@@ -6,20 +6,24 @@ export interface Screen {
   setMessage(text: string): void;
 }
 
-function makeOverlay(title: string, message: string, hint: string): Screen {
+function makeOverlay(title: string, message: string, hint: string): Screen & { body: HTMLElement; message: HTMLElement } {
   const el = document.createElement('div');
   el.className = 'overlay';
   const h1 = document.createElement('h1');
   h1.textContent = title;
   const p = document.createElement('p');
   p.textContent = message;
+  const body = document.createElement('div');
+  body.className = 'overlay-body';
   const small = document.createElement('p');
   small.className = 'hint';
   small.textContent = hint;
-  el.append(h1, p, small);
+  el.append(h1, p, body, small);
   document.body.append(el);
   return {
     el,
+    body,
+    message: p,
     show: () => { el.hidden = false; },
     hide: () => { el.hidden = true; },
     setMessage: (text: string) => { p.textContent = text; },
@@ -29,8 +33,58 @@ function makeOverlay(title: string, message: string, hint: string): Screen {
 export const createStartScreen = (): Screen =>
   makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · WASD to walk · Shift to run · Esc to pause');
 
-export function createPauseMenu(): Screen {
-  const s = makeOverlay('Paused', 'Click to resume', 'Esc releases the mouse');
+/** Time-scale slider stops: 0 = clock paused, 1 = real time. */
+export const TIME_SCALE_STOPS = [0, 1, 2, 6, 12, 24, 60, 120, 360, 1200, 3600] as const;
+
+export const scaleLabel = (s: number): string => (s === 0 ? 'paused' : s === 1 ? 'real time' : `${s}×`);
+
+export interface PauseMenu extends Screen {
+  /** The resume button: clicking it (a user gesture) re-requests pointer lock. */
+  resumeButton: HTMLButtonElement;
+  /** Show the current scale on the slider. */
+  setTimeScale(scale: number): void;
+  onTimeScale(fn: (scale: number) => void): void;
+}
+
+export function createPauseMenu(): PauseMenu {
+  const s = makeOverlay('Paused', 'Click Resume to continue', 'Esc releases the mouse · T +1 h · [ ] halve/double time · P pause clock · F3 debug');
+  s.el.classList.add('pause');
+  const resume = document.createElement('button');
+  resume.className = 'resume';
+  resume.textContent = 'Resume';
+
+  const row = document.createElement('label');
+  row.className = 'setting';
+  const name = document.createElement('span');
+  name.textContent = 'Time';
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = String(TIME_SCALE_STOPS.length - 1);
+  slider.step = '1';
+  const value = document.createElement('span');
+  value.className = 'value';
+  row.append(name, slider, value);
+  s.body.append(resume, row);
+
+  let listener: (scale: number) => void = () => {};
+  slider.addEventListener('input', () => {
+    const scale = TIME_SCALE_STOPS[Number(slider.value)] ?? 1;
+    value.textContent = scaleLabel(scale);
+    listener(scale);
+  });
   s.hide();
-  return s;
+  return {
+    ...s,
+    resumeButton: resume,
+    setTimeScale(scale: number) {
+      let best = 0;
+      TIME_SCALE_STOPS.forEach((v, i) => { if (Math.abs(Math.log1p(v) - Math.log1p(scale)) < Math.abs(Math.log1p(TIME_SCALE_STOPS[best]!) - Math.log1p(scale))) best = i; });
+      slider.value = String(best);
+      value.textContent = scaleLabel(scale);
+    },
+    onTimeScale(fn) {
+      listener = fn;
+    },
+  };
 }

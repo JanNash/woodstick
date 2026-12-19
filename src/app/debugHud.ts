@@ -1,4 +1,7 @@
 import type { Sim } from '../sim/sim.ts';
+import { formatFestivalTime } from '../content/time.ts';
+import { dominantPhase, phaseWeights } from '../sim/sun.ts';
+import { scaleLabel } from './screens.ts';
 
 /** F3 debug HUD (text only). Audio rows join in M4. */
 export class DebugHud {
@@ -18,7 +21,7 @@ export class DebugHud {
     this.el.hidden = !this.visible;
   }
 
-  update(dt: number, sim: Sim): void {
+  update(dt: number, sim: Sim, festivalTime: number, sunElevation: number): void {
     if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     const a = sim.previous.player.pos;
     const b = sim.current.player.pos;
@@ -31,6 +34,8 @@ export class DebugHud {
       `pos    x ${b.x.toFixed(1)}  y ${b.y.toFixed(2)}  z ${b.z.toFixed(1)}`,
       `speed  ${this.speed.toFixed(2)} m/s (horizontal)`,
       `tick   ${sim.current.tick}${sim.current.paused ? '  (paused)' : ''}`,
+      `time   ${formatFestivalTime(festivalTime)}  scale ${scaleLabel(Math.round(sim.current.clock.scale1 * 100) / 100)}`,
+      `sun    ${sunElevation.toFixed(1)}°  phase ${dominantPhase(phaseWeights(festivalTime))}`,
     ].join('\n');
   }
 }
