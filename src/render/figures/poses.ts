@@ -74,18 +74,19 @@ function sit(t: number, p: PoseParams): Pose {
 }
 
 /**
- * Strumming in time with `beat` (plan M5 AC): the strumming forearm is at the top of its
- * stroke on each beat and at the bottom halfway, the fretting arm reaches to the neck, and
- * the head nods on the beat.
+ * Strumming in time with `beat` (plan M5 AC). The music sounds a down-strum on each beat
+ * and an up-strum on the "and", so the hand crosses the strings (mid-stroke) moving down
+ * on the beat and moving up halfway between beats. +1 = top of the stroke, −1 = bottom.
+ * The fretting arm reaches to the neck and the head nods on the beat.
  */
 export function strumAngle(beat: number): number {
-  return Math.cos(TAU * beat);
+  return -Math.sin(TAU * beat);
 }
 
 function strum(t: number, p: PoseParams): Pose {
   const base = sit(t, p);
   const beat = p.beat ?? t * 1.5;
-  const stroke = strumAngle(beat); // +1 top (on the beat), −1 bottom
+  const stroke = strumAngle(beat); // 0 and falling on the beat
   const nod = Math.max(0, Math.cos(TAU * beat)) ** 6;
   return {
     pelvisY: base.pelvisY,

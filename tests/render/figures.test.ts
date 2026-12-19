@@ -30,15 +30,23 @@ describe('rig and poses (plan §4.1)', () => {
     }
   });
 
-  it('strum: the strumming hand completes one stroke per beat, top of the stroke on the beat', () => {
+  it('strum: on the beat the hand is mid-stroke moving down (down-strum sounds on the beat), one stroke per beat', () => {
     const handY = (beat: number) => {
       rig.solve(p, pose('strum', 0, 'a', beat));
       return y('handR');
     };
-    expect(strumAngle(3)).toBeCloseTo(1);
-    expect(handY(3)).toBeGreaterThan(handY(3.5) + 0.05);
-    expect(handY(3)).toBeCloseTo(handY(4), 6);
-    expect(handY(3.25)).toBeCloseTo(handY(4.25), 6);
+    const eps = 0.02;
+    for (const b of [3, 4, 7]) {
+      expect(handY(b - eps)).toBeGreaterThan(handY(b));
+      expect(handY(b)).toBeGreaterThan(handY(b + eps));
+      // Up-strum through the strings on the "and".
+      expect(handY(b + 0.5 - eps)).toBeLessThan(handY(b + 0.5 + eps));
+    }
+    const top = handY(3.75), bottom = handY(3.25);
+    expect(top - bottom).toBeGreaterThan(0.05);
+    expect(handY(3)).toBeCloseTo((top + bottom) / 2, 1);
+    expect(strumAngle(3)).toBeCloseTo(0);
+    expect(handY(3.1)).toBeCloseTo(handY(4.1), 6);
   });
 
   it('talk: different talkers gesture at different times, and arms rest between gestures', () => {
