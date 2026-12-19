@@ -8,3 +8,4 @@ export * from './systems/collision.ts';
 export * from './systems/movement.ts';
 export * from './clock.ts';
 export * from './sun.ts';
+export * from './schedule.ts';
