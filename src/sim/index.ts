@@ -10,3 +10,4 @@ export * from './clock.ts';
 export * from './sun.ts';
 export * from './schedule.ts';
 export * from './systems/npcs.ts';
+export * from './systems/lineup.ts';

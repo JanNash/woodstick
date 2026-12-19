@@ -4,6 +4,8 @@ import { Sim } from './sim.ts';
 import { boundsFromRegion, collidersFromRegion } from './systems/collision.ts';
 import { createTerrain } from './terrain.ts';
 import { parseFestivalTime } from '../content/time.ts';
+import type { Act } from '../content/schemas/lineup.ts';
+import { sortActs } from './systems/lineup.ts';
 
 /** Build a Sim from validated content (no Zod at runtime in the sim). */
 export function createSimFromContent(registry: ContentRegistry, source: CommandSource, opts: { debug?: boolean } = {}): Sim {
@@ -29,6 +31,7 @@ export function createSimFromContent(registry: ContentRegistry, source: CommandS
           id: n.id,
           schedule: n.schedule.map((e) => ({ from: parseFestivalTime(e.from), to: parseFestivalTime(e.to), activity: e.activity, place: e.place })),
         })),
+        acts: sortActs(registry.list<Act>('act').map(([, e]) => ({ id: e.value.id, from: parseFestivalTime(e.value.from), to: parseFestivalTime(e.value.to) }))),
         places: new Map(
           region.props.map((p) => [
             p.id,

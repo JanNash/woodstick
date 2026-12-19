@@ -1,6 +1,7 @@
 import { copyVec3, type Vec3 } from '../core/math.ts';
 import { createAnchor, festivalTimeAt, type ClockAnchor } from './clock.ts';
 import type { NpcState } from './systems/npcs.ts';
+import type { StageState } from './systems/lineup.ts';
 
 export interface MoveIntent {
   forward: number;
@@ -27,6 +28,8 @@ export interface WorldState {
   player: PlayerState;
   clock: ClockAnchor;
   npcs: NpcState[];
+  /** What the stage is doing now (plan M6); derived from festival time each tick. */
+  stage: StageState;
 }
 
 /** Read-only view handed to presentation. Always a copy: never aliases live state. */
@@ -37,6 +40,7 @@ export type Snapshot = Readonly<{
   player: Readonly<{ pos: Readonly<Vec3>; yaw: number; pitch: number; speedFactor: number }>;
   clock: Readonly<ClockAnchor>;
   npcs: readonly Readonly<NpcState>[];
+  stage: Readonly<StageState>;
   /** Festival seconds at simTime. */
   festivalTime: number;
 }>;
@@ -48,6 +52,7 @@ export function createWorld(spawn: Vec3, yaw = 0, festivalStart = 0, scale = 1, 
     paused: false,
     clock: createAnchor(festivalStart, 0, scale),
     npcs,
+    stage: { phase: 'closed', act: null, prev: null },
     player: { pos: copyVec3(spawn), yaw, pitch: 0, intent: { forward: 0, right: 0, sprint: false }, speedFactor: 1 },
   };
 }
@@ -60,6 +65,7 @@ export function snapshot(w: WorldState): Snapshot {
     player: { pos: copyVec3(w.player.pos), yaw: w.player.yaw, pitch: w.player.pitch, speedFactor: w.player.speedFactor },
     clock: { ...w.clock },
     npcs: w.npcs.map((n) => ({ ...n, pos: copyVec3(n.pos) })),
+    stage: { ...w.stage },
     festivalTime: festivalTimeAt(w.clock, w.simTime),
   };
 }

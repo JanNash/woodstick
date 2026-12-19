@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { currentAct, sortActs, type ActDef } from '../../src/sim/systems/lineup.ts';
+import { parseFestivalTime as t } from '../../src/content/time.ts';
+import { LocalSink, Sim } from '../../src/sim/index.ts';
+
+const acts: ActDef[] = sortActs([
+  { id: 'molehill', from: t('Sat 21:00'), to: t('Sat 22:00') },
+  { id: 'heap', from: t('Sat 19:30'), to: t('Sat 20:30') },
+  { id: 'bread', from: t('Sat 22:45'), to: t('Sun 00:30') },
+]);
+
+describe('currentAct (plan M6)', () => {
+  it('closed before the first act and from the end of the last', () => {
+    expect(currentAct(acts, t('Sat 19:29'))).toEqual({ phase: 'closed', act: null, prev: null });
+    expect(currentAct(acts, t('Sun 00:30'))).toEqual({ phase: 'closed', act: null, prev: null });
+    expect(currentAct([], t('Sat 20:00')).phase).toBe('closed');
+  });
+  it('an act runs from its start (inclusive) to its end (exclusive)', () => {
+    expect(currentAct(acts, t('Sat 19:30'))).toEqual({ phase: 'act', act: 'heap', prev: null });
+    expect(currentAct(acts, t('Sat 20:30') - 0.001).act).toBe('heap');
+    expect(currentAct(acts, t('Sun 00:30') - 0.001)).toEqual({ phase: 'act', act: 'bread', prev: null });
+  });
+  it('between acts is a changeover naming the previous and next act', () => {
+    expect(currentAct(acts, t('Sat 20:30'))).toEqual({ phase: 'changeover', act: 'molehill', prev: 'heap' });
+    expect(currentAct(acts, t('Sat 21:00') - 0.001).phase).toBe('changeover');
+    expect(currentAct(acts, t('Sat 22:00'))).toEqual({ phase: 'changeover', act: 'bread', prev: 'molehill' });
+  });
+  it('acts across midnight work (festival time is continuous)', () => {
+    expect(currentAct(acts, t('Sun 00:00')).act).toBe('bread');
+  });
+  it('the sim snapshot carries the stage state and follows the clock', () => {
+    const sink = new LocalSink();
+    const sim = new Sim({ seed: 1, spawn: { x: 0, y: 0, z: 0 }, debug: true, clock: { start: t('Sat 20:29'), scale: 1, maxScale: 1000 }, world: {
+      terrain: { heightAt: () => 0, mudAt: () => 0 }, colliders: [], bounds: { minX: -1e9, maxX: 1e9, minZ: -1e9, maxZ: 1e9 },
+      movement: { walkSpeed: 1.4, sprintSpeed: 3.5 }, playerRadius: 0.3, npcs: [], places: new Map(), acts,
+    } }, sink);
+    expect(sim.current.stage).toEqual({ phase: 'act', act: 'heap', prev: null });
+    sink.push({ type: 'jumpTime', seconds: 120 });
+    sim.tick(1 / 30);
+    expect(sim.current.stage).toEqual({ phase: 'changeover', act: 'molehill', prev: 'heap' });
+  });
+});

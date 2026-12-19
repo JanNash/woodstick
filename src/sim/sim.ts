@@ -1,3 +1,4 @@
+import { currentAct, type ActDef } from './systems/lineup.ts';
 import { EventQueue } from '../core/events.ts';
 import { clamp, type Vec3 } from '../core/math.ts';
 import { Rng } from '../core/rng.ts';
@@ -20,6 +21,8 @@ export interface SimWorldDef {
   npcs: readonly NpcDef[];
   /** Props NPCs can sit at, by id. */
   places: ReadonlyMap<string, PlaceDef>;
+  /** Stage lineup, sorted by start (plan M6). */
+  acts?: readonly ActDef[];
 }
 
 export interface SimOptions {
@@ -110,6 +113,7 @@ export class Sim {
   }
 
   private placeNpcs(): void {
+    this.state.stage = currentAct(this.world.acts ?? [], festivalTimeAt(this.state.clock, this.state.simTime));
     stepNpcs(this.state.npcs, this.world.npcs, this.world.places, this.world.terrain, festivalTimeAt(this.state.clock, this.state.simTime));
   }
 
