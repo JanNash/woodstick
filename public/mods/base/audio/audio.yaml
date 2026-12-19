@@ -1,4 +1,41 @@
 # yaml-language-server: $schema=../../_schemas/audio.json
 # Every audio file needs a licence and attribution entry here (CLAUDE.md).
-# Generated placeholders (plan §0.6) are added in M4.
-[]
+# Entries marked `generated: true` are CC0 placeholders made by `npm run gen-audio`
+# (plan §0.6); they are replaced by real recordings later.
+
+- id: guitar_campfire_1
+  category: music
+  files: { wav: music/guitar_campfire_1.wav }
+  loop: { start: 0, end: 20.8696 }
+  bpm: 92
+  source: { title: "Campfire strumming (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: chatter_group_1
+  category: voices
+  files: { wav: voices/chatter_group_1.wav }
+  loop: { start: 0, end: 30 }
+  source: { title: "Small group chatter (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: fire_crackle
+  category: ambienceSpot
+  files: { wav: ambience/fire_crackle.wav }
+  loop: { start: 0, end: 12 }
+  source: { title: "Campfire crackle (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_tuning
+  category: stage
+  files: { wav: stage/stage_tuning.wav }
+  loop: { start: 0, end: 16 }
+  source: { title: "Changeover tuning (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_act_1
+  category: stage
+  files: { wav: stage/stage_act_1.wav }
+  loop: { start: 0, end: 17.1429 }
+  bpm: 112
+  source: { title: "Band jam 1 (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: test_click
+  category: sfx
+  files: { wav: sfx/test_click.wav }
+  source: { title: "Test click (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }

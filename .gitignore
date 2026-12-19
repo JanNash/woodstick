@@ -8,3 +8,4 @@ public/mods/*/audio/**/*.wav
 public/mods/_schemas/
 test-results/
 playwright-report/
+public/mods/*/audio/.placeholders.json

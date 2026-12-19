@@ -7,17 +7,20 @@
     "node": ">=23.6"
   },
   "scripts": {
-    "predev": "npm run gen-schemas",
+    "predev": "npm run gen-schemas && npm run gen-audio",
     "dev": "vite",
-    "prebuild": "npm run gen-schemas && npm run validate",
+    "prebuild": "npm run gen-schemas && npm run gen-audio && npm run validate",
     "build": "vite build",
     "preview": "vite preview",
+    "pretest": "npm run gen-audio",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
     "lint": "eslint .",
+    "prevalidate": "npm run gen-audio",
     "validate": "node tools/validate-content.ts",
     "gen-schemas": "node tools/gen-json-schemas.ts",
+    "gen-audio": "node tools/gen-placeholder-audio.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run validate"
   },
   "dependencies": {
