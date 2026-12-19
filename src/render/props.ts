@@ -52,7 +52,7 @@ export function createProps(region: Region, terrain: Terrain): THREE.Group {
     for (const [list, cast] of [[casters, true], [others, false]] as const) {
       if (list.length === 0) continue;
       const merged = mergeGeometries(list as THREE.BufferGeometry[], false);
-      if (!merged) continue;
+      if (!merged) throw new Error(`Couldn't merge prop geometry for a material (mismatched attributes?)`);
       const mesh = new THREE.Mesh(merged, material);
       mesh.castShadow = cast;
       mesh.receiveShadow = true;
