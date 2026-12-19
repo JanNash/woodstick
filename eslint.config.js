@@ -47,6 +47,11 @@ export default tseslint.config(
       'no-restricted-imports': ['error', pureImportBan],
       'no-restricted-properties': ['error', ...pureGlobalBans],
       'no-restricted-globals': ['error', 'window', 'document', 'requestAnimationFrame', 'localStorage', 'navigator'],
+      'no-restricted-syntax': [
+        'error',
+        ...htmlSinkBans,
+        { selector: "NewExpression[callee.name='Date']", message: 'Time comes from the sim clock or the loop dt.' },
+      ],
     },
   },
   {
