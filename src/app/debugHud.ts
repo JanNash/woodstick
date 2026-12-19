@@ -19,7 +19,11 @@ export class DebugHud {
   private fps = 60;
   private speed = 0;
 
-  constructor() {
+  /** Stage centre in world metres (x, z), for the distance row; undefined = no stage. */
+  private readonly stage: { x: number; z: number } | undefined;
+
+  constructor(stage?: { x: number; z: number }) {
+    this.stage = stage;
     this.el.className = 'debug-hud';
     this.el.hidden = true;
     document.body.append(this.el);
@@ -42,6 +46,7 @@ export class DebugHud {
       `fps    ${this.fps.toFixed(0)}`,
       `pos    x ${b.x.toFixed(1)}  y ${b.y.toFixed(2)}  z ${b.z.toFixed(1)}`,
       `speed  ${this.speed.toFixed(2)} m/s (horizontal)`,
+      ...(this.stage ? [`stage  ${Math.hypot(b.x - this.stage.x, b.z - this.stage.z).toFixed(1)} m (horizontal, to the stage centre)`] : []),
       `tick   ${sim.current.tick}${sim.current.paused ? '  (paused)' : ''}`,
       `time   ${formatFestivalTime(festivalTime)}  scale ${scaleLabel(Math.round(sim.current.clock.scale1 * 100) / 100)}`,
       `sun    ${sunElevation.toFixed(1)}°  phase ${dominantPhase(phaseWeights(festivalTime))}`,

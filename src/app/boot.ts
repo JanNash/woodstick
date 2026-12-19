@@ -46,7 +46,9 @@ export async function boot(container: HTMLElement): Promise<void> {
   const storedVolume = Number(localStorage.getItem(VOLUME_KEY) ?? '0.8');
   audio.setVolume(Number.isFinite(storedVolume) ? storedVolume : 0.8);
   audio.setPaused(true);
-  const hud = new DebugHud();
+  const playerRegion = registry.regions.find((r) => r.id === config.player.region);
+  const stageProp = playerRegion?.props.find((p) => p.kind === 'stage');
+  const hud = new DebugHud(playerRegion && stageProp ? { x: playerRegion.origin.x + stageProp.at.x, z: playerRegion.origin.z + stageProp.at.z } : undefined);
   input.onKey('F3', () => hud.toggle());
 
   // Clock debug keys (plan M3), dev builds only; players use the time slider.
