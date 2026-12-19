@@ -1,0 +1,9 @@
+{
+  "//": "Pure code: no DOM, no Node types. Catches window/document/performance/requestAnimationFrame in sim, core and content.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/sim", "src/core", "src/content"]
+}

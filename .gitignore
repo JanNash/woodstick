@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+# Generated placeholder audio (tools/gen-placeholder-audio.ts, plan §0.6)
+public/mods/*/audio/**/*.wav
+# Generated JSON Schemas
+public/mods/_schemas/
+test-results/
+playwright-report/
