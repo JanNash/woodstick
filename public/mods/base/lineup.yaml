@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=../_schemas/lineup.json
+# Saturday's running order (Day Two) into Sunday morning (plan §0.8). Times are the
+# Bethel Woods (BW) times from docs/history.md §1; band sizes and instruments from §2.
+# Acts with a disputed day (John Sebastian, Country Joe McDonald) are left out.
+# Display names live only in names.yaml; the comments name the real act for reference.
+stage: main_stage
+changeover_audio: stage_tuning
+acts:
+  # Quill [S2]
+  - id: quilt
+    from: "Sat 12:15"
+    to: "Sat 12:50"
+    audio: stage_quilt
+    bpm: 126
+    band: [{ instrument: vocals }, { instrument: bass }, { instrument: guitar }, { instrument: keys }, { instrument: drums }]
+  # Santana [S3]
+  - id: santanna
+    from: "Sat 14:00"
+    to: "Sat 14:45"
+    audio: stage_santanna
+    bpm: 116
+    band: [{ instrument: guitar }, { instrument: organ }, { instrument: bass }, { instrument: drums }, { instrument: percussion }, { instrument: percussion }]
+  # Keef Hartley Band [S4]
+  - id: heartily
+    from: "Sat 16:45"
+    to: "Sat 17:30"
+    audio: stage_heartily
+    bpm: 104
+    band: [{ instrument: drums }, { instrument: guitar }, { instrument: horns }, { instrument: horns }, { instrument: bass }]
+  # The Incredible String Band [S5]
+  - id: stringy
+    from: "Sat 18:00"
+    to: "Sat 18:40"
+    audio: stage_stringy
+    bpm: 88
+    band: [{ instrument: guitar }, { instrument: guitar }, { instrument: organ }, { instrument: bass }]
+  # Canned Heat [S6]
+  - id: heap
+    from: "Sat 19:30"
+    to: "Sat 20:30"
+    audio: stage_heap
+    bpm: 132
+    band: [{ instrument: guitar }, { instrument: guitar }, { instrument: vocals }, { instrument: bass }, { instrument: drums }]
+  # Mountain [S7]
+  - id: molehill
+    from: "Sat 21:00"
+    to: "Sat 22:00"
+    audio: stage_molehill
+    bpm: 96
+    band: [{ instrument: guitar }, { instrument: bass }, { instrument: organ }, { instrument: drums }]
+  # Grateful Dead [S8]
+  - id: bread
+    from: "Sat 22:45"
+    to: "Sun 00:30"
+    audio: stage_bread
+    bpm: 100
+    band: [{ instrument: guitar }, { instrument: guitar }, { instrument: organ }, { instrument: keys }, { instrument: bass }, { instrument: drums }, { instrument: drums }]
+  # Creedence Clearwater Revival [S9]
+  - id: arrival
+    from: "Sun 01:00"
+    to: "Sun 01:50"
+    audio: stage_arrival
+    bpm: 138
+    band: [{ instrument: guitar }, { instrument: guitar }, { instrument: bass }, { instrument: drums }]
+  # Janis Joplin & the Kozmic Blues Band [S10]
+  - id: jopler
+    from: "Sun 02:30"
+    to: "Sun 03:30"
+    audio: stage_jopler
+    bpm: 84
+    band: [{ instrument: vocals }, { instrument: guitar }, { instrument: keys }, { instrument: bass }, { instrument: drums }, { instrument: horns }, { instrument: horns }, { instrument: horns }]
+  # Sly & the Family Stone [S11]
+  - id: shy
+    from: "Sun 04:00"
+    to: "Sun 05:00"
+    audio: stage_shy
+    bpm: 110
+    band: [{ instrument: keys }, { instrument: guitar }, { instrument: keys }, { instrument: bass }, { instrument: drums }, { instrument: horns }, { instrument: horns }]
+  # The Who [S12]
+  - id: whom
+    from: "Sun 05:30"
+    to: "Sun 06:35"
+    audio: stage_whom
+    bpm: 144
+    band: [{ instrument: vocals }, { instrument: guitar }, { instrument: bass }, { instrument: drums }]
+  # Jefferson Airplane [S13]
+  - id: airplane
+    from: "Sun 07:00"
+    to: "Sun 08:45"
+    audio: stage_airplane
+    bpm: 108
+    band: [{ instrument: vocals }, { instrument: vocals }, { instrument: guitar }, { instrument: guitar }, { instrument: bass }, { instrument: drums }, { instrument: keys }]

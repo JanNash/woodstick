@@ -12,3 +12,5 @@ files:
   quests: [quests/lost_harmonica.yaml]
   items: [items.yaml]
   audio: [audio/audio.yaml]
+  lineup: [lineup.yaml]
+  names: [names.yaml]

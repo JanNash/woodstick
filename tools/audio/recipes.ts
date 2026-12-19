@@ -66,9 +66,11 @@ export function acousticStrum(seed: string, bpm: number): Rendered {
  * off-beats + shaker. The two channels share tempo and chords but no sounds, so two PA
  * towers fed one channel each don't comb-filter (review A1).
  */
-export function bandJam(seed: string, bpm: number, progression: ProgressionName, drive: number): Rendered {
+export function bandJam(seed: string, bpm: number, progression: ProgressionName, drive: number, feel: 'straight' | 'shuffle' = 'straight'): Rendered {
   const rng = new Rng(seed);
   const beat = 60 / bpm;
+  // Shuffle: the off-beat eighth lands two thirds into the beat instead of halfway.
+  const off = feel === 'shuffle' ? 2 / 3 : 1 / 2;
   const chords = PROGRESSIONS[progression];
   const bars = chords.length;
   const L = new LoopBuffer(bars * 4 * beat);
@@ -103,7 +105,7 @@ export function bandJam(seed: string, bpm: number, progression: ProgressionName,
     for (let b = 0; b < 4; b++) {
       if (b === 0 || b === 2 || (b === 3 && rng.next() < 0.3)) L.add(t0 + b * beat, K, 0.9);
       if (b === 1 || b === 3) L.add(t0 + b * beat, snare(), 0.55);
-      for (let e = 0; e < 2; e++) L.add(t0 + (b + e / 2) * beat, hat(), e === 0 ? 0.25 : 0.15);
+      for (let e = 0; e < 2; e++) L.add(t0 + (b + e * off) * beat, hat(), e === 0 ? 0.25 : 0.15);
       for (let e = 0; e < 4; e++) R.add(t0 + (b + e / 4) * beat + rng.range(0, 0.01), shaker(), e % 2 === 0 ? 0.2 : 0.12);
       // Bass (right): root on each beat, saw through a lowpass.
       const f = ROOT[chord]! * (b === 2 && rng.next() < 0.5 ? 1.5 : 1);
@@ -113,22 +115,39 @@ export function bandJam(seed: string, bpm: number, progression: ProgressionName,
       R.add(t0 + b * beat, envelope(biquad(bass, 'lowpass', 400, 0.8), 0.005, 0.35), 0.6);
     }
     // Rhythm guitar (left) on 1 and 3; second guitar (right) on the off-beats, an octave up.
-    L.add(t0, guitarBar(chord, [[0, true, 1], [2, true, 0.8], [2.5, false, 0.5], [3.5, false, 0.4]], 1), 0.4);
-    R.add(t0, guitarBar(chord, [[0.5, false, 0.6], [1.5, false, 0.6], [2.5, false, 0.6], [3.5, false, 0.6]], 2), 0.35);
+    L.add(t0, guitarBar(chord, [[0, true, 1], [2, true, 0.8], [2 + off, false, 0.5], [3 + off, false, 0.4]], 1), 0.4);
+    R.add(t0, guitarBar(chord, [[off, false, 0.6], [1 + off, false, 0.6], [2 + off, false, 0.6], [3 + off, false, 0.6]], 2), 0.35);
   });
   return { channels: [L.data, R.data], loop: { start: 0, end: L.seconds } };
 }
 
-/** Changeover: sparse guitar tuning plucks and mic-thump hits. */
+/**
+ * Changeover: sparse guitar tuning plucks and mic-thump hits. Stereo with different
+ * events per side (a guitarist left, a bassist and mic checks right), so the two PA
+ * towers don't comb-filter.
+ */
 export function tuning(seed: string): Rendered {
-  const rng = new Rng(seed);
-  const buf = new LoopBuffer(16);
-  for (let t = 0.3; t < 15.5; t += rng.range(0.8, 2.2)) {
-    const f = rng.pick([82.41, 110, 146.83, 196, 246.94, 329.63]) * rng.range(0.985, 1.015);
-    buf.add(t, pluck(rng, f, 2.5, { decay: 0.998, bright: 0.7 }), 0.6);
-    if (rng.next() < 0.25) buf.add(t + 0.4, biquad(envelope(noise(rng, 0.2), 0.002, 0.05), 'lowpass', 300, 0.7), 1.2);
-  }
-  return { channels: [buf.data], loop: { start: 0, end: buf.seconds } };
+  const side = (s: string, notes: number[], thumps: number) => {
+    const rng = new Rng(s);
+    const buf = new LoopBuffer(16);
+    for (let t = rng.range(0.2, 1); t < 15.5; t += rng.range(0.8, 2.4)) {
+      const f = rng.pick(notes) * rng.range(0.985, 1.015);
+      buf.add(t, pluck(rng, f, 2.5, { decay: 0.998, bright: 0.7 }), 0.6);
+      if (rng.next() < thumps) buf.add(t + 0.4, biquad(envelope(noise(rng, 0.2), 0.002, 0.05), 'lowpass', 300, 0.7), 1.2);
+    }
+    return buf.data;
+  };
+  return { channels: [side(`${seed}/L`, [146.83, 196, 246.94, 329.63], 0.1), side(`${seed}/R`, [41.2, 55, 73.42, 98], 0.4)], loop: { start: 0, end: 16 } };
+}
+
+/** A large crowd between sets: many overlapping chatter voices over a low murmur, softened by distance. */
+export function crowd(seed: string, seconds: number): Rendered {
+  const voices = chatter(seed, 14, seconds).channels[0]!;
+  const rng = new Rng(`${seed}/bed`);
+  const bed = biquad(noise(rng, seconds), 'lowpass', 600, 0.6);
+  const out = new Float32Array(voices.length);
+  for (let i = 0; i < out.length; i++) out[i] = voices[i]! * 0.7 + (bed[i] ?? 0) * 0.25;
+  return { channels: [biquad(out, 'lowpass', 3000, 0.7)], loop: { start: 0, end: seconds } };
 }
 
 /** Unintelligible small-group chatter: formant-filtered pulse trains in syllables, with pauses and laughs. */

@@ -60,11 +60,13 @@ regions:
       - { id: hillside, center: { x: 0, z: 90 }, radius: 50 }
       - { id: camp_west, center: { x: -55, z: 175 }, radius: 22 }
       - { id: camp_east, center: { x: 58, z: 180 }, radius: 20 }
-    # Static sound emitters (plan M4). The stage feed is a fixed placeholder loop until the
-    # lineup drives it (M6). The campfire-2 chatter belongs to the group of talkers seated there.
+    # Static sound emitters (plan M4). The PA towers play the stage feed from lineup.yaml
+    # (M6): left and right channel each. The crowd murmurs in front of the stage between sets.
+    # The campfire-2 chatter belongs to the group of talkers seated there.
     sounds:
-      - { id: pa_left, audio: stage_act_1, channel: 0, sync: stage, prop: tower_3, height: 12, gain_db: -3 }
-      - { id: pa_right, audio: stage_act_1, channel: 1, sync: stage, prop: tower_4, height: 12, gain_db: -3 }
+      - { id: pa_left, feed: stage, channel: 0, sync: stage, prop: tower_3, height: 12, gain_db: -3 }
+      - { id: pa_right, feed: stage, channel: 1, sync: stage, prop: tower_4, height: 12, gain_db: -3 }
+      - { id: crowd, audio: crowd_murmur, during: changeover, at: { x: 0, z: 30 }, height: 1.5, gain_db: -6 }
       - { id: fire_1, audio: fire_crackle, prop: campfire_1, height: 0.3 }
       - { id: fire_2, audio: fire_crackle, prop: campfire_2, height: 0.3, gain_db: -2 }
       - { id: chatter_2, audio: chatter_group_1, prop: campfire_2, height: 1.0 }

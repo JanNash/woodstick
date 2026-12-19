@@ -28,12 +28,96 @@
   loop: { start: 0, end: 16 }
   source: { title: "Changeover tuning (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
 
-- id: stage_act_1
+
+- id: crowd_murmur
   category: stage
-  files: { wav: stage/stage_act_1.wav }
-  loop: { start: 0, end: 17.1429 }
-  bpm: 112
-  source: { title: "Band jam 1 (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+  files: { wav: stage/crowd_murmur.wav }
+  loop: { start: 0, end: 24 }
+  source: { title: "Crowd between sets (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_quilt
+  category: stage
+  files: { wav: stage/stage_quilt.wav }
+  loop: { start: 0, end: 15.2381 }
+  bpm: 126
+  source: { title: "Band loop for quilt (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_santanna
+  category: stage
+  files: { wav: stage/stage_santanna.wav }
+  loop: { start: 0, end: 16.5517 }
+  bpm: 116
+  source: { title: "Band loop for santanna (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_heartily
+  category: stage
+  files: { wav: stage/stage_heartily.wav }
+  loop: { start: 0, end: 18.4615 }
+  bpm: 104
+  source: { title: "Band loop for heartily (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_stringy
+  category: stage
+  files: { wav: stage/stage_stringy.wav }
+  loop: { start: 0, end: 21.8182 }
+  bpm: 88
+  source: { title: "Band loop for stringy (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_heap
+  category: stage
+  files: { wav: stage/stage_heap.wav }
+  loop: { start: 0, end: 14.5455 }
+  bpm: 132
+  source: { title: "Band loop for heap (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_molehill
+  category: stage
+  files: { wav: stage/stage_molehill.wav }
+  loop: { start: 0, end: 20.0000 }
+  bpm: 96
+  source: { title: "Band loop for molehill (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_bread
+  category: stage
+  files: { wav: stage/stage_bread.wav }
+  loop: { start: 0, end: 19.2000 }
+  bpm: 100
+  source: { title: "Band loop for bread (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_arrival
+  category: stage
+  files: { wav: stage/stage_arrival.wav }
+  loop: { start: 0, end: 13.9130 }
+  bpm: 138
+  source: { title: "Band loop for arrival (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_jopler
+  category: stage
+  files: { wav: stage/stage_jopler.wav }
+  loop: { start: 0, end: 22.8571 }
+  bpm: 84
+  source: { title: "Band loop for jopler (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_shy
+  category: stage
+  files: { wav: stage/stage_shy.wav }
+  loop: { start: 0, end: 17.4545 }
+  bpm: 110
+  source: { title: "Band loop for shy (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_whom
+  category: stage
+  files: { wav: stage/stage_whom.wav }
+  loop: { start: 0, end: 13.3333 }
+  bpm: 144
+  source: { title: "Band loop for whom (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: stage_airplane
+  category: stage
+  files: { wav: stage/stage_airplane.wav }
+  loop: { start: 0, end: 17.7778 }
+  bpm: 108
+  source: { title: "Band loop for airplane (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
 
 - id: test_click
   category: sfx

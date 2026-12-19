@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../_schemas/names.json
+# Parody display names: the only place they live (plan §5.6). Placeholders; the owner
+# picks the final names. Keys are act ids used in lineup.yaml.
+acts:
+  # Saturday into Sunday morning (lineup.yaml)
+  quilt: "Quilt"
+  santanna: "Santanna"
+  heartily: "The Keef Heartily Band"
+  stringy: "The Incredible Stringy Band"
+  heap: "Canned Heap"
+  molehill: "Molehill"
+  bread: "The Grateful Bread"
+  arrival: "Creedence Clearwater Arrival"
+  jopler: "Janis Jopler & the Kosmic Blooze Band"
+  shy: "Shy & the Family Stoned"
+  whom: "The Whom"
+  airplane: "Jefferson Aeroplane"
+  # Other days (not in the MVP lineup)
+  havens: "Richie Haven't"
+  crocker: "Joe Crocker & the Grease Band"
+  handrix: "Jimmy Handrix & the Gypsy Bun Band"
