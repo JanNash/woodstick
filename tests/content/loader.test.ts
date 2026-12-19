@@ -122,6 +122,36 @@ describe('content loader: cross-references', () => {
     expect(messages).toContain('base/npcs/sunny.yaml: schedule.1.from: Overlaps the previous entry (ends Sat 18:00)');
   });
 
+  it('checks map sound emitters: audio id, prop and category', async () => {
+    const files = basePack();
+    files['base/audio/audio.yaml'] += `- id: bed
+  category: ambience
+  files: { wav: stage/tuning.wav }
+  source: { title: B, author: woodstick, license: CC0-1.0 }
+`;
+    files['base/map.yaml'] = files['base/map.yaml']!.replace(
+      '    areas:',
+      `    sounds:
+      - { id: s1, audio: nope, at: { x: 0, z: 0 } }
+      - { id: s2, audio: guitar, prop: missing_prop }
+      - { id: s3, audio: bed, at: { x: 0, z: 0 } }
+      - { id: s3, audio: guitar, prop: stage, at: { x: 1, z: 1 } }
+    areas:`,
+    );
+    const { messages } = await load(files);
+    expect(messages).toEqual(expect.arrayContaining([
+      'base/map.yaml: regions.0.sounds.3: Give exactly one of prop or at',
+    ]));
+    // Schema errors stop that region; check the cross-refs without the bad entry.
+    files['base/map.yaml'] = files['base/map.yaml']!.replace('      - { id: s3, audio: guitar, prop: stage, at: { x: 1, z: 1 } }\n', '');
+    const second = await load(files);
+    expect(second.messages).toEqual(expect.arrayContaining([
+      'base/map.yaml: regions.0.sounds.0.audio: Unknown audio id "nope"',
+      'base/map.yaml: regions.0.sounds.1.prop: Unknown prop "missing_prop" in region hill',
+      "base/map.yaml: regions.0.sounds.2.audio: Audio \"bed\" is category ambience; positional sources can't be ambience beds",
+    ]));
+  });
+
   it('the lineup stage must be a prop of kind stage (not a platform)', async () => {
     const files = basePack();
     files['base/map.yaml'] = files['base/map.yaml']!.replace(

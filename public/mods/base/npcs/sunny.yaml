@@ -4,6 +4,9 @@ name: Sunny
 look: { height: 1.65, build: 0.3, hair: long, tint: "#c9a36b", prop: none }
 dialogue: sunny.ink
 home: tent_07
+# Guitar loop; the strum animation follows bpm (M5).
+audio: guitar_campfire_1
+bpm: 92
 schedule:
   - { from: "Sat 10:00", to: "Sat 18:00", activity: wander, area: hillside }
   - { from: "Sat 18:00", to: "Sun 02:00", activity: sit, place: campfire_1 }

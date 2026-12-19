@@ -37,6 +37,20 @@ export const TerrainSchema = z.strictObject({
   cell: z.number().positive().default(2),
 });
 
+/** A static positional sound emitter (plan M4): at a prop or a point. */
+export const SoundSchema = z
+  .strictObject({
+    id: Id,
+    audio: Id,
+    prop: Id.optional(),
+    at: XZ.optional(),
+    /** Height above the ground, metres. */
+    height: z.number().min(0).default(1.2),
+    gain_db: z.number().max(12).default(0),
+  })
+  .refine((s) => (s.prop === undefined) !== (s.at === undefined), 'Give exactly one of prop or at');
+export type Sound = z.infer<typeof SoundSchema>;
+
 /**
  * A region of the world (plan M2): one per map file entry. The MVP has one,
  * "festival_hill"; the walk-in from White Lake adds more.
@@ -52,6 +66,7 @@ export const RegionSchema = z.strictObject({
   terrain: TerrainSchema,
   props: z.array(PropSchema).default([]),
   areas: z.array(AreaSchema).default([]),
+  sounds: z.array(SoundSchema).default([]),
 });
 
 /** <pack>/map.yaml */

@@ -10,6 +10,9 @@ import { parseFestivalTime } from './time.ts';
  * file and field that holds the bad reference; a reference to something a patch removed
  * also names the patch's file.
  */
+/** Categories that can be positional sources (ambience beds are stereo and non-positional). */
+const POSITIONAL = new Set(['stage', 'music', 'voices', 'ambienceSpot', 'sfx']);
+
 export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<LoadOptions, 'fileExists' | 'commercial'>): Promise<ContentError[]> {
   const errors: ContentError[] = [];
   const at = (entry: Entry, sub: string, message: string) => {
@@ -92,8 +95,25 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
         at(entry, 'bpm', `bpm ${n.bpm} doesn't match audio "${n.audio}" (bpm ${a.value.bpm})`);
       }
     }
+    if (n.audio !== undefined) {
+      const a = audio(n.audio);
+      if (a && !POSITIONAL.has(a.value.category)) at(entry, 'audio', `Audio "${n.audio}" is category ${a.value.category}; positional sources can't be ambience beds`);
+    }
     n.barks.forEach((b, i) => {
       if (!audio(b)) at(entry, `barks.${i}`, missing('audio id', 'audio', b));
+    });
+  }
+
+  // Static sound emitters in map regions.
+  for (const [, entry] of reg.list<Region>('region')) {
+    const ids = new Set<string>();
+    entry.value.sounds.forEach((snd, i) => {
+      if (ids.has(snd.id)) at(entry, `sounds.${i}.id`, `Duplicate sound id "${snd.id}"`);
+      ids.add(snd.id);
+      const a = audio(snd.audio);
+      if (!a) at(entry, `sounds.${i}.audio`, missing('audio id', 'audio', snd.audio));
+      else if (!POSITIONAL.has(a.value.category)) at(entry, `sounds.${i}.audio`, `Audio "${snd.audio}" is category ${a.value.category}; positional sources can't be ambience beds`);
+      if (snd.prop !== undefined && !entry.value.props.some((p) => p.id === snd.prop)) at(entry, `sounds.${i}.prop`, `Unknown prop "${snd.prop}" in region ${entry.value.id}`);
     });
   }
 
