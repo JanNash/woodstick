@@ -15,5 +15,5 @@ on_complete:
 spawns:
   - id: harmonica_pickup
     item: harmonica
-    at: { x: -12.5, z: 34.0 }
+    at: { x: -57.5, z: 166.0 }
     while: { all: [ { quest_state: { lost_harmonica: active } }, { not: { has_item: harmonica } }, { not: { flag: harmonica_returned } } ] }

@@ -7,5 +7,6 @@ sim:
   seed: woodstick
 player:
   region: festival_hill
-  spawn: { x: 0, z: 60 }
+  # Near campfire 1, about 150 m up the hill from the stage, facing north to the stage.
+  spawn: { x: -38, z: 140 }
   yaw_deg: 0

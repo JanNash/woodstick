@@ -1,16 +1,62 @@
 # yaml-language-server: $schema=../_schemas/map.json
-# PROVISIONAL layout (M1 pipeline fixture). The real layout follows docs/history.md in M2.
+# Festival hill, after docs/history.md §4: the field slopes down to the north, the stage
+# stands at the bottom (north end) with Filippini Pond and West Shore Road behind it, and
+# the crowd sits on the slope facing north. World axes: -Z = north, +X = east.
+# The real hill is roughly 350–450 m deep (estimate); this map is compressed to ~280 m.
 regions:
   - id: festival_hill
-    name: Festival hill
+    name: Yasgur's field, Bethel
     origin: { x: 0, z: 0 }
-    bounds: { min_x: -120, max_x: 120, min_z: -40, max_z: 200 }
+    bounds: { min_x: -160, max_x: 160, min_z: -30, max_z: 250 }
     terrain:
-      bowl: { center: { x: 0, z: 0 }, flat_radius: 25, grade: 0.12 }
-      noise: { amplitude: 0.6, scale: 18, seed: hill }
+      bowl: { center: { x: 0, z: -12 }, flat_radius: 28, grade: 0.09 }
+      noise: { amplitude: 0.7, scale: 22, seed: yasgur }
+      mud:
+        - { at: { x: 0, z: 22 }, radius: 18 }
+        - { at: { x: -18, z: 60 }, radius: 9 }
+        - { at: { x: 24, z: 95 }, radius: 11 }
+        - { at: { x: -42, z: 150 }, radius: 7 }
     props:
-      - { id: main_stage, kind: stage, at: { x: 0, z: 0 }, shape: { box: { w: 24, d: 12, h: 2.5 } } }
-      - { id: campfire_1, kind: campfire, at: { x: -20, z: 70 }, shape: { circle: { r: 0.8, h: 0.4 } } }
-      - { id: tent_07, kind: tent, at: { x: -14, z: 40 }, rot_deg: 20, shape: { box: { w: 2.2, d: 2.6, h: 1.4 } } }
+      # Stage: about 24 m across (history §4), six speaker towers around it.
+      - { id: main_stage, kind: stage, at: { x: 0, z: -14 }, shape: { box: { w: 24, d: 14, h: 2.6 } } }
+      - { id: tower_1, kind: speaker_tower, at: { x: -15, z: -4 }, shape: { box: { w: 2.2, d: 2.2, h: 16 } } }
+      - { id: tower_2, kind: speaker_tower, at: { x: 15, z: -4 }, shape: { box: { w: 2.2, d: 2.2, h: 16 } } }
+      - { id: tower_3, kind: speaker_tower, at: { x: -24, z: 4 }, shape: { box: { w: 2.2, d: 2.2, h: 18 } } }
+      - { id: tower_4, kind: speaker_tower, at: { x: 24, z: 4 }, shape: { box: { w: 2.2, d: 2.2, h: 18 } } }
+      - { id: tower_5, kind: speaker_tower, at: { x: -32, z: 14 }, shape: { box: { w: 2.2, d: 2.2, h: 20 } } }
+      - { id: tower_6, kind: speaker_tower, at: { x: 32, z: 14 }, shape: { box: { w: 2.2, d: 2.2, h: 20 } } }
+      # Fence ("Peace Fence") between stage and crowd, with gaps at the sides.
+      - { id: stage_fence, kind: fence, at: { x: 0, z: 1 }, shape: { box: { w: 34, d: 0.3, h: 1.4 } } }
+      # Mixing platform, about 23 m from the stage (history §4).
+      - { id: mix_platform, kind: stage, at: { x: 0, z: 16 }, shape: { box: { w: 6, d: 4, h: 2.2 } }, color: "#5a4632" }
+      # Campfires on the upper hillside.
+      - { id: campfire_1, kind: campfire, at: { x: -40, z: 134 }, shape: { circle: { r: 0.9, h: 0.4 } } }
+      - { id: campfire_2, kind: campfire, at: { x: 46, z: 152 }, shape: { circle: { r: 0.9, h: 0.4 } } }
+      - { id: log_1a, kind: log, at: { x: -37.4, z: 133 }, rot_deg: 70, shape: { box: { w: 1.8, d: 0.35, h: 0.35 } } }
+      - { id: log_2a, kind: log, at: { x: 48.6, z: 153 }, rot_deg: 110, shape: { box: { w: 1.8, d: 0.35, h: 0.35 } } }
+      # Tents, west camp.
+      - { id: tent_01, kind: tent, at: { x: -62, z: 160 }, rot_deg: 10, shape: { box: { w: 2.2, d: 2.6, h: 1.4 } }, color: "#8a6f3c" }
+      - { id: tent_02, kind: tent, at: { x: -55, z: 171 }, rot_deg: -15, shape: { box: { w: 2.0, d: 2.4, h: 1.3 } }, color: "#6d7a4b" }
+      - { id: tent_03, kind: tent, at: { x: -68, z: 178 }, rot_deg: 35, shape: { box: { w: 2.6, d: 3.0, h: 1.6 } }, color: "#9b4a32" }
+      - { id: tent_04, kind: tent, at: { x: -47, z: 183 }, rot_deg: 5, shape: { box: { w: 2.2, d: 2.6, h: 1.4 } }, color: "#3f5d6e" }
+      - { id: tent_05, kind: tent, at: { x: -60, z: 192 }, rot_deg: -30, shape: { box: { w: 2.0, d: 2.4, h: 1.3 } }, color: "#c19a4b" }
+      - { id: tent_06, kind: tent, at: { x: -38, z: 166 }, rot_deg: 20, shape: { box: { w: 2.2, d: 2.6, h: 1.4 } }, color: "#7b5a7e" }
+      - { id: tent_07, kind: tent, at: { x: -50, z: 155 }, rot_deg: 20, shape: { box: { w: 2.2, d: 2.6, h: 1.4 } }, color: "#b8743a" }
+      # Tents, east camp.
+      - { id: tent_08, kind: tent, at: { x: 58, z: 170 }, rot_deg: -10, shape: { box: { w: 2.2, d: 2.6, h: 1.4 } }, color: "#5b6b3a" }
+      - { id: tent_09, kind: tent, at: { x: 66, z: 182 }, rot_deg: 25, shape: { box: { w: 2.4, d: 2.8, h: 1.5 } }, color: "#8c3d2e" }
+      - { id: tent_10, kind: tent, at: { x: 52, z: 190 }, rot_deg: -40, shape: { box: { w: 2.0, d: 2.4, h: 1.3 } }, color: "#4e6a7a" }
+      # Woods along the top of the hill.
+      - { id: tree_01, kind: tree, at: { x: -120, z: 225 }, shape: { circle: { r: 0.4, h: 12 } } }
+      - { id: tree_02, kind: tree, at: { x: -95, z: 238 }, shape: { circle: { r: 0.4, h: 14 } } }
+      - { id: tree_03, kind: tree, at: { x: -70, z: 232 }, shape: { circle: { r: 0.4, h: 11 } } }
+      - { id: tree_04, kind: tree, at: { x: -30, z: 240 }, shape: { circle: { r: 0.4, h: 13 } } }
+      - { id: tree_05, kind: tree, at: { x: 10, z: 236 }, shape: { circle: { r: 0.4, h: 12 } } }
+      - { id: tree_06, kind: tree, at: { x: 48, z: 230 }, shape: { circle: { r: 0.4, h: 15 } } }
+      - { id: tree_07, kind: tree, at: { x: 85, z: 238 }, shape: { circle: { r: 0.4, h: 12 } } }
+      - { id: tree_08, kind: tree, at: { x: 125, z: 226 }, shape: { circle: { r: 0.4, h: 13 } } }
     areas:
-      - { id: field_north, center: { x: 0, z: 110 }, radius: 30 }
+      - { id: stage_front, center: { x: 0, z: 28 }, radius: 18 }
+      - { id: hillside, center: { x: 0, z: 90 }, radius: 50 }
+      - { id: camp_west, center: { x: -55, z: 175 }, radius: 22 }
+      - { id: camp_east, center: { x: 58, z: 180 }, radius: 20 }
