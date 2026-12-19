@@ -50,7 +50,7 @@ export class Lighting {
     const moonI = moonlight.intensity * moonW;
     const total = sunI + moonI;
     const k = total > 1e-6 ? moonI / total : 1 - sunW;
-    this.tmpDir.copy(sunDir).lerp(moonDir, k).normalize();
+    slerpDirection(sunDir, moonDir, k, this.tmpDir);
     this.tmpSun.setRGB(...p.sunColor, THREE.SRGBColorSpace);
     this.tmpMoon.setRGB(...moonlight.color, THREE.SRGBColorSpace);
     this.directional.color.copy(this.tmpSun).lerp(this.tmpMoon, k);
@@ -65,4 +65,27 @@ export class Lighting {
   private readonly tmpDir = new THREE.Vector3();
   private readonly tmpSun = new THREE.Color();
   private readonly tmpMoon = new THREE.Color();
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+const tmpAxis = new THREE.Vector3();
+const tmpQuat = new THREE.Quaternion();
+
+/**
+ * Great-circle interpolation between unit directions. Unlike lerp + normalize it stays
+ * finite and continuous when a and b are (nearly) opposite: it then turns about an axis
+ * perpendicular to a, through the zenith.
+ */
+export function slerpDirection(a: THREE.Vector3, b: THREE.Vector3, t: number, out: THREE.Vector3): THREE.Vector3 {
+  const dot = THREE.MathUtils.clamp(a.dot(b), -1, 1);
+  const angle = Math.acos(dot);
+  if (angle < 1e-6) return out.copy(a);
+  tmpAxis.crossVectors(a, b);
+  if (tmpAxis.lengthSq() < 1e-10) {
+    tmpAxis.crossVectors(a, UP);
+    if (tmpAxis.lengthSq() < 1e-10) tmpAxis.set(1, 0, 0);
+  }
+  tmpAxis.normalize();
+  tmpQuat.setFromAxisAngle(tmpAxis, angle * t);
+  return out.copy(a).applyQuaternion(tmpQuat).normalize();
 }
