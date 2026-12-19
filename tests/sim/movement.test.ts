@@ -148,3 +148,32 @@ describe('debug speed (dev builds only)', () => {
     expect(sim.events.drain().filter((e) => e.type === 'ack').at(-1)).toMatchObject({ ack: { status: 'rejected', reason: 'invalid speed factor' } });
   });
 });
+
+describe('review M5/M7', () => {
+  it('jumpTime is a debug command', async () => {
+    const { Sim, LocalSink } = await import('../../src/sim/index.ts');
+    for (const debug of [false, true]) {
+      const sink = new LocalSink();
+      const sim = new Sim({ seed: 1, spawn: { x: 0, y: 0, z: 0 }, debug }, sink);
+      sink.push({ type: 'jumpTime', seconds: 3600 });
+      sim.tick(1 / 30);
+      const ack = sim.events.drain().find((e) => e.type === 'ack');
+      expect(ack).toMatchObject({ ack: { status: debug ? 'applied' : 'rejected' } });
+      expect(sim.festivalTime > 3000).toBe(debug);
+    }
+  });
+
+  it('10x sprint does not tunnel through a thin log', async () => {
+    const { Sim, LocalSink } = await import('../../src/sim/index.ts');
+    const sink = new LocalSink();
+    const log = { kind: 'box' as const, id: 'log', x: 0, z: -3, hw: 0.9, hd: 0.175, cos: 1, sin: 0 };
+    const sim = new Sim({ seed: 1, spawn: { x: 0, y: 0, z: 0 }, debug: true, world: {
+      terrain: { heightAt: () => 0, mudAt: () => 0 }, colliders: [log], bounds: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 },
+      movement: { walkSpeed: 1.4, sprintSpeed: 3.5 }, playerRadius: 0.3, npcs: [], places: new Map(),
+    } }, sink);
+    sink.push({ type: 'debugSpeed', factor: 10 });
+    sink.push({ type: 'move', forward: 1, right: 0, sprint: true, yaw: 0, pitch: 0 });
+    for (let i = 0; i < 30; i++) sim.tick(1 / 30);
+    expect(sim.current.player.pos.z).toBeGreaterThan(-3 + 0.175);
+  });
+});

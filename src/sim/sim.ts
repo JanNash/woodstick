@@ -93,8 +93,14 @@ export class Sim {
       const p = this.state.player;
       const m = this.world.movement;
       const f = p.speedFactor;
-      stepMovement(p.pos, p.intent, p.yaw, dt, f === 1 ? m : { walkSpeed: m.walkSpeed * f, sprintSpeed: m.sprintSpeed * f });
-      this.placePlayer();
+      const params = f === 1 ? m : { walkSpeed: m.walkSpeed * f, sprintSpeed: m.sprintSpeed * f };
+      // Sub-steps no longer than the player radius, so fast movement can't tunnel through thin obstacles.
+      const step = (p.intent.sprint ? params.sprintSpeed : params.walkSpeed) * dt;
+      const n = Math.max(1, Math.ceil(step / this.world.playerRadius));
+      for (let k = 0; k < n; k++) {
+        stepMovement(p.pos, p.intent, p.yaw, dt / n, params);
+        this.placePlayer();
+      }
     }
     // NPCs follow festival time (which a jump can move even while paused).
     this.placeNpcs();
@@ -157,6 +163,8 @@ export class Sim {
         return { id, status: 'applied' };
       }
       case 'jumpTime': {
+        // Debug only: a client must not move the shared clock (review M5).
+        if (!this.debug) return { id, status: 'rejected', reason: 'debug commands are disabled' };
         if (!Number.isFinite(cmd.seconds)) return { id, status: 'rejected', reason: 'invalid jump' };
         this.state.clock = jumpBy(this.state.clock, this.state.simTime, cmd.seconds);
         this.events.push({ type: 'clockAnchor', anchor: { ...this.state.clock } });
