@@ -38,7 +38,7 @@ The "From" column is the milestone that makes the test possible. Tests from late
 milestones are skipped until then. "Go" (dev builds) is where the checklist's Go button
 puts you: a festival time and/or `@ place` (a prop or area id from map.yaml, or `x,z` in
 metres), optionally `> place` to face. At a prop you stand 4 m south of it facing it;
-elsewhere you face the stage. Go also sets the clock to the default speed.
+elsewhere you face the stage. Go also sets the clock to the default speed (real time).
 
 ## Visual checks (M6)
 
@@ -48,5 +48,5 @@ elsewhere you face the stage. Go also sets the clock to the default speed.
 | V2 | Band | M6 | The players hold the right instruments (guitars, bass, drum kit, keys, mic, horns, congas) and move on the beat. | Sat 21:10 @ stage_front |
 | V3 | Walking | M6 | At 24× (Time slider in the pause menu), campers walk from the camps to the stage from 19:15 to 19:40 (the HUD's npcs lines show who is walking) without sliding their feet, and get round tents and the mix platform. | Sat 19:13 @ 0,110 > camp_west |
 | V4 | Dancers | M6 | Dancers in front of the stage move on the beat. | Sat 21:10 @ stage_front |
-| V5 | Bedtime | M6 | After 02:00 everyone lies beside their tent, at the default speed and at a fast slider speed (some may appear rather than walk at fast speeds). | Sun 02:05 @ tent_02 |
+| V5 | Bedtime | M6 | After 02:00 everyone walks to their tent and lies down beside it, at real time and at a fast slider speed (at fast speeds some appear rather than walk). | Sun 02:05 @ tent_02 |
 | V6 | Chatter | M6 | The campfire-2 chat fades out when the talkers leave and Sunny's guitar stops when he goes to bed. | Sun 00:50 @ campfire_2 |
