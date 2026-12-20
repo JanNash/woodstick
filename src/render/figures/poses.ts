@@ -352,8 +352,9 @@ function sing(t: number, p: PoseParams): Pose {
       ...base.rot,
       pelvis: [0, 0, 0.05 * Math.sin(Math.PI * beat)],
       head: [-0.12, 0.2 * noise(p.seed, 4, t * 0.2), 0.06 * Math.sin(Math.PI * beat)],
-      shoulderL: [1.15, 0, -0.1],
-      elbowL: [1.35, 0, 0.2],
+      // Left hand on the mic in front of the mouth (forearm about level, pointing in).
+      shoulderL: [0.9, 0, 0.45],
+      elbowL: [1.75, 0, 0],
       shoulderR: [0.3 + 1.4 * gest, 0, 0.15 + 0.6 * gest],
       elbowR: [0.3 + 0.8 * gest, 0, 0],
     },

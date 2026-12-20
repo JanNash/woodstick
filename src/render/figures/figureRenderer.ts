@@ -271,9 +271,14 @@ export class FigureRenderer {
       case 'keys':
         this.ground(mesh, k, -0.5);
         break;
-      case 'mic':
-        this.ground(mesh, k, -0.38);
+      case 'mic': {
+        // The stand follows the singer: the mic (1.52 m in the geometry) at mouth level, a
+        // little farther out for taller singers (longer arms).
+        this.rig.position('head', this.a);
+        this.local.makeScale(1, (this.a.y + 0.01) / 1.52, 1).setPosition(0, 0, -0.38 * (this.a.y / 1.49));
+        mesh.setMatrixAt(k, this.m.multiplyMatrices(this.world, this.local));
         break;
+      }
       case 'conga':
         this.ground(mesh, k, -0.42);
         break;

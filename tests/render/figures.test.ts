@@ -183,3 +183,19 @@ describe('instanced figure renderer', async () => {
     expect(m.determinant()).toBe(0);
   });
 });
+
+describe('sing: left hand at the mic', () => {
+  it.each([1.6, 1.75, 1.9])('height %s: the hand is within 12 cm of the mic at mouth level', (h) => {
+    const pp = proportions(h, 0.3);
+    const r = new Rig();
+    const hand = new THREE.Vector3();
+    const head = new THREE.Vector3();
+    for (let t = 0; t < 6; t += 0.5) {
+      r.solve(pp, evaluatePose('sing', t, { seed: 's', proportions: pp, beat: t * 2 }));
+      r.position('handL', hand);
+      r.position('head', head);
+      // Mic as figureRenderer places it: at head height + 1 cm, stand 0.38 m out scaled by height.
+      expect(hand.distanceTo(new THREE.Vector3(0, head.y + 0.01, -0.38 * (head.y / 1.49) + 0.04))).toBeLessThan(0.12);
+    }
+  });
+});
