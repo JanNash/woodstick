@@ -30,3 +30,4 @@ html, body { margin: 0; height: 100%; background: #0d0a08; color: #f1e6d0; font-
 .mute-badge[hidden] { display: none; }
 .free-badge { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 15; font: 600 14px/1 system-ui, sans-serif; color: #1a120b; background: rgba(244, 184, 96, 0.92); padding: 8px 14px; border-radius: 6px; pointer-events: none; user-select: none; }
 .free-badge[hidden] { display: none; }
+.clock-hud { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; font: 600 15px/1 ui-monospace, Menlo, monospace; color: #fff3e0; background: rgba(0, 0, 0, 0.5); padding: 6px 10px; border-radius: 6px; pointer-events: none; user-select: none; white-space: pre; }

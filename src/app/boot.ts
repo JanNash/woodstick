@@ -5,6 +5,7 @@ import { KeyboardMouseInput } from '../input/keyboardMouse.ts';
 import { Renderer } from '../render/renderer.ts';
 import { LocalSink, SEATED, createSimFromContent, createTerrain, festivalTimeAt } from '../sim/index.ts';
 import { Environment } from '../render/environment.ts';
+import { formatFestivalTime } from '../content/time.ts';
 import { FigureRenderer, type FigureState } from '../render/figures/figureRenderer.ts';
 import * as THREE from 'three';
 import { DebugHud } from './debugHud.ts';
@@ -44,6 +45,13 @@ export async function boot(container: HTMLElement): Promise<void> {
     sim.tick(dt);
   });
   const env = new Environment(renderer.scene, config);
+  // Festival clock, always on screen.
+  const clockHud = document.createElement('div');
+  clockHud.className = 'clock-hud';
+  document.body.appendChild(clockHud);
+  // Dev only: keep the daylight on for debugging (Y toggles, kept across reloads).
+  const ALWAYS_DAY_KEY = 'woodstick.alwaysDay';
+  let alwaysDay = import.meta.env.DEV && localStorage.getItem(ALWAYS_DAY_KEY) !== '0';
   {
     const r = registry.regions.find((x) => x.props.some((p) => p.kind === 'stage'));
     const st = r?.props.find((p) => p.kind === 'stage');
@@ -199,6 +207,10 @@ export async function boot(container: HTMLElement): Promise<void> {
     input.onKey('BracketLeft', () => setScale(currentScale() / 2 < 0.125 ? 0 : currentScale() / 2));
     // G: 10× walking/running speed for getting around while debugging.
     input.onKey('KeyG', () => sink.push({ type: 'debugSpeed', factor: sim.current.player.speedFactor === 1 ? 10 : 1 }));
+    input.onKey('KeyY', () => {
+      alwaysDay = !alwaysDay;
+      localStorage.setItem(ALWAYS_DAY_KEY, alwaysDay ? '1' : '0');
+    });
     // F: fly mode (E/Space up, Q down, through everything); F again lands.
     input.onKey('KeyF', () => sink.push({ type: 'debugFly', on: !sim.current.player.flying }));
     input.onKey('KeyO', () => {
@@ -360,7 +372,11 @@ export async function boot(container: HTMLElement): Promise<void> {
     const simTime = sim.previous.simTime + (sim.current.simTime - sim.previous.simTime) * alpha;
     festivalTime = festivalTimeAt(sim.current.clock, Math.max(simTime, sim.current.clock.simTime));
     focus.set(pos.x, pos.y, pos.z);
-    env.update(festivalTime, renderer.three, renderer.camera, focus);
+    // Dev "always day" (Y): light the world as at 13:00 of the current day; the clock runs on.
+    const lightTime = alwaysDay ? Math.floor(festivalTime / 86400) * 86400 + 13 * 3600 : festivalTime;
+    env.update(lightTime, renderer.three, renderer.camera, focus);
+    const clockText = formatFestivalTime(festivalTime) + (alwaysDay ? '  ☀ always day (Y)' : '');
+    if (clockText !== clockHud.textContent) clockHud.textContent = clockText;
     // The listener follows the camera every frame.
     renderer.camera.updateMatrixWorld();
     renderer.camera.getWorldDirection(fwd);
