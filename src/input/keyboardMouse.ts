@@ -15,7 +15,7 @@ export class KeyboardMouseInput {
   enabled = false;
   private readonly keys = new Set<string>();
   private lastSent = '';
-  private readonly onKeyDownExtra = new Map<string, () => void>();
+  private readonly onKeyDownExtra = new Map<string, (e: KeyboardEvent) => void>();
 
   private readonly sink: CommandSink;
   private readonly lockTarget: HTMLElement;
@@ -30,7 +30,7 @@ export class KeyboardMouseInput {
       const action = this.onKeyDownExtra.get(e.code);
       if (action) {
         e.preventDefault(); // e.g. F3 is "find" in Firefox
-        if (!e.repeat) action();
+        if (!e.repeat) action(e);
       }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -43,7 +43,7 @@ export class KeyboardMouseInput {
   }
 
   /** Register a one-shot key action (debug keys etc.). */
-  onKey(code: string, fn: () => void): void {
+  onKey(code: string, fn: (e: KeyboardEvent) => void): void {
     this.onKeyDownExtra.set(code, fn);
   }
 

@@ -14,7 +14,7 @@ import { createPauseMenu, createStartScreen } from './screens.ts';
 import { ChecklistPanel } from './checklistPanel.ts';
 import { parseFestivalTime } from '../content/time.ts';
 import { currentMilestone, parseChecks, resolveGoPlace, type GoWorld } from './checks.ts';
-import { nextStageBoundary, type ActDef } from '../sim/systems/lineup.ts';
+import { nextStageBoundary, prevStageBoundary, type ActDef } from '../sim/systems/lineup.ts';
 import { loadBrowserContent } from './content.ts';
 import { StageView } from './stage.ts';
 import { buildSourceDefs, resolveAudio, type NpcAudioView } from './audioSources.ts';
@@ -187,11 +187,12 @@ export async function boot(container: HTMLElement): Promise<void> {
   let scaleBeforePause = config.clock.scale;
   const setScale = (scale: number, ramp = 0.4) => sink.push({ type: 'setTimeScale', scale, rampSeconds: ramp });
   if (import.meta.env.DEV) {
-    input.onKey('KeyT', () => sink.push({ type: 'jumpTime', seconds: 3600 }));
-    // N: to the next act start or end (1 s past it).
-    input.onKey('KeyN', () => {
-      const next = nextStageBoundary(actDefs, sim.festivalTime);
-      if (next !== null) sink.push({ type: 'jumpTime', seconds: next + 1 - sim.festivalTime });
+    // T: +1 h, Shift+T: −1 h.
+    input.onKey('KeyT', (e) => sink.push({ type: 'jumpTime', seconds: e.shiftKey ? -3600 : 3600 }));
+    // N: to the next act start or end (1 s past it); Shift+N: to the previous one.
+    input.onKey('KeyN', (e) => {
+      const b = e.shiftKey ? prevStageBoundary(actDefs, sim.festivalTime) : nextStageBoundary(actDefs, sim.festivalTime);
+      if (b !== null) sink.push({ type: 'jumpTime', seconds: b + 1 - sim.festivalTime });
     });
     input.onKey('BracketRight', () => setScale(Math.min(config.clock.max_scale, Math.max(1, currentScale() * 2))));
     // Halving stops at 1/8 real time; one more press pauses the clock.

@@ -91,4 +91,15 @@ describe('nextStageBoundary', () => {
     expect(nextStageBoundary(acts, t('Sat 20:10'))).toBe(t('Sat 20:30'));
     expect(nextStageBoundary(acts, t('Sat 22:00'))).toBeNull();
   });
+
+  it('prevStageBoundary goes one boundary back, also right after landing 1 s past one', async () => {
+    const { prevStageBoundary } = await import('../../src/sim/systems/lineup.ts');
+    const acts = [
+      { id: 'a', from: t('Sat 19:00'), to: t('Sat 20:00') },
+      { id: 'b', from: t('Sat 20:30'), to: t('Sat 22:00') },
+    ];
+    expect(prevStageBoundary(acts, t('Sat 21:00'))).toBe(t('Sat 20:30'));
+    expect(prevStageBoundary(acts, t('Sat 20:30') + 1)).toBe(t('Sat 20:00'));
+    expect(prevStageBoundary(acts, t('Sat 19:00') + 1)).toBeNull();
+  });
 });

@@ -50,3 +50,15 @@ export function nextStageBoundary(acts: readonly ActDef[], t: number): number | 
   }
   return best;
 }
+
+/**
+ * The latest stage change before t (ignoring the last 2 s, so pressing "previous" again
+ * right after a jump goes one further back), or null before the first act. Dev key Shift+N.
+ */
+export function prevStageBoundary(acts: readonly ActDef[], t: number): number | null {
+  let best: number | null = null;
+  for (const a of acts) {
+    for (const b of [a.from, a.to]) if (b < t - 2 && (best === null || b > best)) best = b;
+  }
+  return best;
+}
