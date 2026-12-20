@@ -9,3 +9,6 @@ public/mods/_schemas/
 test-results/
 playwright-report/
 public/mods/*/audio/.placeholders.json
+
+# Owner-only local pack (own music, not distributed): load with ?mods=/mods/local/
+public/mods/local/
