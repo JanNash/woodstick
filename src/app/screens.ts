@@ -31,7 +31,7 @@ function makeOverlay(title: string, message: string, hint: string): Screen & { b
 }
 
 export const createStartScreen = (): Screen =>
-  makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · WASD to walk · Shift to run · M to mute · P to pause · L frees the mouse');
+  makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · WASD to walk · Shift to run · M to mute · P to pause · L frees the mouse · / for all keys');
 
 /** Time-scale slider stops: 0 = clock paused, 1 = real time. */
 export const TIME_SCALE_STOPS = [0, 1, 2, 6, 12, 24, 60, 120, 360, 1200, 3600] as const;
