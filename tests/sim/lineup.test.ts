@@ -58,3 +58,23 @@ describe('adding an act is data only (plan M6 AC)', () => {
     expect(registry.actName('act_c')).toBe('Act C');
   });
 });
+
+describe('stage events (M6 review S2)', () => {
+  it('a tick across two act boundaries reports one stageChanged and one actStarted, for the last act', async () => {
+    const { basePack, load } = await import('../content/helpers.ts');
+    const { createSimFromContent } = await import('../../src/sim/index.ts');
+    const { registry } = await load(basePack());
+    const sink = new LocalSink();
+    const sim = createSimFromContent(registry, sink, { debug: true });
+    sink.push({ type: 'jumpTime', seconds: t('Sat 18:30') - sim.festivalTime });
+    sim.tick(1 / 30);
+    sim.events.drain();
+    // One tick from 18:30 to 21:00: past act_a (19:00–20:00) and into act_b (20:30).
+    sink.push({ type: 'jumpTime', seconds: t('Sat 21:00') - sim.festivalTime });
+    sim.tick(1 / 30);
+    sim.tick(1 / 30);
+    const ev = sim.events.drain().filter((e) => e.type === 'actStarted' || e.type === 'stageChanged');
+    expect(ev.filter((e) => e.type === 'actStarted')).toEqual([{ type: 'actStarted', act: 'act_b' }]);
+    expect(ev.filter((e) => e.type === 'stageChanged')).toHaveLength(1);
+  });
+});

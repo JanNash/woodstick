@@ -124,7 +124,13 @@ export class Sim {
 
   private placeNpcs(dt: number, snap: boolean): void {
     const t = festivalTimeAt(this.state.clock, this.state.simTime);
-    this.state.stage = currentAct(this.world.acts ?? [], t);
+    const before = this.state.stage;
+    const stage = currentAct(this.world.acts ?? [], t);
+    this.state.stage = stage;
+    if (this.state.tick > 0 || dt > 0) {
+      if (stage.phase !== before.phase || stage.act !== before.act) this.events.push({ type: 'stageChanged', stage: { ...stage } });
+      if (stage.phase === 'act' && (before.phase !== 'act' || before.act !== stage.act)) this.events.push({ type: 'actStarted', act: stage.act! });
+    }
     const p = this.state.player.pos;
     stepNpcs(this.state.npcs, this.world.npcs, this.npcWorld, t, dt, { snap, player: { x: p.x, z: p.z }, scale: scaleAt(this.state.clock, this.state.simTime) });
   }
