@@ -15,7 +15,7 @@ interface StageDeps {
   figures: FigureRenderer;
   terrainFor: (region: Region) => Terrain;
   /** Seconds of a source's loop as heard now (AudioEngine.heardTime). */
-  heardTime: (sourceId: string) => number | null;
+  heardTime: (sourceId: string | readonly string[]) => number | null;
 }
 
 /**
@@ -32,7 +32,8 @@ export class StageView {
   private firstFigure = 0;
   private sign: StageSign | null = null;
   /** A stage-fed source whose loop phase the band follows (id prefix; + ":" + audio id). */
-  private beatSource: string | null = null;
+  /** Every emitter that plays the stage feed (the band keeps time with the nearest). */
+  private beatSources: string[] = [];
 
   constructor(registry: ContentRegistry) {
     this.registry = registry;
@@ -41,8 +42,7 @@ export class StageView {
     this.acts = new Map(acts.map((a) => [a.id, a]));
     this.changeoverAudio = registry.get<LineupMeta>('lineup/main')?.value.changeover_audio ?? null;
     for (const region of registry.regions) {
-      const fed = region.sounds.find((s) => s.feed === 'stage');
-      if (fed && !this.beatSource) this.beatSource = `${region.id}/${fed.id}`;
+      for (const fed of region.sounds) if (fed.feed === 'stage') this.beatSources.push(`${region.id}/${fed.id}`);
     }
   }
 
@@ -95,8 +95,8 @@ export class StageView {
 
   /** Beats of an act's loop as heard now; null without audio (figures use their own clock). */
   beat(act: Act): number | null {
-    if (!this.beatSource) return null;
-    const t = this.heard(`${this.beatSource}:${act.audio}`);
+    if (this.beatSources.length === 0) return null;
+    const t = this.heard(this.beatSources.map((s) => `${s}:${act.audio}`));
     return t === null ? null : (t * act.bpm) / 60;
   }
 

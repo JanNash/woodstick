@@ -168,9 +168,16 @@ export class AudioEngine {
    * propagation delay included), counted from its epoch; null before the context starts.
    * Figures use it to move in time with their music (plan M5).
    */
-  heardTime(sourceId: string): number | null {
+  heardTime(sourceId: string | readonly string[]): number | null {
     const g = this.graph;
-    const s = this.sources.find((x) => x.def.id === sourceId);
+    // Several ids (copies of one sync group, like the PA towers): the ear locks onto the
+    // first arrival, so time from the nearest one that is sounding.
+    const ids = typeof sourceId === 'string' ? [sourceId] : sourceId;
+    let s: (typeof this.sources)[number] | undefined;
+    for (const id of ids) {
+      const c = this.sources.find((x) => x.def.id === id);
+      if (c && (!s || (Number.isFinite(c.distance) && !(c.distance >= s.distance)))) s = c;
+    }
     if (!g || !s) return null;
     const latency = g.ctx.outputLatency || g.ctx.baseLatency || 0;
     const delay = Number.isFinite(s.distance) ? propagationDelay(s.distance, s.def.curve) : 0;
