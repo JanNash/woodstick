@@ -4,10 +4,11 @@ import { moonIllumination, moonPhase, moonPosition, sunPosition } from '../sim/s
 import { Lighting } from './lighting.ts';
 import { hexToRgb, samplePalette, type PaletteSample } from './palette.ts';
 import { Sky, skyDirection } from './sky.ts';
+import { FOG_UNIFORMS } from './fog.ts';
 
 /** Sky, light, fog and exposure, all driven by festival time through the palette table. */
 export class Environment {
-  readonly sky = new Sky();
+  readonly sky: Sky;
   readonly lighting: Lighting;
   readonly fog = new THREE.FogExp2('#000000', 0.002);
   private readonly sunDir = new THREE.Vector3();
@@ -20,7 +21,8 @@ export class Environment {
   constructor(scene: THREE.Scene, config: Config) {
     this.config = config;
     this.lighting = new Lighting(config.atmosphere.shadows);
-    scene.add(this.sky.mesh, this.lighting.group);
+    this.sky = new Sky(config.atmosphere.stars);
+    scene.add(this.sky.mesh, this.sky.stars, this.lighting.group);
     scene.fog = this.fog;
     scene.background = null;
   }
@@ -39,6 +41,12 @@ export class Environment {
     this.lighting.update(p, this.sunDir, sun.elevation, this.moonDir, moon.elevation, moonIllumination(phase), { color: hexToRgb(ml.color), intensity: ml.intensity }, focus);
     this.fog.color.setRGB(...p.fogColor, THREE.SRGBColorSpace);
     this.fog.density = p.fogDensity;
+    const af = this.config.atmosphere.fog;
+    FOG_UNIFORMS.fogSunDir.value.copy(this.sunDir);
+    FOG_UNIFORMS.fogSunColor.value.setRGB(...p.sunColor, THREE.SRGBColorSpace);
+    FOG_UNIFORMS.fogSunAmount.value = af.sun_tint * THREE.MathUtils.smoothstep(sun.elevation, -4, 2);
+    FOG_UNIFORMS.fogBaseHeight.value = af.base_height;
+    FOG_UNIFORMS.fogHeightFalloff.value = af.height_falloff;
     renderer.toneMappingExposure = p.exposure; // used only without the post pass
   }
 }

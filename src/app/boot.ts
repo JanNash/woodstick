@@ -14,6 +14,9 @@ import { startFrameDriver } from './frameDriver.ts';
 import { isLocked, requestLock } from './pointerLock.ts';
 import { createPauseMenu, createStartScreen } from './screens.ts';
 import { ChecklistPanel } from './checklistPanel.ts';
+import { patchFogIn } from '../render/fog.ts';
+import { Fires } from '../render/fires.ts';
+import { StageLights } from '../render/stage/lights.ts';
 import { parseFestivalTime } from '../content/time.ts';
 import { currentMilestone, parseChecks, resolveGoPlace, type GoWorld } from './checks.ts';
 import { nextStageBoundary, prevStageBoundary, type ActDef } from '../sim/systems/lineup.ts';
@@ -39,6 +42,8 @@ export async function boot(container: HTMLElement): Promise<void> {
   const sim = createSimFromContent(registry, sink, { debug: import.meta.env.DEV });
   const terrains = new Map(registry.regions.map((r) => [r.id, r.id === config.player.region ? sim.world.terrain : createTerrain(r)]));
   for (const region of registry.regions) renderer.addRegion(region, terrains.get(region.id)!);
+  const fires = new Fires(registry.regions, (id) => terrains.get(id)!);
+  renderer.scene.add(fires.group);
   const input = new KeyboardMouseInput(sink, renderer.canvas, (config.player.yaw_deg * Math.PI) / 180);
   // Input is sampled once per tick, right before the tick (fps-independent; one command per tick at most).
   const loop = new FixedLoop({ tickRate: config.sim.rate, maxTicksPerFrame: 5 }, (dt) => {
@@ -47,6 +52,8 @@ export async function boot(container: HTMLElement): Promise<void> {
   });
   const env = new Environment(renderer.scene, config);
   const post = renderer.enablePost(config.atmosphere);
+  // Aerial-perspective fog on every material in the scene (patched once, on the first frame).
+  let fogPatched = false;
   // Festival clock, always on screen.
   const clockHud = document.createElement('div');
   clockHud.className = 'clock-hud';
@@ -54,13 +61,17 @@ export async function boot(container: HTMLElement): Promise<void> {
   // Dev only: keep the daylight on for debugging (Y toggles, kept across reloads).
   const ALWAYS_DAY_KEY = 'woodstick.alwaysDay';
   let alwaysDay = import.meta.env.DEV && localStorage.getItem(ALWAYS_DAY_KEY) !== '0';
+  // Stage lights (M7): spots on the band, light cones and bulbs, following the lineup.
+  let stageLights: StageLights | null = null;
   {
     const r = registry.regions.find((x) => x.props.some((p) => p.kind === 'stage'));
     const st = r?.props.find((p) => p.kind === 'stage');
-    if (r && st) {
-      const h = 'box' in st.shape ? st.shape.box.h : 0;
-      const rot = (st.rot_deg * Math.PI) / 180;
-      env.lighting.aimAtStage(r.origin.x + st.at.x, r.origin.z + st.at.z, h, rot);
+    if (r && st && 'box' in st.shape) {
+      const x = r.origin.x + st.at.x, z = r.origin.z + st.at.z;
+      const b = st.shape.box;
+      stageLights = new StageLights(x, terrains.get(r.id)!.heightAt(x, z), z, b.h, b.w, b.d, (st.rot_deg * Math.PI) / 180);
+      stageLights.aim(env.lighting.spots);
+      renderer.scene.add(stageLights.group);
     }
   }
 
@@ -400,6 +411,12 @@ export async function boot(container: HTMLElement): Promise<void> {
     figures.setRim(rimColor);
     figures.update(performance.now() / 1000, figureState, renderer.camera.position);
     if (env.palette) post.update(env.palette);
+    stageLights?.update(dt, performance.now() / 1000, sim.current.stage, 1 - THREE.MathUtils.smoothstep(env.sunElevation, -8, 4), env.lighting.spots);
+    fires.update(performance.now() / 1000, renderer.camera.position, env.lighting.points, 1 - THREE.MathUtils.smoothstep(env.sunElevation, -6, 6));
+    if (!fogPatched) {
+      patchFogIn(renderer.scene);
+      fogPatched = true;
+    }
     renderer.render(dt);
     hud.update(dt, sim, festivalTime, env.sunElevation, audioDebug, { count: sim.current.npcs.filter((n) => n.present).length + stage.bandOnStage(sim.current.stage) + extras.length, updated: figures.updatedLastFrame, ms: figures.lastUpdateMs, calls: renderer.three.info.render.calls }, stageLine());
   });

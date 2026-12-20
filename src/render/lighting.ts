@@ -6,8 +6,8 @@ import type { PaletteSample, Rgb } from './palette.ts';
  * so three.js never recompiles shaders. Only intensities, colours and positions change.
  *  - 1 directional light shared by sun and moon
  *  - 1 hemisphere light (ambient sky/ground)
- *  - 2 point lights for campfires (driven in M7)
- *  - 3 spot lights for the stage (driven in M7)
+ *  - 2 point lights for campfires (render/fires.ts gives them to the nearest fires)
+ *  - 3 spot lights for the stage (render/stage/lights.ts aims and drives them)
  */
 export const LIGHT_POOL = { directional: 1, hemisphere: 1, point: 2, spot: 3 } as const;
 
@@ -43,26 +43,6 @@ export class Lighting {
     }
   }
 
-  /**
-   * Stopgap until M7 (owner request): the three stage spots hang in front of the deck and
-   * light the band, always on (owner request). M7 replaces this with the real stage lighting.
-   */
-  aimAtStage(x: number, z: number, deckY: number, facing: number): void {
-    // facing: yaw of the audience direction (the stage faces +Z at 0 rotation).
-    const fx = Math.sin(facing), fz = Math.cos(facing);
-    const rx = Math.cos(facing), rz = -Math.sin(facing);
-    this.spots.forEach((l, i) => {
-      const side = i - 1;
-      l.position.set(x + fx * 12 + rx * side * 7, deckY + 10, z + fz * 12 + rz * side * 7);
-      l.target.position.set(x + rx * side * 3, deckY + 1, z + fz * 1);
-      l.angle = Math.PI / 6;
-      l.distance = 0;
-      l.decay = 1.2;
-    });
-    this.stageAimed = true;
-  }
-  private stageAimed = false;
-
   get count(): number {
     return this.group.children.filter((o) => (o as THREE.Light).isLight).length;
   }
@@ -91,10 +71,6 @@ export class Lighting {
     this.hemisphere.color.setRGB(...p.ambientSky, THREE.SRGBColorSpace);
     this.hemisphere.groundColor.setRGB(...p.ambientGround, THREE.SRGBColorSpace);
     this.hemisphere.intensity = p.ambientIntensity;
-    if (this.stageAimed) {
-      // Always on (owner request); M7 replaces this stopgap.
-      for (const l of this.spots) l.intensity = 600;
-    }
   }
 
   private readonly tmpDir = new THREE.Vector3();

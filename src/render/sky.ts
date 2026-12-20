@@ -64,8 +64,64 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+const STAR_VERTEX = /* glsl */ `
+attribute float aSize;
+attribute float aPhase;
+uniform float uTime;
+uniform float uVisible;
+varying float vAlpha;
+void main() {
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = p.xyww;
+  float tw = 0.75 + 0.25 * sin(uTime * (1.3 + aPhase * 2.0) + aPhase * 40.0);
+  // Fainter near the horizon (extinction through more air).
+  float h = normalize(position).y;
+  vAlpha = uVisible * tw * smoothstep(0.0, 0.25, h);
+  gl_PointSize = aSize;
+}`;
+
+const STAR_FRAGMENT = /* glsl */ `
+varying float vAlpha;
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float a = smoothstep(0.5, 0.0, length(c)) * vAlpha;
+  gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * 2.0 * a, a);
+}`;
+
+/** Stars (plan §4.2 item 2): a Points cloud on the upper sky that fades in below −6°. */
+function createStars(count: number): { points: THREE.Points; uniforms: { uTime: { value: number }; uVisible: { value: number } } } {
+  const pos = new Float32Array(count * 3);
+  const size = new Float32Array(count);
+  const phase = new Float32Array(count);
+  // Deterministic layout (a fixed sky): a simple LCG.
+  let seed = 1969;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < count; i++) {
+    const y = rnd() * 0.98 + 0.02;
+    const a = rnd() * Math.PI * 2;
+    const r = Math.sqrt(1 - y * y);
+    pos.set([Math.cos(a) * r * 900, y * 900, Math.sin(a) * r * 900], i * 3);
+    const m = rnd();
+    size[i] = 1 + 2.6 * m * m * m;
+    phase[i] = rnd();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+  const uniforms = { uTime: { value: 0 }, uVisible: { value: 0 } };
+  const mat = new THREE.ShaderMaterial({ vertexShader: STAR_VERTEX, fragmentShader: STAR_FRAGMENT, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  points.renderOrder = -1;
+  points.name = 'stars';
+  return { points, uniforms };
+}
+
 export class Sky {
   readonly mesh: THREE.Mesh;
+  readonly stars: THREE.Points;
+  private readonly starUniforms: { uTime: { value: number }; uVisible: { value: number } };
   private readonly uniforms = {
     uZenith: { value: new THREE.Color() },
     uHorizon: { value: new THREE.Color() },
@@ -77,7 +133,10 @@ export class Sky {
     uMoonVisible: { value: 0 },
   };
 
-  constructor() {
+  constructor(starCount = 1800) {
+    const st = createStars(starCount);
+    this.stars = st.points;
+    this.starUniforms = st.uniforms;
     const mat = new THREE.ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: fragment,
@@ -103,5 +162,9 @@ export class Sky {
     u.uMoonPhase.value = moonPhase;
     u.uMoonVisible.value = THREE.MathUtils.smoothstep(moonElevation, -1, 1);
     this.mesh.position.copy(cameraPos);
+    this.stars.position.copy(cameraPos);
+    // Stars appear in nautical twilight and are fully out by astronomical night.
+    this.starUniforms.uVisible.value = 1 - THREE.MathUtils.smoothstep(sunElevation, -14, -6);
+    this.starUniforms.uTime.value = performance.now() / 1000;
   }
 }
