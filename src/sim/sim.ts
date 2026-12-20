@@ -9,7 +9,7 @@ import { resolveCircle, type Bounds, type Collider } from './systems/collision.t
 import { stepMovement, type MovementParams } from './systems/movement.ts';
 import { createNpcStates, stepNpcs, type AreaDef, type NpcDef, type NpcWorld, type PlaceDef } from './systems/npcs.ts';
 import type { Terrain } from './terrain.ts';
-import { festivalTimeAt, jumpBy, rampTo } from './clock.ts';
+import { festivalTimeAt, jumpBy, rampTo, scaleAt } from './clock.ts';
 
 /** Static world description the sim moves the player through. */
 export interface SimWorldDef {
@@ -126,7 +126,7 @@ export class Sim {
     const t = festivalTimeAt(this.state.clock, this.state.simTime);
     this.state.stage = currentAct(this.world.acts ?? [], t);
     const p = this.state.player.pos;
-    stepNpcs(this.state.npcs, this.world.npcs, this.npcWorld, t, dt, { snap, player: { x: p.x, z: p.z } });
+    stepNpcs(this.state.npcs, this.world.npcs, this.npcWorld, t, dt, { snap, player: { x: p.x, z: p.z }, scale: scaleAt(this.state.clock, this.state.simTime) });
   }
 
   /** Festival seconds now. */

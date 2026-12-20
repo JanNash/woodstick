@@ -68,6 +68,12 @@ export interface NpcState {
   /** Seconds left walking around an obstacle, and to which side (±1). */
   detour: number;
   detourSide: number;
+  /** World heading (x = sin, z = cos) held while detouring. */
+  detourDir: number;
+  /** Seconds walking without getting closer to the goal (safety net: snap after STUCK_S). */
+  stuck: number;
+  /** Closest distance to the current goal so far. */
+  best: number;
 }
 
 export interface NpcWorld {
@@ -85,12 +91,16 @@ export const NPC_RADIUS = 0.3;
 /** Walking speed range, m/s (each NPC has its own pace). */
 export const NPC_WALK = [1.1, 1.5] as const;
 const ARRIVE = 0.25;
+/** Walking this long without getting closer to the goal: give up and appear there. */
+const STUCK_S = 15;
+/** Walk at most this share of an entry's remaining real time; farther and the NPC appears at the spot (plan Q5). */
+const WALK_SHARE = 0.25;
 const KEEP_APART = 0.75;
 
 export function createNpcStates(defs: readonly NpcDef[]): NpcState[] {
   return defs.map((d) => ({
     id: d.id, present: false, activity: 'none', place: null, pos: { x: 0, y: 0, z: 0 }, yaw: 0,
-    moving: false, walked: 0, goal: null, entryFrom: null, wait: 0, rolls: 0, detour: 0, detourSide: 1,
+    moving: false, walked: 0, goal: null, entryFrom: null, wait: 0, rolls: 0, detour: 0, detourSide: 1, detourDir: 0, stuck: 0, best: Infinity,
   }));
 }
 
@@ -103,23 +113,14 @@ export interface StepOptions {
   snap: boolean;
   /** Others keep their distance from the player too. */
   player?: { x: number; z: number } | undefined;
+  /** Festival seconds per sim second now: an NPC who couldn't walk to its spot before its entry ends appears there instead. */
+  scale?: number | undefined;
 }
 
 /** Update every NPC for festival time t, moving them by dt sim seconds (0 while paused). */
 export function stepNpcs(states: NpcState[], defs: readonly NpcDef[], world: NpcWorld, t: number, dt: number, opts: StepOptions = { snap: false }): void {
   const entries = defs.map((d) => d.schedule.find((e) => t >= e.from && t < e.to));
-  // Who shares a place this tick (seats and tent spots are shared out by id order).
-  const atPlace = new Map<string, string[]>();
-  defs.forEach((d, i) => {
-    const e = entries[i];
-    if (e?.place !== undefined && (SEATED.has(e.activity) || e.activity === 'sleep') && world.places.has(e.place)) {
-      const key = `${e.activity === 'sleep' ? 'sleep' : 'seat'}:${e.place}`;
-      const list = atPlace.get(key) ?? [];
-      list.push(d.id);
-      atPlace.set(key, list);
-    }
-  });
-  for (const list of atPlace.values()) list.sort();
+  const atPlace = placeGroups(defs);
 
   defs.forEach((d, i) => {
     const s = states[i]!;
@@ -139,7 +140,7 @@ export function stepNpcs(states: NpcState[], defs: readonly NpcDef[], world: Npc
     s.place = e.place ?? null;
     s.present = true;
 
-    // Fixed spots are recomputed each tick (a group's seats move when someone joins);
+    // Fixed spots are recomputed each tick (cheap; a seat belongs to one NPC all night);
     // roaming spots are rolled when the entry starts and after each wait.
     if (SEATED.has(e.activity) || e.activity === 'sleep') {
       s.goal = fixedSpot(d.id, e, world, atPlace) ?? roamSpot(s, e, world);
@@ -151,7 +152,25 @@ export function stepNpcs(states: NpcState[], defs: readonly NpcDef[], world: Npc
       s.present = false;
       return;
     }
-    if (snap) {
+    if (changed) {
+      s.stuck = 0;
+      s.best = Infinity;
+    }
+    const dist = Math.hypot(s.goal.x - s.pos.x, s.goal.z - s.pos.z);
+    // Too far to walk before the entry ends at the current time scale (fast-forward), or
+    // stuck behind something: appear at the spot.
+    const scale = opts.scale ?? 0;
+    // (Not for a wanderer's next stroll: missing that before the entry ends doesn't matter.)
+    const tooFar = dt > 0 && scale > 0 && e.activity !== 'wander' && dist > ARRIVE && dist / npcSpeed(d.id) > (WALK_SHARE * (e.to - t)) / scale;
+    if (dt > 0 && dist > ARRIVE) {
+      if (dist < s.best - 0.05) {
+        s.best = dist;
+        s.stuck = 0;
+      } else s.stuck += dt;
+    }
+    if (snap || tooFar || s.stuck > STUCK_S) {
+      s.stuck = 0;
+      s.best = Infinity;
       s.pos.x = s.goal.x;
       s.pos.z = s.goal.z;
       s.pos.y = world.terrain.heightAt(s.pos.x, s.pos.z);
@@ -167,13 +186,76 @@ export function stepNpcs(states: NpcState[], defs: readonly NpcDef[], world: Npc
       if (s.wait <= 0) {
         s.rolls++;
         s.goal = roamSpot(s, e, world);
+        s.stuck = 0;
+        s.best = Infinity;
       }
     }
   });
 }
 
-/** Seat around a place, or a sleeping spot beside a tent. */
+/**
+ * The heading nearest to `toGoal` along which the next 1.5 m are free. It keeps to the side
+ * it chose last (following the obstacle's edge) and turns the other way only if that side
+ * is closed; the first choice is whichever side opens up with the smaller turn.
+ */
+function clearHeading(s: NpcState, toGoal: number, world: NpcWorld, fresh: boolean): number {
+  const free = (a: number): boolean => {
+    for (const r of [0.5, 1, 1.5]) {
+      const p = { x: s.pos.x + Math.sin(a) * r, z: s.pos.z + Math.cos(a) * r };
+      const q = { x: p.x, z: p.z };
+      resolveCircle(q, NPC_RADIUS, world.colliders, world.bounds);
+      if (Math.hypot(q.x - p.x, q.z - p.z) > 1e-3) return false;
+    }
+    return true;
+  };
+  const firstOpen = (side: number): number => {
+    for (let k = 1; k <= 11; k++) if (free(toGoal + side * k * (Math.PI / 12))) return k;
+    return Infinity;
+  };
+  const kSame = firstOpen(s.detourSide);
+  const kOther = fresh || kSame === Infinity ? firstOpen(-s.detourSide) : Infinity;
+  if (kOther < kSame) s.detourSide = -s.detourSide;
+  const k = Math.min(kSame, kOther);
+  return k === Infinity ? toGoal + Math.PI : toGoal + s.detourSide * k * (Math.PI / 12);
+}
+
+const groupCache = new WeakMap<readonly NpcDef[], Map<string, string[]>>();
+
+/**
+ * Everyone who ever sits at a place, or sleeps at a tent, in id order: seat k of N is
+ * theirs all night, so seats don't shuffle when someone joins or leaves.
+ */
+function placeGroups(defs: readonly NpcDef[]): Map<string, string[]> {
+  let groups = groupCache.get(defs);
+  if (groups) return groups;
+  groups = new Map();
+  for (const d of defs) {
+    for (const e of d.schedule) {
+      if (e.place === undefined || !(SEATED.has(e.activity) || e.activity === 'sleep')) continue;
+      const key = `${e.activity === 'sleep' ? 'sleep' : 'seat'}:${e.place}`;
+      const list = groups.get(key) ?? [];
+      if (!list.includes(d.id)) list.push(d.id);
+      groups.set(key, list);
+    }
+  }
+  for (const list of groups.values()) list.sort();
+  groupCache.set(defs, groups);
+  return groups;
+}
+
+/** Seat around a place, or a sleeping spot beside a tent, pushed clear of obstacles. */
 function fixedSpot(id: string, e: NpcScheduleEntry, world: NpcWorld, atPlace: Map<string, string[]>): NpcState['goal'] {
+  const g = rawFixedSpot(id, e, world, atPlace);
+  if (!g) return null;
+  const p = { x: g.x, z: g.z };
+  resolveCircle(p, NPC_RADIUS + 0.05, world.colliders, world.bounds);
+  const place = world.places.get(e.place!)!;
+  // A pushed seat still faces the centre.
+  const yaw = e.activity === 'sleep' ? g.yaw : Math.atan2(p.x - place.x, p.z - place.z);
+  return { x: p.x, z: p.z, yaw };
+}
+
+function rawFixedSpot(id: string, e: NpcScheduleEntry, world: NpcWorld, atPlace: Map<string, string[]>): NpcState['goal'] {
   const place = e.place !== undefined ? world.places.get(e.place) : undefined;
   if (!place) return null;
   if (e.activity === 'sleep') {
@@ -233,10 +315,8 @@ function walkTowards(s: NpcState, all: readonly NpcState[], world: NpcWorld, dt:
   dx /= dist;
   dz /= dist;
   if (s.detour > 0) {
-    // Turn 70° to one side to get round an obstacle.
-    const a = 1.22 * s.detourSide;
-    const c = Math.cos(a), sn = Math.sin(a);
-    [dx, dz] = [dx * c - dz * sn, dx * sn + dz * c];
+    dx = Math.sin(s.detourDir);
+    dz = Math.cos(s.detourDir);
     s.detour -= dt;
   }
   const before = { x: s.pos.x, z: s.pos.z };
@@ -252,17 +332,22 @@ function walkTowards(s: NpcState, all: readonly NpcState[], world: NpcWorld, dt:
       s.pos.z += pz * k;
     }
   };
-  for (const o of all) if (o !== s && o.present && o.moving) push(o.pos.x, o.pos.z);
-  if (player) push(player.x, player.z);
+  // Close to its own spot an NPC stops making way, or two walkers with nearby goals
+  // would hold each other off forever.
+  if (dist > 1) {
+    for (const o of all) if (o !== s && o.present && o.moving) push(o.pos.x, o.pos.z);
+    if (player) push(player.x, player.z);
+  }
   resolveCircle(s.pos, NPC_RADIUS, world.colliders, world.bounds);
   const mx = s.pos.x - before.x, mz = s.pos.z - before.z;
   const moved = Math.hypot(mx, mz);
   s.walked += moved;
   if (moved > 1e-4) s.yaw = Math.atan2(-mx, -mz);
-  // Blocked (moved under a third of the step): walk round for a second.
+  // Blocked (moved under a third of the step): head off along the smallest turn that
+  // leads somewhere clear, for a second, then try the straight line again.
   if (moved < step * 0.35 && s.detour <= 0) {
     s.detour = 1;
-    s.detourSide = hash01(`${s.id}/side/${Math.round(s.walked)}`) < 0.5 ? 1 : -1;
+    s.detourDir = clearHeading(s, Math.atan2(g.x - s.pos.x, g.z - s.pos.z), world, s.stuck === 0 && s.best === Infinity);
   }
   s.pos.y = world.terrain.heightAt(s.pos.x, s.pos.z);
 }

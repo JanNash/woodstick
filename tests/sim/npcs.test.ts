@@ -121,6 +121,26 @@ describe('NPC schedules and walking (plan M6)', () => {
     expect(Math.hypot(s.pos.x - front.x, s.pos.z - front.z)).toBeLessThan(front.radius);
   });
 
+  it('walks round a deep block like the mix platform without the stuck fallback (S4)', () => {
+    const states = createNpcStates([wanderer]);
+    const s = states[0]!;
+    step(states, [wanderer], T('Sat 19:00'), world(), 0, true);
+    const start = { ...s.pos };
+    const mid = { x: (start.x + front.x) / 2, z: (start.z + front.z) / 2 };
+    const ang = Math.atan2(front.x - start.x, front.z - start.z);
+    // 6 m × 4 m, square across the path (the mix platform's footprint).
+    const block: Collider = { kind: 'box', id: 'mix', x: mid.x, z: mid.z, hw: 3, hd: 2, cos: Math.cos(ang), sin: Math.sin(ang) };
+    let maxJump = 0;
+    let prev = { ...s.pos };
+    run(states, [wanderer], T('Sat 19:30'), 150, world([block]), () => {
+      maxJump = Math.max(maxJump, Math.hypot(s.pos.x - prev.x, s.pos.z - prev.z));
+      prev = { ...s.pos };
+    });
+    expect(Math.hypot(s.pos.x - front.x, s.pos.z - front.z)).toBeLessThan(front.radius);
+    // Walked all the way: never teleported by the stuck fallback.
+    expect(maxJump).toBeLessThan(0.1);
+  });
+
   it("sleeps lying beside its tent, along the tent axis; tent mates don't overlap", () => {
     const defs: NpcDef[] = [wanderer, { ...wanderer, id: 'w2' }];
     const states = createNpcStates(defs);
@@ -233,5 +253,56 @@ describe('M6 AC with base content', () => {
       const tent = r.props.find((p) => p.id === npc.home)!;
       expect(Math.hypot(n.pos.x - (r.origin.x + tent.at.x), n.pos.z - (r.origin.z + tent.at.z)), npc.id).toBeLessThan(3);
     }
+  });
+});
+
+describe('M6 review fixes', () => {
+  const load = async () => {
+    const { registry } = await loadContentFromDisk();
+    const sink = new LocalSink();
+    return { registry, sink, sim: createSimFromContent(registry, sink, { debug: true }) };
+  };
+
+  it('at 600x from Sat 19:00 everyone is asleep at their tent by Sun 02:40 without jumps (S1)', async () => {
+    const { registry, sim, sink } = await load();
+    sink.push({ type: 'setTimeScale', scale: 600, rampSeconds: 0 });
+    const end = parseFestivalTime('Sun 02:40');
+    for (let i = 0; i < 30 * 60 && sim.festivalTime < end; i++) sim.tick(1 / 30);
+    expect(sim.festivalTime).toBeGreaterThanOrEqual(end);
+    const r = registry.regions[0]!;
+    for (const npc of registry.npcs) {
+      const n = sim.current.npcs.find((x) => x.id === npc.id)!;
+      expect(n.activity, npc.id).toBe('sleep');
+      expect(n.moving, npc.id).toBe(false);
+      const tent = r.props.find((p) => p.id === npc.home)!;
+      expect(Math.hypot(n.pos.x - (r.origin.x + tent.at.x), n.pos.z - (r.origin.z + tent.at.z)), npc.id).toBeLessThan(3);
+    }
+  });
+
+  it('every seat and sleeping spot in base content is clear of obstacles and reached by walking (S4)', async () => {
+    const { registry, sim } = await load();
+    // Scale 24 from 19:00; run to 04:00 festival time (~22 min sim) with no jumps.
+    const seen = new Map<string, boolean>();
+    const end = parseFestivalTime('Sun 04:00');
+    let maxJump = 0;
+    const prev = new Map(sim.current.npcs.map((n) => [n.id, { ...n.pos }]));
+    while (sim.festivalTime < end) {
+      sim.tick(1 / 30);
+      for (const n of sim.current.npcs) {
+        const p = prev.get(n.id)!;
+        maxJump = Math.max(maxJump, Math.hypot(n.pos.x - p.x, n.pos.z - p.z));
+        prev.set(n.id, { ...n.pos });
+        if (n.activity === 'sleep' || n.activity === 'strum' || n.activity === 'talk') {
+          const key = `${n.id}:${n.activity}`;
+          if (!n.moving) seen.set(key, true);
+          else if (!seen.has(key)) seen.set(key, false);
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(10);
+    // Everyone walked: no teleports (stuck fallback or fast-forward snap) at scale 24.
+    expect(maxJump).toBeLessThan(0.1);
+    for (const [k, reached] of seen) expect(reached, k).toBe(true);
+    void registry;
   });
 });
