@@ -67,7 +67,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   // Dev only: keep the daylight on for debugging (Y toggles, kept across reloads).
   const ALWAYS_DAY_KEY = 'woodstick.alwaysDay';
   let alwaysDay = import.meta.env.DEV && localStorage.getItem(ALWAYS_DAY_KEY) !== '0';
-  // Stage lights (M7): spots on the band, light cones and bulbs, following the lineup.
+  // Stage lights (M7): follow spots from the towers, light cones and bulbs, following the lineup.
   let stageLights: StageLights | null = null;
   {
     const r = registry.regions.find((x) => x.props.some((p) => p.kind === 'stage'));
@@ -75,7 +75,14 @@ export async function boot(container: HTMLElement): Promise<void> {
     if (r && st && 'box' in st.shape) {
       const x = r.origin.x + st.at.x, z = r.origin.z + st.at.z;
       const b = st.shape.box;
-      stageLights = new StageLights(x, terrains.get(r.id)!.heightAt(x, z), z, b.h, b.w, b.d, (st.rot_deg * Math.PI) / 180);
+      const t = terrains.get(r.id)!;
+      const lamps = r.stage_lights.flatMap((l) => {
+        const p = r.props.find((q) => q.id === l.prop);
+        if (!p) return [];
+        const lx = r.origin.x + p.at.x, lz = r.origin.z + p.at.z;
+        return [new THREE.Vector3(lx, t.heightAt(lx, lz) + l.height, lz)];
+      });
+      stageLights = new StageLights(x, t.heightAt(x, z), z, b.h, b.w, b.d, (st.rot_deg * Math.PI) / 180, lamps);
       stageLights.aim(env.lighting.spots);
       renderer.scene.add(stageLights.group);
     }

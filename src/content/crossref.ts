@@ -132,6 +132,9 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
       if (snd.during !== undefined && !reg.has('lineup/main')) at(entry, `sounds.${i}.during`, 'Needs a lineup.yaml');
       if (snd.prop !== undefined && !entry.value.props.some((p) => p.id === snd.prop)) at(entry, `sounds.${i}.prop`, `Unknown prop "${snd.prop}" in region ${entry.value.id}`);
     });
+    entry.value.stage_lights.forEach((l, i) => {
+      if (!entry.value.props.some((p) => p.id === l.prop)) at(entry, `stage_lights.${i}.prop`, `Unknown prop "${l.prop}" in region ${entry.value.id}`);
+    });
     // Two emitters in one sync group playing the same channel of the same audio send an
     // identical signal from two places: a comb filter that sweeps as you walk (review A1).
     const seen = new Map<string, string>();

@@ -83,6 +83,11 @@ export const RegionSchema = z.strictObject({
   props: z.array(PropSchema).default([]),
   areas: z.array(AreaSchema).default([]),
   sounds: z.array(SoundSchema).default([]),
+  /**
+   * Follow spots on the stage (M7): which props they hang on and how high (m). At most 4,
+   * the size of the renderer's fixed spot-light pool.
+   */
+  stage_lights: z.array(z.strictObject({ prop: Id, height: z.number().positive() })).max(4).default([]),
 });
 
 /** <pack>/map.yaml */

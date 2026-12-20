@@ -62,6 +62,13 @@ regions:
       - { id: hillside, center: { x: 0, z: 90 }, radius: 50 }
       - { id: camp_west, center: { x: -55, z: 175 }, radius: 22 }
       - { id: camp_east, center: { x: 58, z: 180 }, radius: 20 }
+    # Follow spots (M7): Chip Monck's spots stood on four towers about 100 ft (30 m) from
+    # the stage (history §4). One pooled spot light per tower.
+    stage_lights:
+      - { prop: tower_3, height: 15 }
+      - { prop: tower_4, height: 15 }
+      - { prop: tower_5, height: 17 }
+      - { prop: tower_6, height: 17 }
     # Static sound emitters (plan M4). The PA towers play the stage feed from lineup.yaml
     # (M6): left and right channel each. The crowd murmurs in front of the stage between sets.
     # The campfire-2 chatter belongs to the group of talkers seated there.

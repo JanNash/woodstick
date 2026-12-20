@@ -7,9 +7,9 @@ import type { PaletteSample, Rgb } from './palette.ts';
  *  - 1 directional light shared by sun and moon
  *  - 1 hemisphere light (ambient sky/ground)
  *  - 2 point lights for campfires (render/fires.ts gives them to the nearest fires)
- *  - 3 spot lights for the stage (render/stage/lights.ts aims and drives them)
+ *  - 4 spot lights for the stage (one per light tower, history §4) (render/stage/lights.ts aims and drives them)
  */
-export const LIGHT_POOL = { directional: 1, hemisphere: 1, point: 2, spot: 3 } as const;
+export const LIGHT_POOL = { directional: 1, hemisphere: 1, point: 2, spot: 4 } as const;
 
 export class Lighting {
   readonly directional = new THREE.DirectionalLight();
