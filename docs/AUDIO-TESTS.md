@@ -13,33 +13,35 @@ Start: `npm run dev`, click to enter, F3 shows the audio rows (distance, gain, L
 active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar about
 5 m away and the stage about 140 m away.
 
-| # | Test | From | Pass when |
-|---|------|------|-----------|
-| 1 | Foreground vs. background | M4 | At 5 m from the guitar it dominates, and the stage stays clearly audible underneath. |
-| 2 | Front/back | M4 | Facing the guitar, turn 180°. It moves smoothly around to the back and doesn't jump or collapse to the centre. |
-| 3 | Left/right sweep | M5 | Walk in a circle around the chatter group (campfire 2). The voices track direction continuously. |
-| 4 | Distance | M4 | Walk from the guitar (2 m) to 50 m away. It gets quieter, duller and more reverberant, and is gone or nearly inaudible by about 60 m. |
-| 5 | Stage presence | M4 | From the far edge of the map (south, z ≈ 250) the stage is still the main background sound, never silent, and sounds big and distant. Walk slowly between 50 m and 150 m from the stage: no flanging or whooshing. |
-| 6 | Dialogue focus | M8 | Open a dialogue near the stage path. The background ducks noticeably but not unnaturally, and comes back smoothly. |
-| 7 | Day/night | M10 | Fast-forward through dusk. Crickets fade in with no dip or jump in overall loudness. |
-| 8 | Act change | M6 | The crossfade between acts is clean, with no clicks. |
-| 9 | Mode switch | M10 | Headphones → speakers → (surround, if available) while sound is playing. No pops longer than 100 ms. On surround hardware, a source walking around is heard from each speaker in turn, and the test tone circle is correct. |
-| 10 | Browser matrix | — | Dropped: Firefox only (plan §0.12). |
-| 11 | Pause duck | M4 | Esc: everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. |
-| 12 | Volume | M4 | The Volume slider changes loudness smoothly (no zipper noise while dragging), and the setting survives a reload. The Time slider's setting also survives a reload. |
-| 13 | Attention focus | M4 | Next to the guitar, turn slowly towards it: the stage sinks back and gets duller over about a second; turn away and it returns. No pumping, and the fire crackle doesn't change. |
-| 14 | Band in time | M6 | At an act, stand near the stage on the left, then on the right: the drummer's sticks and the strums match what you hear from both sides. |
+| # | Test | From | Pass when | Go |
+|---|------|------|-----------|------|
+| 1 | Foreground vs. background | M4 | At 5 m from the guitar it dominates, and the stage stays clearly audible underneath. | Sat 19:00 @ campfire_1 |
+| 2 | Front/back | M4 | Facing the guitar, turn 180°. It moves smoothly around to the back and doesn't jump or collapse to the centre. | Sat 19:00 @ campfire_1 |
+| 3 | Left/right sweep | M5 | Walk in a circle around the chatter group (campfire 2). The voices track direction continuously. | Sat 19:00 @ campfire_2 |
+| 4 | Distance | M4 | Walk from the guitar (2 m) to 50 m away. It gets quieter, duller and more reverberant, and is gone or nearly inaudible by about 60 m. | Sat 19:00 @ campfire_1 |
+| 5 | Stage presence | M4 | From the far edge of the map (south, z ≈ 250) the stage is still the main background sound, never silent, and sounds big and distant. Walk slowly between 50 m and 150 m from the stage: no flanging or whooshing. | Sat 19:30 @ 0,250 |
+| 6 | Dialogue focus | M8 | Open a dialogue near the stage path. The background ducks noticeably but not unnaturally, and comes back smoothly. |  |
+| 7 | Day/night | M10 | Fast-forward through dusk. Crickets fade in with no dip or jump in overall loudness. | Sat 19:30 @ hillside |
+| 8 | Act change | M6 | The crossfade between acts is clean, with no clicks. | Sat 20:25 @ stage_front |
+| 9 | Mode switch | M10 | Headphones → speakers → (surround, if available) while sound is playing. No pops longer than 100 ms. On surround hardware, a source walking around is heard from each speaker in turn, and the test tone circle is correct. |  |
+| 10 | Browser matrix | — | Dropped: Firefox only (plan §0.12). |  |
+| 11 | Pause duck | M4 | Esc: everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. | Sat 19:00 @ campfire_1 |
+| 12 | Volume | M4 | The Volume slider changes loudness smoothly (no zipper noise while dragging), and the setting survives a reload. The Time slider's setting also survives a reload. |  |
+| 13 | Attention focus | M4 | Next to the guitar, turn slowly towards it: the stage sinks back and gets duller over about a second; turn away and it returns. No pumping, and the fire crackle doesn't change. | Sat 19:00 @ campfire_1 |
+| 14 | Band in time | M6 | At an act, stand near the stage on the left, then on the right: the drummer's sticks and the strums match what you hear from both sides. | Sat 21:10 @ -20,8 |
 
 The "From" column is the milestone that makes the test possible. Tests from later
-milestones are skipped until then.
+milestones are skipped until then. "Go" (dev builds) is where the F3 checklist's Go button
+puts you: a festival time and/or `@ place` (a prop or area id from map.yaml, or `x,z` in
+metres). At a prop you stand 4 m south of it facing it; elsewhere you face the stage.
 
 ## Visual checks (M6)
 
-| # | Check | Pass when |
-|---|-------|-----------|
-| V1 | Acts | Press T through the evening: at least 3 acts, each with its name on the sign ("On stage" / "Up next"), its own music and its band on the deck. |
-| V2 | Band | The players hold the right instruments (guitars, bass, drum kit, keys, mic, horns, congas) and move on the beat. |
-| V3 | Walking | Campers walking to the stage around 19:15–19:40 don't slide their feet and get round tents and the mix platform. |
-| V4 | Dancers | Dancers in front of the stage move on the beat. |
-| V5 | Bedtime | After 02:00 everyone lies beside their tent, at the default speed and at a fast slider speed (some may appear rather than walk at fast speeds). |
-| V6 | Chatter | The campfire-2 chat fades out when the talkers leave and Sunny's guitar stops when he goes to bed. |
+| # | Check | From | Pass when | Go |
+|---|-------|------|-----------|----|
+| V1 | Acts | M6 | Press T through the evening: at least 3 acts, each with its name on the sign ("On stage" / "Up next"), its own music and its band on the deck. | Sat 20:25 @ stage_front |
+| V2 | Band | M6 | The players hold the right instruments (guitars, bass, drum kit, keys, mic, horns, congas) and move on the beat. | Sat 21:10 @ stage_front |
+| V3 | Walking | M6 | Campers walking to the stage around 19:15–19:40 don't slide their feet and get round tents and the mix platform. | Sat 19:10 @ hillside |
+| V4 | Dancers | M6 | Dancers in front of the stage move on the beat. | Sat 21:10 @ stage_front |
+| V5 | Bedtime | M6 | After 02:00 everyone lies beside their tent, at the default speed and at a fast slider speed (some may appear rather than walk at fast speeds). | Sun 02:05 @ tent_02 |
+| V6 | Chatter | M6 | The campfire-2 chat fades out when the talkers leave and Sunny's guitar stops when he goes to bed. | Sun 00:50 @ campfire_2 |
