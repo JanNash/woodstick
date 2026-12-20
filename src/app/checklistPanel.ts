@@ -2,9 +2,10 @@ import { milestones, type Check } from './checks.ts';
 
 const TICKS_KEY = 'woodstick.checks';
 const MILESTONE_KEY = 'woodstick.checks.milestone';
+const OPEN_KEY = 'woodstick.checks.open';
 
 /**
- * Dev checklist beside the F3 HUD: the manual checks of one milestone with tick boxes and
+ * Dev checklist (C): the manual checks of one milestone with tick boxes and
  * Go buttons. Ticks survive reloads. It can be clicked while the mouse is free (paused).
  */
 export class ChecklistPanel {
@@ -21,7 +22,7 @@ export class ChecklistPanel {
     this.onGo = onGo;
     this.ticks = JSON.parse(localStorage.getItem(TICKS_KEY) ?? '{}') as Record<string, boolean>;
     this.el.className = 'checklist';
-    this.el.hidden = true;
+    this.el.hidden = localStorage.getItem(OPEN_KEY) !== '1';
     const head = document.createElement('div');
     head.className = 'checklist-head';
     const title = document.createElement('strong');
@@ -43,8 +44,10 @@ export class ChecklistPanel {
     this.render();
   }
 
-  set visible(v: boolean) {
-    this.el.hidden = !v;
+  /** Show or hide; remembered across reloads. */
+  toggle(): void {
+    this.el.hidden = !this.el.hidden;
+    localStorage.setItem(OPEN_KEY, this.el.hidden ? '0' : '1');
   }
 
   private render(): void {

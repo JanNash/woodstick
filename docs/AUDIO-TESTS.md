@@ -11,9 +11,9 @@ Until real recordings arrive, the sounds are generated placeholders (`npm run ge
 plan §0.6): a strummed guitar, a band loop, chatter and fire crackle. Judge the
 spatial behaviour, not how good the sounds are.
 
-Start: `npm run dev`, click to enter. F3 shows the debug HUD and, in dev builds, a
-checklist of these tests for the current milestone (Esc frees the mouse to tick; Go jumps
-to the test's time and place). It also shows the audio rows (distance, gain, LPF,
+Start: `npm run dev`, click to enter. C opens a checklist of these tests for the current
+milestone (dev builds; Esc frees the mouse to tick; Go jumps to the test's time and place).
+H (or F3) shows the debug HUD with the audio rows (distance, gain, LPF,
 active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar about
 5 m away and the stage about 140 m away.
 
@@ -35,7 +35,7 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 14 | Band in time | M6 | At an act, stand near the stage on the left, then on the right: the drummer's sticks and the strums match what you hear from both sides. | Sat 21:10 @ -20,8 |
 
 The "From" column is the milestone that makes the test possible. Tests from later
-milestones are skipped until then. "Go" (dev builds) is where the F3 checklist's Go button
+milestones are skipped until then. "Go" (dev builds) is where the checklist's Go button
 puts you: a festival time and/or `@ place` (a prop or area id from map.yaml, or `x,z` in
 metres). At a prop you stand 4 m south of it facing it; elsewhere you face the stage.
 

@@ -144,7 +144,15 @@ export async function boot(container: HTMLElement): Promise<void> {
   const playerRegion = registry.regions.find((r) => r.id === config.player.region);
   const stageProp = playerRegion?.props.find((p) => p.kind === 'stage');
   const hud = new DebugHud(playerRegion && stageProp ? { x: playerRegion.origin.x + stageProp.at.x, z: playerRegion.origin.z + stageProp.at.z } : undefined);
-  input.onKey('F3', () => hud.toggle());
+  // H (or F3) toggles the debug HUD, C the dev checklist: anywhere after entering, also in
+  // the pause menu (input.onKey only fires while playing).
+  let toggleChecklist: (() => void) | null = null;
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'F3') e.preventDefault(); // "find" in Firefox
+    if (e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+    if (e.code === 'KeyH' || e.code === 'F3') hud.toggle();
+    else if (e.code === 'KeyC') toggleChecklist?.();
+  });
   const actDefs: ActDef[] = [...stage.acts.values()].map((a) => ({ id: a.id, from: parseFestivalTime(a.from), to: parseFestivalTime(a.to) }));
   const stageLine = (): string => {
     const st = sim.current.stage;
@@ -260,7 +268,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     void tryEnter(pause);
   });
 
-  // Dev checklist beside the F3 HUD, read from docs/AUDIO-TESTS.md (not in production builds).
+  // Dev checklist (C), read from docs/AUDIO-TESTS.md (not in production builds).
   if (import.meta.env.DEV) {
     const { default: checksDoc } = await import('../../docs/AUDIO-TESTS.md?raw');
     const goWorld: GoWorld = {
@@ -290,7 +298,7 @@ export async function boot(container: HTMLElement): Promise<void> {
       }
       if (!pause.el.hidden) void tryEnter(pause);
     }, currentMilestone(checksDoc));
-    hud.onToggle = (v) => (panel.visible = v);
+    toggleChecklist = () => panel.toggle();
   }
 
   // Dev hook for acceptance checks (audioContext.state, pointer lock) from the console.

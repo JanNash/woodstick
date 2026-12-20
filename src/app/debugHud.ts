@@ -14,7 +14,7 @@ export interface AudioDebug {
   errors: readonly string[];
 }
 
-/** F3 debug HUD (text only), including live audio source rows (plan M4). */
+/** Debug HUD (H or F3) (text only), including live audio source rows (plan M4). */
 export class DebugHud {
   private readonly el = document.createElement('div');
   private visible = false;
@@ -34,11 +34,7 @@ export class DebugHud {
   toggle(): void {
     this.visible = !this.visible;
     this.el.hidden = !this.visible;
-    this.onToggle(this.visible);
   }
-
-  /** Shown/hidden together with the HUD (the dev checklist). */
-  onToggle: (visible: boolean) => void = () => {};
 
   update(dt: number, sim: Sim, festivalTime: number, sunElevation: number, audio: () => AudioDebug, figures: { count: number; updated: number; ms: number; calls: number }, stageLine = ''): void {
     if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
