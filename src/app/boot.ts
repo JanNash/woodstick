@@ -135,12 +135,20 @@ export async function boot(container: HTMLElement): Promise<void> {
   // M mutes/unmutes everything (kept across reloads); the volume setting is untouched.
   const MUTE_KEY = 'woodstick.muted';
   audio.setMuted(localStorage.getItem(MUTE_KEY) === '1');
+  // A badge in the corner while muted, visible in play and on every screen.
+  const muteBadge = document.createElement('div');
+  muteBadge.className = 'mute-badge';
+  muteBadge.textContent = '🔇 Muted · M';
+  document.body.appendChild(muteBadge);
+  const showMute = () => (muteBadge.hidden = !audio.isMuted);
+  showMute();
   // M mutes anywhere, also on the start screen and in the pause menu (input.onKey only
   // fires while playing).
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyM' || e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     audio.setMuted(!audio.isMuted);
     localStorage.setItem(MUTE_KEY, audio.isMuted ? '1' : '0');
+    showMute();
   });
 
   // Clock debug keys (plan M3), dev builds only; players use the time slider.
