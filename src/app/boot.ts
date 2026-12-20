@@ -16,6 +16,7 @@ import { createPauseMenu, createStartScreen } from './screens.ts';
 import { ChecklistPanel } from './checklistPanel.ts';
 import { patchFogIn } from '../render/fog.ts';
 import { Fires } from '../render/fires.ts';
+import { FogCards } from '../render/fogCards.ts';
 import { StageLights } from '../render/stage/lights.ts';
 import { parseFestivalTime } from '../content/time.ts';
 import { currentMilestone, parseChecks, resolveGoPlace, type GoWorld } from './checks.ts';
@@ -44,6 +45,11 @@ export async function boot(container: HTMLElement): Promise<void> {
   for (const region of registry.regions) renderer.addRegion(region, terrains.get(region.id)!);
   const fires = new Fires(registry.regions, (id) => terrains.get(id)!);
   renderer.scene.add(fires.group);
+  const fogCards = new FogCards(
+    registry.regions.flatMap((r) => r.areas.map((a) => ({ x: r.origin.x + a.center.x, z: r.origin.z + a.center.z, radius: a.radius }))),
+    (x, z) => terrains.get(config.player.region)!.heightAt(x, z),
+  );
+  renderer.scene.add(fogCards.group);
   const input = new KeyboardMouseInput(sink, renderer.canvas, (config.player.yaw_deg * Math.PI) / 180);
   // Input is sampled once per tick, right before the tick (fps-independent; one command per tick at most).
   const loop = new FixedLoop({ tickRate: config.sim.rate, maxTicksPerFrame: 5 }, (dt) => {
@@ -410,7 +416,10 @@ export async function boot(container: HTMLElement): Promise<void> {
     rimColor.copy(env.lighting.directional.color).multiplyScalar(Math.min(1.5, env.lighting.directional.intensity) * 0.35);
     figures.setRim(rimColor);
     figures.update(performance.now() / 1000, figureState, renderer.camera.position);
-    if (env.palette) post.update(env.palette);
+    if (env.palette) {
+      post.update(env.palette);
+      fogCards.update(performance.now() / 1000, env.sunElevation, env.palette.fogColor, env.palette.sunColor);
+    }
     stageLights?.update(dt, performance.now() / 1000, sim.current.stage, 1 - THREE.MathUtils.smoothstep(env.sunElevation, -8, 4), env.lighting.spots);
     fires.update(performance.now() / 1000, renderer.camera.position, env.lighting.points, 1 - THREE.MathUtils.smoothstep(env.sunElevation, -6, 6));
     if (!fogPatched) {
