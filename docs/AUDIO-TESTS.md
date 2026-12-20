@@ -46,7 +46,7 @@ elsewhere you face the stage. Go also sets the clock to the default speed.
 |---|-------|------|-----------|----|
 | V1 | Acts | M6 | Press N through the evening: at least 3 acts, each with its name on the sign ("On stage" / "Up next"), its own music and its band on the deck. | Sat 20:25 @ stage_front |
 | V2 | Band | M6 | The players hold the right instruments (guitars, bass, drum kit, keys, mic, horns, congas) and move on the beat. | Sat 21:10 @ stage_front |
-| V3 | Walking | M6 | At the default speed (24×), campers walk from the camps to the stage from 19:15 to 19:40 (the HUD's npcs lines show who is walking) without sliding their feet, and get round tents and the mix platform. | Sat 19:13 @ 0,110 > camp_west |
+| V3 | Walking | M6 | At 24× (Time slider in the pause menu), campers walk from the camps to the stage from 19:15 to 19:40 (the HUD's npcs lines show who is walking) without sliding their feet, and get round tents and the mix platform. | Sat 19:13 @ 0,110 > camp_west |
 | V4 | Dancers | M6 | Dancers in front of the stage move on the beat. | Sat 21:10 @ stage_front |
 | V5 | Bedtime | M6 | After 02:00 everyone lies beside their tent, at the default speed and at a fast slider speed (some may appear rather than walk at fast speeds). | Sun 02:05 @ tent_02 |
 | V6 | Chatter | M6 | The campfire-2 chat fades out when the talkers leave and Sunny's guitar stops when he goes to bed. | Sun 00:50 @ campfire_2 |

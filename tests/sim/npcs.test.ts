@@ -219,7 +219,7 @@ describe('M6 AC with base content', () => {
   };
 
   it('wanderers walk towards the stage area in the evening', async () => {
-    const { registry, sim } = await load();
+    const { registry, sim, sink } = await load();
     const front = area(registry, 'stage_front');
     const dist = () => {
       const d = sim.current.npcs.find((n) => n.id === 'dale')!;
@@ -227,6 +227,7 @@ describe('M6 AC with base content', () => {
     };
     const start = dist();
     // Clock scale 24 from Sat 19:00: Dale leaves at 19:15; run ~70 s of sim time.
+    sink.push({ type: 'setTimeScale', scale: 24, rampSeconds: 0 });
     for (let i = 0; i < 30 * 70; i++) sim.tick(1 / 30);
     const dale = sim.current.npcs.find((n) => n.id === 'dale')!;
     expect(dale.activity).toBe('watchStage');
@@ -280,7 +281,8 @@ describe('M6 review fixes', () => {
   });
 
   it('every seat and sleeping spot in base content is clear of obstacles and reached by walking (S4)', async () => {
-    const { registry, sim } = await load();
+    const { registry, sim, sink } = await load();
+    sink.push({ type: 'setTimeScale', scale: 24, rampSeconds: 0 });
     // Scale 24 from 19:00; run to 04:00 festival time (~22 min sim) with no jumps.
     const seen = new Map<string, boolean>();
     const end = parseFestivalTime('Sun 04:00');
