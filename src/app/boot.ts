@@ -377,7 +377,9 @@ export async function boot(container: HTMLElement): Promise<void> {
     // Dev "always day" (Y): light the world as at 13:00 of the current day; the clock runs on.
     const lightTime = alwaysDay ? Math.floor(festivalTime / 86400) * 86400 + 13 * 3600 : festivalTime;
     env.update(lightTime, renderer.three, renderer.camera, focus);
-    const clockText = formatFestivalTime(festivalTime) + (alwaysDay ? '  ☀ always day (Y)' : '');
+    const sc = sim.current.clock.scale1;
+    const speed = sc === 0 ? '  ⏸ stopped (O)' : sc !== config.clock.scale ? `  ×${Math.round(sc * 100) / 100}` : '';
+    const clockText = formatFestivalTime(festivalTime) + speed + (alwaysDay ? '  ☀ always day (Y)' : '');
     if (clockText !== clockHud.textContent) clockHud.textContent = clockText;
     // The listener follows the camera every frame.
     renderer.camera.updateMatrixWorld();
