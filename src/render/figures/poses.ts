@@ -371,10 +371,11 @@ function playHorn(t: number, p: PoseParams): Pose {
       ...base.rot,
       spine: [0.02 + 0.1 * lean, 0, 0],
       head: [-0.1 - 0.1 * lean, 0, 0],
-      shoulderL: [1.0, 0, 0.25],
-      shoulderR: [1.0, 0, -0.25],
-      elbowL: [1.75, 0, 0],
-      elbowR: [1.75, 0, 0],
+      // Upper arms forward and in, forearms up to the horn under the chin.
+      shoulderL: [0.9, 0, 0.35],
+      shoulderR: [0.9, 0, -0.35],
+      elbowL: [1.2, 0, 0],
+      elbowR: [1.2, 0, 0],
     },
   };
 }

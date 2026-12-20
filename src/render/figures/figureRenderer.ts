@@ -257,9 +257,13 @@ export class FigureRenderer {
         mesh.setMatrixAt(k, this.m);
         break;
       }
-      case 'horn':
-        this.attach(mesh, k, this.rig.frames.get('handR')!, 0.04, 0, 0, 1, 1, 1);
+      case 'horn': {
+        // From the mouth, forward (−Z) and 30° down, so it moves with the head.
+        this.local.makeRotationX(1.05).setPosition(0, r * 0.6, -r * 0.95);
+        this.m.multiplyMatrices(head, this.local).premultiply(this.world);
+        mesh.setMatrixAt(k, this.m);
         break;
+      }
       // Floor-standing instruments sit in front of the figure, in figure space.
       case 'drums':
         this.ground(mesh, k, -0.62);
@@ -362,7 +366,7 @@ function micStandGeometry(): THREE.BufferGeometry {
   return merge([base, pole, mic]);
 }
 
-/** A horn held at the mouth: a tube with a bell, pointing forward and down from the hand. */
+/** A horn: a tube with a bell along −Y from the mouthpiece (placed at the mouth). */
 function hornGeometry(): THREE.BufferGeometry {
   const tube = new THREE.CylinderGeometry(0.025, 0.02, 0.35, 6).translate(0, -0.17, 0);
   const bell = new THREE.CylinderGeometry(0.07, 0.025, 0.1, 8).translate(0, -0.38, 0);
