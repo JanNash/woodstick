@@ -1,6 +1,6 @@
 # Manual listening tests
 
-Current milestone: M6
+Current milestone: M7
 
 From plan §8.2. Run them in Firefox (plan §0.12) with closed-back headphones, with OS spatial audio (AirPods head
 tracking, Windows Sonic, Dolby Atmos for headphones) turned off, and with the master
@@ -50,3 +50,17 @@ elsewhere you face the stage. Go also sets the clock to the default speed (real 
 | V4 | Dancers | M6 | Dancers in front of the stage move on the beat. | Sat 21:10 @ stage_front |
 | V5 | Bedtime | M6 | After 02:00 everyone walks to their tent and lies down beside it, at real time and at a fast slider speed (at fast speeds some appear rather than walk). | Sun 02:05 @ tent_02 |
 | V6 | Chatter | M6 | The campfire-2 chat fades out when the talkers leave and Sunny's guitar stops when he goes to bed. | Sun 00:50 @ campfire_2 |
+
+## Visual checks (M7)
+
+Press **Y** first to turn off "always day" (dev); it's on by default.
+
+| # | Check | From | Pass when | Go |
+|---|-------|------|-----------|----|
+| V7 | Moods | M7 | 07:00, 13:00, 19:30 and 23:00 each look clearly different: misty and pale in the morning, neutral at midday, warm at dusk, cool and starry at night. | Sun 07:00 @ hillside > main_stage |
+| V8 | Stage beacon | M7 | At night the stage is the brightest thing you can see, from the hilltop and from the camps: bulbs glowing, four spot beams from the towers onto the band. | Sat 23:00 @ camp_west > main_stage |
+| V9 | Stage lights follow the show | M7 | At an act boundary (N) the spots drop to dim during changeover and come back up for the next act; nothing pops. | Sat 22:55 @ stage_front > main_stage |
+| V10 | Campfire | M7 | The fire has a flame, rising embers and a warm flickering glow on the ground and on the people sitting round it; it is not blown out white. | Sat 23:00 @ campfire_1 |
+| V11 | Fog and mist | M7 | Looking towards the sunset the haze is golden; at dawn low mist lies over the field; distant hills fade into the fog. | Sat 20:05 @ hillside > main_stage |
+| V12 | Shadows | M7 | At midday people, tents and towers cast shadows that don't shimmer when you walk. | Sun 13:00 @ stage_front |
+| V13 | Frame rate | M7 | Still 60 fps (F3 HUD) on the reference laptop at 23:00 in front of the stage and at a campfire. | Sat 23:00 @ stage_front > main_stage |

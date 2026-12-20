@@ -75,6 +75,7 @@ All from the BW pages for each act; members as listed for the Woodstock set.
 **Stage, fences, towers**
 - The plans called for a stage about **80 ft (24.4 m) on a side** [S15]. Another source gives it as 76 ft long with a **60 ft revolving turntable** [S25] (**Conflict**, minor).
 - The stage was ringed by **six speaker towers** with concrete footers [S15]. A wooden "Peace Fence" separated the stage from the crowd. Chain-link fencing joined it at the sides, ran perpendicular to West Shore Road and continued behind the stage [S15].
+- **Stage lighting:** Chip Monck, who built the staging and lighting, used **12 Super Trouper follow spots on four towers about 100 ft (30 m) from the stage**, chosen because a follow spot is weak at longer throws [S33][S34]. Talking to the tower operators was the hard part [S33]. The count and placement come mainly from one trade-press interview (PLSN), so a second source would help. The MVP puts one pooled spot light on each of four speaker towers; the bulb rows along the stage roof are an atmosphere choice, **unverified**.
 - Bill Hanley's sound system had loudspeaker arrays on towers going up the hill. Each tower had a high cluster (about 70 ft) for the middle and top of the hill and a low one for the near crowd [S26][S27]. **Conflict:** one outlet gives the towers as 27 ft tall [S28]. The mixing platform was about **75 ft (23 m)** from the stage [S27].
 - **West Shore Road ran directly behind the stage.** The **performers' area** (a large round pavilion tent on telephone poles, plus dressing tents) was on the far side of the road, linked to the stage by a **wooden footbridge over the road** [S15].
 - **Hurd Road:** today's monument stands at the junction of Hurd Road and West Shore Road, and "about 500 feet" (~150 m) east of it along West Shore Road you are directly behind the main stage [S29]. The Bethel Woods centre (200 Hurd Rd) is about 0.4 mi south of the monument on Hurd Road [S29]. **Derived:** Hurd Road ran north–south along the west side of the bowl and met West Shore Road near the field's north-west corner, about 150 m west of the stage.
@@ -152,6 +153,8 @@ All from the BW pages for each act; members as listed for the Woodstock set.
 - [S30] HISTORY.com, Woodstock: https://www.history.com/topics/1960s/woodstock
 - [S31] AccuWeather, "The Weather At Woodstock" and "Remembering Woodstock" (via search summaries; pages returned 403): https://www.accuweather.com/en/weather-blogs/weathermatrix/the-weather-at-woodstock/19593 , https://www.accuweather.com/en/weather-news/remembering-woodstock-3-days-of-peace-music-and-rain/1681311
 - [S32] Woodstock fandom wiki, free stage (secondary; Merry Pranksters/Hog Farm, Baez): https://woodstock.fandom.com/wiki/File:Free_stage05.jpg
+- [S33] PLSN, interview with Chip Monck on Woodstock lighting: https://plsn.com/?p=357508
+- [S34] Wikipedia, Chip Monck: https://en.wikipedia.org/wiki/Chip_Monck
 
 ## Open items
 - Get the 1969 festival plan from the CLR [S21] for the stage-to-hilltop distance, tower positions and the camping/Hog Farm locations.
