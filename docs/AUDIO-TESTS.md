@@ -12,7 +12,7 @@ plan §0.6): a strummed guitar, a band loop, chatter and fire crackle. Judge the
 spatial behaviour, not how good the sounds are.
 
 Start: `npm run dev`, click to enter. C opens a checklist of these tests for the current
-milestone (dev builds; Esc frees the mouse to tick; Go jumps to the test's time and place).
+milestone (dev builds; L frees the mouse to tick without pausing; Go jumps to the test's time and place).
 H (or F3) shows the debug HUD with the audio rows (distance, gain, LPF,
 active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar about
 5 m away and the stage about 140 m away.
@@ -29,7 +29,7 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 8 | Act change | M6 | The crossfade between acts is clean, with no clicks. | Sat 20:25 @ stage_front |
 | 9 | Mode switch | M10 | Headphones → speakers → (surround, if available) while sound is playing. No pops longer than 100 ms. On surround hardware, a source walking around is heard from each speaker in turn, and the test tone circle is correct. |  |
 | 10 | Browser matrix | — | Dropped: Firefox only (plan §0.12). |  |
-| 11 | Pause duck | M4 | Esc: everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. | Sat 19:00 @ campfire_1 |
+| 11 | Pause duck | M4 | P (or Esc): everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. | Sat 19:00 @ campfire_1 |
 | 12 | Volume | M4 | The Volume slider changes loudness smoothly (no zipper noise while dragging), and the setting survives a reload. The Time slider's setting also survives a reload. |  |
 | 13 | Attention focus | M4 | Next to the guitar, turn slowly towards it: the stage sinks back and gets duller over about a second; turn away and it returns. No pumping, and the fire crackle doesn't change. | Sat 19:00 @ campfire_1 |
 | 14 | Band in time | M6 | At an act, stand near the stage on the left, then on the right: the drummer's sticks and the strums match what you hear from both sides. | Sat 21:10 @ -20,8 |

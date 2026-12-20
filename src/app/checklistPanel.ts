@@ -37,7 +37,7 @@ export class ChecklistPanel {
     });
     const hint = document.createElement('div');
     hint.className = 'checklist-hint';
-    hint.textContent = 'Esc frees the mouse to tick · Go jumps there and resumes';
+    hint.textContent = 'L frees the mouse to tick · Go jumps there and looks again';
     head.append(title, this.select, this.count);
     this.el.append(head, hint, this.list);
     document.body.append(this.el);

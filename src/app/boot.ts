@@ -198,7 +198,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     input.onKey('BracketLeft', () => setScale(currentScale() / 2 < 0.125 ? 0 : currentScale() / 2));
     // G: 10× walking/running speed for getting around while debugging.
     input.onKey('KeyG', () => sink.push({ type: 'debugSpeed', factor: sim.current.player.speedFactor === 1 ? 10 : 1 }));
-    input.onKey('KeyP', () => {
+    input.onKey('KeyO', () => {
       if (currentScale() > 0) {
         scaleBeforePause = currentScale();
         setScale(0, 0.3);
@@ -250,22 +250,49 @@ export async function boot(container: HTMLElement): Promise<void> {
     audio.setVolume(v);
     localStorage.setItem(VOLUME_KEY, String(v));
   });
+  const showPause = () => {
+    mouseFree = false;
+    freeBadge.hidden = true;
+    setRunning(false);
+    pause.setMessage('Click Resume or press P to continue');
+    pause.setTimeScale(currentScale());
+    pause.show();
+  };
   document.addEventListener('pointerlockchange', () => {
-    if (entered && !isLocked(renderer.canvas)) {
-      setRunning(false);
-      pause.setMessage('Click Resume or press Esc to continue');
-      pause.setTimeScale(currentScale());
-      pause.show();
-      pausedAt = performance.now();
+    if (!entered || isLocked(renderer.canvas)) return;
+    if (mouseFree) freeBadge.hidden = false;
+    else showPause();
+  });
+  // P pauses and resumes (owner request: Esc twice also leaves full screen). L frees the
+  // mouse without pausing, e.g. to tick the checklist; L again or a click looks around
+  // again. Both are real key presses, so the browser allows taking the mouse back.
+  let mouseFree = false;
+  const freeBadge = document.createElement('div');
+  freeBadge.className = 'free-badge';
+  freeBadge.textContent = 'Mouse free · L or click to look';
+  freeBadge.hidden = true;
+  document.body.appendChild(freeBadge);
+  const lookAgain = async () => {
+    if (await requestLock(renderer.canvas)) {
+      mouseFree = false;
+      freeBadge.hidden = true;
+    }
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || !entered || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    if (e.code === 'KeyP') {
+      if (!pause.el.hidden) void tryEnter(pause);
+      else if (isLocked(renderer.canvas)) document.exitPointerLock();
+      else showPause(); // mouse already free
+    } else if (e.code === 'KeyL' && pause.el.hidden) {
+      if (isLocked(renderer.canvas)) {
+        mouseFree = true;
+        document.exitPointerLock();
+      } else void lookAgain();
     }
   });
-  // Esc in the pause menu resumes (owner request). Browsers may not count Esc as a gesture
-  // for mouse lock; then the menu says "Click to resume". The Esc that freed the mouse
-  // must not resume straight away, hence the short guard.
-  let pausedAt = 0;
-  window.addEventListener('keydown', (e) => {
-    if (e.code !== 'Escape' || e.repeat || !entered || pause.el.hidden || performance.now() - pausedAt < 400) return;
-    void tryEnter(pause);
+  renderer.canvas.addEventListener('click', () => {
+    if (mouseFree && pause.el.hidden) void lookAgain();
   });
 
   // Dev checklist (C), read from docs/AUDIO-TESTS.md (not in production builds).
@@ -297,6 +324,7 @@ export async function boot(container: HTMLElement): Promise<void> {
         input.pitch = 0;
       }
       if (!pause.el.hidden) void tryEnter(pause);
+      else if (mouseFree) void lookAgain();
     }, currentMilestone(checksDoc));
     toggleChecklist = () => panel.toggle();
   }
