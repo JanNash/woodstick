@@ -35,6 +35,26 @@ export class Lighting {
     }
   }
 
+  /**
+   * Stopgap until M7 (owner request): the three stage spots hang in front of the deck and
+   * light the band after sunset. M7 replaces this with the real stage lighting.
+   */
+  aimAtStage(x: number, z: number, deckY: number, facing: number): void {
+    // facing: yaw of the audience direction (the stage faces +Z at 0 rotation).
+    const fx = Math.sin(facing), fz = Math.cos(facing);
+    const rx = Math.cos(facing), rz = -Math.sin(facing);
+    this.spots.forEach((l, i) => {
+      const side = i - 1;
+      l.position.set(x + fx * 12 + rx * side * 7, deckY + 10, z + fz * 12 + rz * side * 7);
+      l.target.position.set(x + rx * side * 3, deckY + 1, z + fz * 1);
+      l.angle = Math.PI / 6;
+      l.distance = 0;
+      l.decay = 1.2;
+    });
+    this.stageAimed = true;
+  }
+  private stageAimed = false;
+
   get count(): number {
     return this.group.children.filter((o) => (o as THREE.Light).isLight).length;
   }
@@ -60,6 +80,10 @@ export class Lighting {
     this.hemisphere.color.setRGB(...p.ambientSky, THREE.SRGBColorSpace);
     this.hemisphere.groundColor.setRGB(...p.ambientGround, THREE.SRGBColorSpace);
     this.hemisphere.intensity = p.ambientIntensity;
+    if (this.stageAimed) {
+      const night = 1 - sunW;
+      for (const l of this.spots) l.intensity = 600 * night;
+    }
   }
 
   private readonly tmpDir = new THREE.Vector3();

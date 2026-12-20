@@ -40,6 +40,15 @@ export async function boot(container: HTMLElement): Promise<void> {
     sim.tick(dt);
   });
   const env = new Environment(renderer.scene, config);
+  {
+    const r = registry.regions.find((x) => x.props.some((p) => p.kind === 'stage'));
+    const st = r?.props.find((p) => p.kind === 'stage');
+    if (r && st) {
+      const h = 'box' in st.shape ? st.shape.box.h : 0;
+      const rot = (st.rot_deg * Math.PI) / 180;
+      env.lighting.aimAtStage(r.origin.x + st.at.x, r.origin.z + st.at.z, h, rot);
+    }
+  }
 
   // Audio (plan M4): sources from content; the context starts on the first click.
   let festivalTime = sim.festivalTime;
