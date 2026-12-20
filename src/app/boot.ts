@@ -5,6 +5,7 @@ import { KeyboardMouseInput } from '../input/keyboardMouse.ts';
 import { Renderer } from '../render/renderer.ts';
 import { LocalSink, SEATED, createSimFromContent, createTerrain, festivalTimeAt } from '../sim/index.ts';
 import { Environment } from '../render/environment.ts';
+import { installKeyHelp } from './keyHelp.ts';
 import { formatFestivalTime } from '../content/time.ts';
 import { FigureRenderer, type FigureState } from '../render/figures/figureRenderer.ts';
 import * as THREE from 'three';
@@ -154,6 +155,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   const hud = new DebugHud(playerRegion && stageProp ? { x: playerRegion.origin.x + stageProp.at.x, z: playerRegion.origin.z + stageProp.at.z } : undefined);
   // H (or F3) toggles the debug HUD, C the dev checklist: anywhere after entering, also in
   // the pause menu (input.onKey only fires while playing).
+  installKeyHelp(import.meta.env.DEV);
   let toggleChecklist: (() => void) | null = null;
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F3') e.preventDefault(); // "find" in Firefox

@@ -1,0 +1,57 @@
+/**
+ * "/" toggles a list of every key binding. Keep this list in step with the handlers in
+ * boot.ts and input/keyboardMouse.ts. Bindings use physical key positions (e.code), so on a
+ * non-QWERTY layout a letter may sit elsewhere (e.g. Y is where German keyboards have Z).
+ */
+interface Binding {
+  keys: string;
+  action: string;
+  dev?: boolean;
+}
+
+export const KEY_BINDINGS: readonly Binding[] = [
+  { keys: 'W A S D', action: 'Walk' },
+  { keys: 'Shift', action: 'Run' },
+  { keys: 'Mouse', action: 'Look around' },
+  { keys: 'Esc / P', action: 'Pause menu (time and volume sliders)' },
+  { keys: 'L', action: 'Free the mouse' },
+  { keys: 'M', action: 'Mute / unmute' },
+  { keys: 'H / F3', action: 'Debug HUD' },
+  { keys: '/', action: 'This list' },
+  { keys: 'T / ⇧T', action: 'Festival time +1 h / −1 h', dev: true },
+  { keys: 'N / ⇧N', action: 'Next / previous act start or end', dev: true },
+  { keys: '[ / ]', action: 'Halve / double the time speed', dev: true },
+  { keys: 'O', action: 'Stop / restart the clock', dev: true },
+  { keys: 'G', action: '10× walking speed', dev: true },
+  { keys: 'F', action: 'Fly mode (E or Space up, Q down)', dev: true },
+  { keys: 'Y', action: 'Always day (light as at 13:00)', dev: true },
+  { keys: 'B', action: '200 test figures (performance)', dev: true },
+  { keys: 'C', action: 'Manual-check list', dev: true },
+];
+
+export function installKeyHelp(dev: boolean): void {
+  const el = document.createElement('div');
+  el.className = 'key-help';
+  el.hidden = true;
+  const title = document.createElement('h2');
+  title.textContent = 'Keys';
+  const table = document.createElement('table');
+  for (const b of KEY_BINDINGS) {
+    if (b.dev && !dev) continue;
+    const tr = table.insertRow();
+    const k = tr.insertCell();
+    k.className = 'k';
+    k.textContent = b.keys;
+    tr.insertCell().textContent = b.action + (b.dev ? '  (dev)' : '');
+  }
+  el.append(title, table);
+  document.body.appendChild(el);
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+    // e.key, not e.code: "/" is Shift+7 on German layouts.
+    if (e.key === '/') {
+      e.preventDefault(); // Firefox quick find
+      el.hidden = !el.hidden;
+    } else if (e.key === 'Escape' && !el.hidden) el.hidden = true;
+  });
+}
