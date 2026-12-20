@@ -47,7 +47,7 @@ export class DebugHud {
     this.el.textContent = [
       `fps    ${this.fps.toFixed(0)}`,
       `pos    x ${b.x.toFixed(1)}  y ${b.y.toFixed(2)}  z ${b.z.toFixed(1)}`,
-      `speed  ${this.speed.toFixed(2)} m/s (horizontal)${sim.current.player.speedFactor !== 1 ? `  debug ×${sim.current.player.speedFactor}` : ''}`,
+      `speed  ${this.speed.toFixed(2)} m/s (horizontal)${sim.current.player.speedFactor !== 1 ? `  debug ×${sim.current.player.speedFactor}` : ''}${sim.current.player.flying ? '  FLYING (F lands, E/Q up/down)' : ''}`,
       ...(this.stage ? [`stage  ${Math.hypot(b.x - this.stage.x, b.z - this.stage.z).toFixed(1)} m (horizontal, to the stage centre)`] : []),
       `tick   ${sim.current.tick}${sim.current.paused ? '  (paused)' : ''}`,
       `time   ${formatFestivalTime(festivalTime)}  scale ${scaleLabel(Math.round(sim.current.clock.scale1 * 100) / 100)}`,

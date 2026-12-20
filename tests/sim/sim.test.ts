@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FixedLoop } from '../../src/core/loop.ts';
-import { LocalSink, Sim, type SimEvent } from '../../src/sim/index.ts';
+import { FLY_SPEED, LocalSink, Sim, type SimEvent } from '../../src/sim/index.ts';
 
 const makeSim = () => {
   const sink = new LocalSink();
@@ -87,5 +87,44 @@ describe('teleport (debug)', () => {
     const p = on.sim.current.player;
     expect(p.yaw).toBe(1);
     expect(Math.max(Math.abs(p.pos.x), Math.abs(p.pos.z))).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('fly mode (debug)', () => {
+  const make = (debug: boolean) => {
+    const sink = new LocalSink();
+    const wall = { kind: 'box' as const, id: 'w', x: 0, z: -5, hw: 5, hd: 0.5, cos: 1, sin: 0 };
+    const world = { terrain: { heightAt: () => 0, mudAt: () => 0 }, colliders: [wall], bounds: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 }, movement: { walkSpeed: 1.4, sprintSpeed: 3.5 }, playerRadius: 0.3, npcs: [], places: new Map() };
+    return { sink, sim: new Sim({ seed: 1, spawn: { x: 0, y: 0, z: 0 }, world, debug }, sink) };
+  };
+
+  it('is rejected outside debug builds', () => {
+    const { sim, sink } = make(false);
+    sink.push({ type: 'debugFly', on: true });
+    sim.tick(1 / 30);
+    expect(sim.current.player.flying).toBe(false);
+  });
+
+  it('rises, flies through obstacles, never goes underground, and lands outside them', () => {
+    const { sim, sink } = make(true);
+    sink.push({ type: 'debugFly', on: true });
+    sink.push({ type: 'move', forward: 0, right: 0, sprint: false, yaw: 0, pitch: 0, up: 1 });
+    for (let i = 0; i < 30; i++) sim.tick(1 / 30);
+    expect(sim.current.player.pos.y).toBeCloseTo(1.4 * FLY_SPEED, 1);
+    // Forward (−Z) through the wall at z = −5.
+    sink.push({ type: 'move', forward: 1, right: 0, sprint: false, yaw: 0, pitch: 0, up: -1 });
+    for (let i = 0; i < 30; i++) sim.tick(1 / 30);
+    expect(sim.current.player.pos.z).toBeLessThan(-5);
+    expect(sim.current.player.pos.y).toBeCloseTo(0, 6);
+    // Hover inside the wall, then land: pushed out of it.
+    sink.push({ type: 'teleport', x: 0, z: 0, yaw: 0 });
+    sink.push({ type: 'debugFly', on: true });
+    sink.push({ type: 'move', forward: 1, right: 0, sprint: false, yaw: 0, pitch: 0, up: 0 });
+    for (let i = 0; i < 26; i++) sim.tick(1 / 30);
+    sink.push({ type: 'move', forward: 0, right: 0, sprint: false, yaw: 0, pitch: 0, up: 0 });
+    sink.push({ type: 'debugFly', on: false });
+    sim.tick(1 / 30);
+    const z = sim.current.player.pos.z;
+    expect(z > -4.5 + 0.29 || z < -5.5 - 0.29).toBe(true);
   });
 });

@@ -199,6 +199,8 @@ export async function boot(container: HTMLElement): Promise<void> {
     input.onKey('BracketLeft', () => setScale(currentScale() / 2 < 0.125 ? 0 : currentScale() / 2));
     // G: 10× walking/running speed for getting around while debugging.
     input.onKey('KeyG', () => sink.push({ type: 'debugSpeed', factor: sim.current.player.speedFactor === 1 ? 10 : 1 }));
+    // F: fly mode (E/Space up, Q down, through everything); F again lands.
+    input.onKey('KeyF', () => sink.push({ type: 'debugFly', on: !sim.current.player.flying }));
     input.onKey('KeyO', () => {
       if (currentScale() > 0) {
         scaleBeforePause = currentScale();

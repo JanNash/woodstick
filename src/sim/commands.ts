@@ -4,7 +4,7 @@
  */
 export type Command =
   /** Held movement intent, applied every tick until replaced. forward/right in [-1, 1]. */
-  | { type: 'move'; forward: number; right: number; sprint: boolean; yaw: number; pitch: number }
+  | { type: 'move'; forward: number; right: number; sprint: boolean; yaw: number; pitch: number; up?: number }
   | { type: 'interact'; target: string }
   | { type: 'dialogueChoice'; idx: number }
   | { type: 'setPaused'; paused: boolean }
@@ -15,7 +15,9 @@ export type Command =
   /** Debug: multiply walking and running speed (dev builds only; the sim rejects it otherwise). */
   | { type: 'debugSpeed'; factor: number }
   /** Debug: put the player at (x, z) facing yaw (the F3 checklist's "Go"; dev builds only). */
-  | { type: 'teleport'; x: number; z: number; yaw: number };
+  | { type: 'teleport'; x: number; z: number; yaw: number }
+  /** Debug: fly mode on/off (dev builds only). */
+  | { type: 'debugFly'; on: boolean };
 
 export type CommandType = Command['type'];
 

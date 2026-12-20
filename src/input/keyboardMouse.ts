@@ -58,9 +58,11 @@ export class KeyboardMouseInput {
     const forward = active ? (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) : 0;
     const right = active ? (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) : 0;
     const sprint = active && (k.has('ShiftLeft') || k.has('ShiftRight'));
-    const cmd: Command = { type: 'move', forward, right, sprint, yaw: this.yaw, pitch: this.pitch };
+    // Up/down only matter in the dev fly mode: E or Space up, Q down.
+    const up = active ? (k.has('KeyE') || k.has('Space') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0) : 0;
+    const cmd: Command = { type: 'move', forward, right, sprint, yaw: this.yaw, pitch: this.pitch, up };
     // Send on intent change, and at least when look changed noticeably (sim needs yaw for direction).
-    const key = `${forward}|${right}|${sprint}|${this.yaw.toFixed(3)}|${this.pitch.toFixed(3)}`;
+    const key = `${forward}|${right}|${sprint}|${up}|${this.yaw.toFixed(3)}|${this.pitch.toFixed(3)}`;
     if (key !== this.lastSent) {
       this.lastSent = key;
       this.sink.push(cmd);

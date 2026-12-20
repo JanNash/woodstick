@@ -36,11 +36,14 @@ export interface SimOptions {
   /** Omitted: flat, unbounded ground with no obstacles (tests). */
   world?: SimWorldDef;
   clock?: { start: number; scale: number; maxScale: number };
-  /** Accept debug commands (jumpTime, debugSpeed, teleport). Dev builds only; a server keeps this off. */
+  /** Accept debug commands (jumpTime, debugSpeed, teleport, debugFly). Dev builds only; a server keeps this off. */
   debug?: boolean;
 }
 
 export const MAX_DEBUG_SPEED = 20;
+/** Fly mode moves this many times faster than walking or running. */
+export const FLY_SPEED = 4;
+const MAX_FLY_HEIGHT = 400;
 
 const FLAT_WORLD: SimWorldDef = {
   terrain: { heightAt: () => 0, mudAt: () => 0 },
@@ -109,9 +112,17 @@ export class Sim {
       // Sub-steps no longer than the player radius, so fast movement can't tunnel through thin obstacles.
       const step = (p.intent.sprint ? params.sprintSpeed : params.walkSpeed) * dt;
       const n = Math.max(1, Math.ceil(step / this.world.playerRadius));
-      for (let k = 0; k < n; k++) {
-        stepMovement(p.pos, p.intent, p.yaw, dt / n, params);
-        this.placePlayer();
+      if (p.flying) {
+        // Fly mode: FLY_SPEED × faster, straight through everything, never below the ground.
+        const fly = { walkSpeed: params.walkSpeed * FLY_SPEED, sprintSpeed: params.sprintSpeed * FLY_SPEED };
+        stepMovement(p.pos, p.intent, p.yaw, dt, fly);
+        p.pos.y += (p.intent.up ?? 0) * (p.intent.sprint ? fly.sprintSpeed : fly.walkSpeed) * dt;
+        p.pos.y = Math.min(MAX_FLY_HEIGHT, Math.max(this.world.terrain.heightAt(p.pos.x, p.pos.z), p.pos.y));
+      } else {
+        for (let k = 0; k < n; k++) {
+          stepMovement(p.pos, p.intent, p.yaw, dt / n, params);
+          this.placePlayer();
+        }
       }
     }
     // NPCs follow festival time (which a jump can move even while paused) and walk in sim time.
@@ -160,7 +171,7 @@ export class Sim {
           return { id, status: 'rejected', reason: 'non-finite move values' };
         }
         // Accepted while paused too; it just produces no movement until unpaused.
-        p.intent = { forward: clamp(cmd.forward, -1, 1), right: clamp(cmd.right, -1, 1), sprint: cmd.sprint };
+        p.intent = { forward: clamp(cmd.forward, -1, 1), right: clamp(cmd.right, -1, 1), sprint: cmd.sprint, up: Number.isFinite(cmd.up) ? clamp(cmd.up!, -1, 1) : 0 };
         p.yaw = cmd.yaw;
         p.pitch = clamp(cmd.pitch, -MAX_PITCH, MAX_PITCH);
         return { id, status: 'applied' };
@@ -170,12 +181,19 @@ export class Sim {
         if (!Number.isFinite(cmd.factor) || cmd.factor < 1 || cmd.factor > MAX_DEBUG_SPEED) return { id, status: 'rejected', reason: 'invalid speed factor' };
         p.speedFactor = cmd.factor;
         return { id, status: 'applied' };
+      case 'debugFly':
+        if (!this.debug) return { id, status: 'rejected', reason: 'debug commands are disabled' };
+        p.flying = cmd.on;
+        // Landing: back onto the ground, out of anything flown into.
+        if (!cmd.on) this.placePlayer();
+        return { id, status: 'applied' };
       case 'teleport':
         if (!this.debug) return { id, status: 'rejected', reason: 'debug commands are disabled' };
         if (![cmd.x, cmd.z, cmd.yaw].every(Number.isFinite)) return { id, status: 'rejected', reason: 'invalid position' };
         p.pos.x = cmd.x;
         p.pos.z = cmd.z;
         p.yaw = cmd.yaw;
+        p.flying = false;
         this.placePlayer();
         return { id, status: 'applied' };
       case 'setPaused':
