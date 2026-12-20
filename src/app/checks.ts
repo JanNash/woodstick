@@ -13,11 +13,22 @@ export interface Check {
   go: GoSpec | null;
 }
 
-/** "Sat 20:25 @ stage_front", "Sun 02:05", "@ 12,-4". */
+/** "Sat 20:25 @ stage_front", "Sun 02:05", "@ 12,-4", "@ 0,110 > camp_west" (face camp_west). */
 export interface GoSpec {
   time: string | null;
-  place: { id: string } | { x: number; z: number } | null;
+  place: GoPlace | null;
+  /** What to face instead of the default (the prop, or the stage). */
+  face?: GoPlace | null;
 }
+
+export type GoPlace = { id: string } | { x: number; z: number };
+
+const parsePlace = (text: string): GoPlace | null => {
+  const t = text.trim();
+  if (!t) return null;
+  const m = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(t);
+  return m ? { x: Number(m[1]), z: Number(m[2]) } : { id: t };
+};
 
 const cells = (line: string): string[] =>
   line
@@ -54,14 +65,13 @@ export function parseChecks(markdown: string): Check[] {
 export function parseGo(text: string): GoSpec | null {
   const s = text.trim();
   if (s === '' || s === '—' || s === '-') return null;
-  const [timePart, placePart] = s.includes('@') ? s.split('@').map((x) => x.trim()) : [s, ''];
+  const [timePart, rest] = s.includes('@') ? s.split('@').map((x) => x.trim()) : [s, ''];
   const time = timePart ? timePart : null;
-  let place: GoSpec['place'] = null;
-  if (placePart) {
-    const m = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(placePart);
-    place = m ? { x: Number(m[1]), z: Number(m[2]) } : { id: placePart };
-  }
-  return time || place ? { time, place } : null;
+  const [placePart, facePart] = (rest ?? '').split('>').map((x) => x.trim());
+  const place = parsePlace(placePart ?? '');
+  const face = parsePlace(facePart ?? '');
+  if (!time && !place) return null;
+  return face ? { time, place, face } : { time, place };
 }
 
 export interface GoWorld {
@@ -78,17 +88,28 @@ const yawTowards = (a: { x: number; z: number }, b: { x: number; z: number }) =>
 
 /**
  * Where the player stands for a Go place: 4 m south of a prop facing it, at an area's centre
- * or a coordinate facing the stage. Null when the id is unknown.
+ * or a coordinate facing the stage; `face` overrides what to face. Null when an id is unknown.
  */
-export function resolveGoPlace(place: NonNullable<GoSpec['place']>, world: GoWorld): { x: number; z: number; yaw: number } | null {
-  if ('id' in place) {
-    const prop = world.prop(place.id);
-    if (prop) return { x: prop.x, z: prop.z + 4, yaw: 0 };
-    const area = world.area(place.id);
-    if (!area) return null;
-    return { ...area, yaw: world.stage ? yawTowards(area, world.stage) : 0 };
+export function resolveGoPlace(place: GoPlace, world: GoWorld, face: GoPlace | null = null): { x: number; z: number; yaw: number } | null {
+  const at = (p: GoPlace) => ('id' in p ? (world.prop(p.id) ?? world.area(p.id)) : p);
+  let stand: { x: number; z: number };
+  let target: { x: number; z: number } | null;
+  if ('id' in place && world.prop(place.id)) {
+    const prop = world.prop(place.id)!;
+    stand = { x: prop.x, z: prop.z + 4 };
+    target = prop;
+  } else {
+    const a = at(place);
+    if (!a) return null;
+    stand = { x: a.x, z: a.z };
+    target = world.stage;
   }
-  return { ...place, yaw: world.stage ? yawTowards(place, world.stage) : 0 };
+  if (face) {
+    const f = at(face);
+    if (!f) return null;
+    target = f;
+  }
+  return { ...stand, yaw: target ? yawTowards(stand, target) : 0 };
 }
 
 /** Milestones that have checks, in order (M4, M5, …). */

@@ -22,6 +22,7 @@ describe('checks from AUDIO-TESTS.md', () => {
     expect(parseGo('')).toBeNull();
     expect(parseGo('Sun 02:05')).toEqual({ time: 'Sun 02:05', place: null });
     expect(parseGo('@ -3.5, 12')).toEqual({ time: null, place: { x: -3.5, z: 12 } });
+    expect(parseGo('Sat 19:13 @ 0,110 > camp_west')).toEqual({ time: 'Sat 19:13', place: { x: 0, z: 110 }, face: { id: 'camp_west' } });
   });
 
   it('every Go time parses and every Go place exists in base content', async () => {
@@ -41,16 +42,19 @@ describe('checks from AUDIO-TESTS.md', () => {
     for (const c of parseChecks(doc)) {
       if (!c.go) continue;
       if (c.go.time) expect(Number.isFinite(parseFestivalTime(c.go.time)), c.id).toBe(true);
-      if (c.go.place) expect(resolveGoPlace(c.go.place, world), c.id).not.toBeNull();
+      if (c.go.place) expect(resolveGoPlace(c.go.place, world, c.go.face ?? null), c.id).not.toBeNull();
     }
   });
 
   it('stands south of a prop facing it, and faces the stage elsewhere', () => {
     const world: GoWorld = { prop: (id) => (id === 'p' ? { x: 5, z: 5 } : undefined), area: () => undefined, stage: { x: 0, z: 0 } };
-    expect(resolveGoPlace({ id: 'p' }, world)).toEqual({ x: 5, z: 9, yaw: 0 });
+    expect(resolveGoPlace({ id: 'p' }, world)).toMatchObject({ x: 5, z: 9 });
+    expect(resolveGoPlace({ id: 'p' }, world)!.yaw).toBeCloseTo(0);
     const at = resolveGoPlace({ x: 0, z: 10 }, world)!;
     // Facing -Z (north) towards the stage: yaw 0.
     expect(at.yaw).toBeCloseTo(0);
     expect(resolveGoPlace({ id: 'nope' }, world)).toBeNull();
+    // Facing south (+Z) towards a point: yaw π.
+    expect(Math.abs(resolveGoPlace({ x: 0, z: 0 }, world, { x: 0, z: 10 })!.yaw)).toBeCloseTo(Math.PI);
   });
 });

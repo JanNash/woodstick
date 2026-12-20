@@ -319,8 +319,13 @@ export async function boot(container: HTMLElement): Promise<void> {
       stage: playerRegion && stageProp ? { x: playerRegion.origin.x + stageProp.at.x, z: playerRegion.origin.z + stageProp.at.z } : null,
     };
     const panel = new ChecklistPanel(parseChecks(checksDoc), (check) => {
-      if (check.go?.time) sink.push({ type: 'jumpTime', seconds: parseFestivalTime(check.go.time) - sim.festivalTime });
-      const at = check.go?.place ? resolveGoPlace(check.go.place, goWorld) : null;
+      if (check.go?.time) {
+        sink.push({ type: 'jumpTime', seconds: parseFestivalTime(check.go.time) - sim.festivalTime });
+        // Checks are written for the default speed (NPCs appear rather than walk when fast).
+        setScale(config.clock.scale, 0);
+        localStorage.setItem(TIME_KEY, String(config.clock.scale));
+      }
+      const at = check.go?.place ? resolveGoPlace(check.go.place, goWorld, check.go.face ?? null) : null;
       if (at) {
         sink.push({ type: 'teleport', ...at });
         input.yaw = at.yaw;
