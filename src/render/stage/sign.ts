@@ -53,7 +53,13 @@ export class StageSign {
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
     const geo = new THREE.PlaneGeometry(w * 0.97, boardH * 0.95).translate(0, boardY, d / 2 + 0.004);
-    this.mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: this.texture }));
+    this.mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+      map: this.texture,
+      // Lit as if by a lamp, so it stays readable at night; no extra light (constant light count).
+      emissive: 0xffffff,
+      emissiveMap: this.texture,
+      emissiveIntensity: 0.55,
+    }));
     this.mesh.name = 'stage-sign';
     this.mesh.position.copy(position);
     this.mesh.rotation.y = rotY;
