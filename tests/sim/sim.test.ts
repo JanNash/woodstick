@@ -66,3 +66,26 @@ describe('Event delivery', () => {
     expect(sim.events.drain()).toHaveLength(0);
   });
 });
+
+describe('teleport (debug)', () => {
+  it('moves the player in debug builds only, and keeps it out of obstacles', async () => {
+    const { Sim, LocalSink } = await import('../../src/sim/index.ts');
+    const wall = { kind: 'box' as const, id: 'w', x: 0, z: 0, hw: 2, hd: 2, cos: 1, sin: 0 };
+    const make = (debug: boolean) => {
+      const sink = new LocalSink();
+      const world = { terrain: { heightAt: () => 0, mudAt: () => 0 }, colliders: [wall], bounds: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 }, movement: { walkSpeed: 1.4, sprintSpeed: 3.5 }, playerRadius: 0.3, npcs: [], places: new Map() };
+      const sim = new Sim({ seed: 1, spawn: { x: 10, y: 0, z: 10 }, world, debug }, sink);
+      return { sim, sink };
+    };
+    const off = make(false);
+    off.sink.push({ type: 'teleport', x: 20, z: 20, yaw: 1 });
+    off.sim.tick(1 / 30);
+    expect(off.sim.current.player.pos.x).toBe(10);
+    const on = make(true);
+    on.sink.push({ type: 'teleport', x: 0, z: 1, yaw: 1 });
+    on.sim.tick(1 / 30);
+    const p = on.sim.current.player;
+    expect(p.yaw).toBe(1);
+    expect(Math.max(Math.abs(p.pos.x), Math.abs(p.pos.z))).toBeGreaterThanOrEqual(2);
+  });
+});

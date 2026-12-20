@@ -38,3 +38,15 @@ const CLOSED: StageState = { phase: 'closed', act: null, prev: null };
 export function sortActs<T extends ActDef>(acts: readonly T[]): T[] {
   return [...acts].sort((a, b) => a.from - b.from);
 }
+
+/**
+ * The next time after t at which the stage changes (an act starts or ends), or null after
+ * the last act. Used by the dev "next act" key.
+ */
+export function nextStageBoundary(acts: readonly ActDef[], t: number): number | null {
+  let best: number | null = null;
+  for (const a of acts) {
+    for (const b of [a.from, a.to]) if (b > t + 1e-6 && (best === null || b < best)) best = b;
+  }
+  return best;
+}

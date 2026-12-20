@@ -13,7 +13,9 @@ export type Command =
   /** Debug: move festival time (e.g. "T" = +3600). Dev builds only; the sim rejects it otherwise. */
   | { type: 'jumpTime'; seconds: number }
   /** Debug: multiply walking and running speed (dev builds only; the sim rejects it otherwise). */
-  | { type: 'debugSpeed'; factor: number };
+  | { type: 'debugSpeed'; factor: number }
+  /** Debug: put the player at (x, z) facing yaw (the F3 checklist's "Go"; dev builds only). */
+  | { type: 'teleport'; x: number; z: number; yaw: number };
 
 export type CommandType = Command['type'];
 

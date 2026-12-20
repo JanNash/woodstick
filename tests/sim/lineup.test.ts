@@ -78,3 +78,17 @@ describe('stage events (M6 review S2)', () => {
     expect(ev.filter((e) => e.type === 'stageChanged')).toHaveLength(1);
   });
 });
+
+describe('nextStageBoundary', () => {
+  it('finds the next act start or end, and null after the last', async () => {
+    const { nextStageBoundary } = await import('../../src/sim/systems/lineup.ts');
+    const acts = [
+      { id: 'a', from: t('Sat 19:00'), to: t('Sat 20:00') },
+      { id: 'b', from: t('Sat 20:30'), to: t('Sat 22:00') },
+    ];
+    expect(nextStageBoundary(acts, t('Sat 18:00'))).toBe(t('Sat 19:00'));
+    expect(nextStageBoundary(acts, t('Sat 19:00'))).toBe(t('Sat 20:00'));
+    expect(nextStageBoundary(acts, t('Sat 20:10'))).toBe(t('Sat 20:30'));
+    expect(nextStageBoundary(acts, t('Sat 22:00'))).toBeNull();
+  });
+});

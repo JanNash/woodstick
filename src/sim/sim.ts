@@ -36,7 +36,7 @@ export interface SimOptions {
   /** Omitted: flat, unbounded ground with no obstacles (tests). */
   world?: SimWorldDef;
   clock?: { start: number; scale: number; maxScale: number };
-  /** Accept debug commands (debugSpeed). Dev builds only; a server keeps this off. */
+  /** Accept debug commands (jumpTime, debugSpeed, teleport). Dev builds only; a server keeps this off. */
   debug?: boolean;
 }
 
@@ -169,6 +169,14 @@ export class Sim {
         if (!this.debug) return { id, status: 'rejected', reason: 'debug commands are disabled' };
         if (!Number.isFinite(cmd.factor) || cmd.factor < 1 || cmd.factor > MAX_DEBUG_SPEED) return { id, status: 'rejected', reason: 'invalid speed factor' };
         p.speedFactor = cmd.factor;
+        return { id, status: 'applied' };
+      case 'teleport':
+        if (!this.debug) return { id, status: 'rejected', reason: 'debug commands are disabled' };
+        if (![cmd.x, cmd.z, cmd.yaw].every(Number.isFinite)) return { id, status: 'rejected', reason: 'invalid position' };
+        p.pos.x = cmd.x;
+        p.pos.z = cmd.z;
+        p.yaw = cmd.yaw;
+        this.placePlayer();
         return { id, status: 'applied' };
       case 'setPaused':
         if (this.state.paused !== cmd.paused) {
