@@ -28,6 +28,18 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 11 | Pause duck | M4 | Esc: everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. |
 | 12 | Volume | M4 | The Volume slider changes loudness smoothly (no zipper noise while dragging), and the setting survives a reload. The Time slider's setting also survives a reload. |
 | 13 | Attention focus | M4 | Next to the guitar, turn slowly towards it: the stage sinks back and gets duller over about a second; turn away and it returns. No pumping, and the fire crackle doesn't change. |
+| 14 | Band in time | M6 | At an act, stand near the stage on the left, then on the right: the drummer's sticks and the strums match what you hear from both sides. |
 
 The "From" column is the milestone that makes the test possible. Tests from later
 milestones are skipped until then.
+
+## Visual checks (M6)
+
+| # | Check | Pass when |
+|---|-------|-----------|
+| V1 | Acts | Press T through the evening: at least 3 acts, each with its name on the sign ("On stage" / "Up next"), its own music and its band on the deck. |
+| V2 | Band | The players hold the right instruments (guitars, bass, drum kit, keys, mic, horns, congas) and move on the beat. |
+| V3 | Walking | Campers walking to the stage around 19:15–19:40 don't slide their feet and get round tents and the mix platform. |
+| V4 | Dancers | Dancers in front of the stage move on the beat. |
+| V5 | Bedtime | After 02:00 everyone lies beside their tent, at the default speed and at a fast slider speed (some may appear rather than walk at fast speeds). |
+| V6 | Chatter | The campfire-2 chat fades out when the talkers leave and Sunny's guitar stops when he goes to bed. |
