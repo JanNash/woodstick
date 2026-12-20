@@ -37,7 +37,7 @@ export class Lighting {
 
   /**
    * Stopgap until M7 (owner request): the three stage spots hang in front of the deck and
-   * light the band after sunset. M7 replaces this with the real stage lighting.
+   * light the band, always on (owner request). M7 replaces this with the real stage lighting.
    */
   aimAtStage(x: number, z: number, deckY: number, facing: number): void {
     // facing: yaw of the audience direction (the stage faces +Z at 0 rotation).
@@ -81,8 +81,8 @@ export class Lighting {
     this.hemisphere.groundColor.setRGB(...p.ambientGround, THREE.SRGBColorSpace);
     this.hemisphere.intensity = p.ambientIntensity;
     if (this.stageAimed) {
-      const night = 1 - sunW;
-      for (const l of this.spots) l.intensity = 600 * night;
+      // Always on (owner request); M7 replaces this stopgap.
+      for (const l of this.spots) l.intensity = 600;
     }
   }
 
