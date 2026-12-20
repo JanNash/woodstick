@@ -12,6 +12,15 @@ html, body { margin: 0; height: 100%; background: #0d0a08; color: #f1e6d0; font-
 .error-overlay button { margin-top: 1.5rem; font: inherit; padding: 0.4rem 1rem; cursor: pointer; }
 .debug-hud { position: fixed; top: 8px; left: 8px; z-index: 5; font: 12px/1.4 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.55); padding: 6px 8px; white-space: pre; pointer-events: none; }
 .overlay.pause { cursor: default; }
+.checklist { position: fixed; top: 48px; right: 8px; z-index: 12; width: 26rem; max-height: calc(100vh - 56px); overflow-y: auto; font: 12px/1.4 system-ui, sans-serif; color: #f3ead8; background: rgba(0, 0, 0, 0.7); padding: 8px 10px; border-radius: 6px; text-align: left; }
+.checklist[hidden] { display: none; }
+.checklist-head { display: flex; gap: 0.6rem; align-items: center; }
+.checklist-head span { margin-left: auto; opacity: 0.8; }
+.checklist-hint { opacity: 0.65; margin: 2px 0 6px; }
+.checklist-row { display: flex; gap: 0.5rem; align-items: flex-start; padding: 4px 2px; border-top: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; }
+.checklist-row span { flex: 1; }
+.checklist-row input:checked + span { opacity: 0.5; text-decoration: line-through; }
+.checklist-row button { font: inherit; cursor: pointer; background: #f4b860; color: #1a120b; border: none; border-radius: 3px; padding: 1px 8px; }
 .overlay-body { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 .overlay button.resume { font: inherit; font-size: 1.3rem; padding: 0.5rem 2.2rem; cursor: pointer; background: #f4b860; color: #1a120b; border: none; border-radius: 4px; }
 .overlay .setting { display: flex; align-items: center; gap: 0.8rem; cursor: default; }

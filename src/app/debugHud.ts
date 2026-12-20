@@ -34,9 +34,13 @@ export class DebugHud {
   toggle(): void {
     this.visible = !this.visible;
     this.el.hidden = !this.visible;
+    this.onToggle(this.visible);
   }
 
-  update(dt: number, sim: Sim, festivalTime: number, sunElevation: number, audio: () => AudioDebug, figures: { count: number; updated: number; ms: number; calls: number }): void {
+  /** Shown/hidden together with the HUD (the dev checklist). */
+  onToggle: (visible: boolean) => void = () => {};
+
+  update(dt: number, sim: Sim, festivalTime: number, sunElevation: number, audio: () => AudioDebug, figures: { count: number; updated: number; ms: number; calls: number }, stageLine = ''): void {
     if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     const a = sim.previous.player.pos;
     const b = sim.current.player.pos;
@@ -52,10 +56,26 @@ export class DebugHud {
       `tick   ${sim.current.tick}${sim.current.paused ? '  (paused)' : ''}`,
       `time   ${formatFestivalTime(festivalTime)}  scale ${scaleLabel(Math.round(sim.current.clock.scale1 * 100) / 100)}`,
       `sun    ${sunElevation.toFixed(1)}°  phase ${dominantPhase(phaseWeights(festivalTime))}`,
+      ...(stageLine ? [`act    ${stageLine}`] : []),
+      ...npcLines(sim, b),
       `render ${figures.calls} draw calls  figures ${figures.count} (${figures.updated} posed, ${figures.ms.toFixed(2)} ms)`,
       ...audioLines(audio()),
     ].join('\n');
   }
+}
+
+/** The nearest present NPCs: activity, walking or still, distance. */
+function npcLines(sim: Sim, p: { x: number; z: number }): string[] {
+  const near = sim.current.npcs
+    .filter((n) => n.present)
+    .map((n) => ({ n, d: Math.hypot(n.pos.x - p.x, n.pos.z - p.z) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 5);
+  const absent = sim.current.npcs.length - sim.current.npcs.filter((n) => n.present).length;
+  return [
+    `npcs   ${sim.current.npcs.length - absent} present, ${absent} away; nearest:`,
+    ...near.map(({ n, d }) => `  ${n.id.padEnd(10)} ${n.activity.padEnd(11)} ${n.moving ? 'walking' : 'still  '} ${d.toFixed(1).padStart(6)} m`),
+  ];
 }
 
 function audioLines(a: AudioDebug): string[] {

@@ -1,5 +1,7 @@
 # Manual listening tests
 
+Current milestone: M6
+
 From plan §8.2. Run them in Firefox (plan §0.12) with closed-back headphones, with OS spatial audio (AirPods head
 tracking, Windows Sonic, Dolby Atmos for headphones) turned off, and with the master
 volume at a fixed level (pause menu → Volume, 80 %). Each test is pass/fail. Note the
@@ -9,7 +11,9 @@ Until real recordings arrive, the sounds are generated placeholders (`npm run ge
 plan §0.6): a strummed guitar, a band loop, chatter and fire crackle. Judge the
 spatial behaviour, not how good the sounds are.
 
-Start: `npm run dev`, click to enter, F3 shows the audio rows (distance, gain, LPF,
+Start: `npm run dev`, click to enter. F3 shows the debug HUD and, in dev builds, a
+checklist of these tests for the current milestone (Esc frees the mouse to tick; Go jumps
+to the test's time and place). It also shows the audio rows (distance, gain, LPF,
 active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar about
 5 m away and the stage about 140 m away.
 
@@ -39,7 +43,7 @@ metres). At a prop you stand 4 m south of it facing it; elsewhere you face the s
 
 | # | Check | From | Pass when | Go |
 |---|-------|------|-----------|----|
-| V1 | Acts | M6 | Press T through the evening: at least 3 acts, each with its name on the sign ("On stage" / "Up next"), its own music and its band on the deck. | Sat 20:25 @ stage_front |
+| V1 | Acts | M6 | Press N through the evening: at least 3 acts, each with its name on the sign ("On stage" / "Up next"), its own music and its band on the deck. | Sat 20:25 @ stage_front |
 | V2 | Band | M6 | The players hold the right instruments (guitars, bass, drum kit, keys, mic, horns, congas) and move on the beat. | Sat 21:10 @ stage_front |
 | V3 | Walking | M6 | Campers walking to the stage around 19:15–19:40 don't slide their feet and get round tents and the mix platform. | Sat 19:10 @ hillside |
 | V4 | Dancers | M6 | Dancers in front of the stage move on the beat. | Sat 21:10 @ stage_front |

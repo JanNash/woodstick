@@ -11,6 +11,10 @@ import { DebugHud } from './debugHud.ts';
 import { startFrameDriver } from './frameDriver.ts';
 import { isLocked, requestLock } from './pointerLock.ts';
 import { createPauseMenu, createStartScreen } from './screens.ts';
+import { ChecklistPanel } from './checklistPanel.ts';
+import { parseFestivalTime } from '../content/time.ts';
+import { currentMilestone, parseChecks, resolveGoPlace, type GoWorld } from './checks.ts';
+import { nextStageBoundary, type ActDef } from '../sim/systems/lineup.ts';
 import { loadBrowserContent } from './content.ts';
 import { StageView } from './stage.ts';
 import { buildSourceDefs, resolveAudio, type NpcAudioView } from './audioSources.ts';
@@ -141,6 +145,15 @@ export async function boot(container: HTMLElement): Promise<void> {
   const stageProp = playerRegion?.props.find((p) => p.kind === 'stage');
   const hud = new DebugHud(playerRegion && stageProp ? { x: playerRegion.origin.x + stageProp.at.x, z: playerRegion.origin.z + stageProp.at.z } : undefined);
   input.onKey('F3', () => hud.toggle());
+  const actDefs: ActDef[] = [...stage.acts.values()].map((a) => ({ id: a.id, from: parseFestivalTime(a.from), to: parseFestivalTime(a.to) }));
+  const stageLine = (): string => {
+    const st = sim.current.stage;
+    const next = nextStageBoundary(actDefs, sim.festivalTime);
+    const left = next === null ? '' : `, ${Math.round((next - sim.festivalTime) / 60)} min left`;
+    if (st.phase === 'act' && st.act) return `${registry.actName(st.act)} on stage${left}`;
+    if (st.phase === 'changeover' && st.act) return `changeover, ${registry.actName(st.act)} next${left}`;
+    return 'closed';
+  };
   // M mutes/unmutes everything (kept across reloads); the volume setting is untouched.
   const MUTE_KEY = 'woodstick.muted';
   audio.setMuted(localStorage.getItem(MUTE_KEY) === '1');
@@ -167,6 +180,11 @@ export async function boot(container: HTMLElement): Promise<void> {
   const setScale = (scale: number, ramp = 0.4) => sink.push({ type: 'setTimeScale', scale, rampSeconds: ramp });
   if (import.meta.env.DEV) {
     input.onKey('KeyT', () => sink.push({ type: 'jumpTime', seconds: 3600 }));
+    // N: to the next act start or end (1 s past it).
+    input.onKey('KeyN', () => {
+      const next = nextStageBoundary(actDefs, sim.festivalTime);
+      if (next !== null) sink.push({ type: 'jumpTime', seconds: next + 1 - sim.festivalTime });
+    });
     input.onKey('BracketRight', () => setScale(Math.min(config.clock.max_scale, Math.max(1, currentScale() * 2))));
     // Halving stops at 1/8 real time; one more press pauses the clock.
     input.onKey('BracketLeft', () => setScale(currentScale() / 2 < 0.125 ? 0 : currentScale() / 2));
@@ -227,11 +245,53 @@ export async function boot(container: HTMLElement): Promise<void> {
   document.addEventListener('pointerlockchange', () => {
     if (entered && !isLocked(renderer.canvas)) {
       setRunning(false);
-      pause.setMessage('Click Resume to continue');
+      pause.setMessage('Click Resume or press Esc to continue');
       pause.setTimeScale(currentScale());
       pause.show();
+      pausedAt = performance.now();
     }
   });
+  // Esc in the pause menu resumes (owner request). Browsers may not count Esc as a gesture
+  // for mouse lock; then the menu says "Click to resume". The Esc that freed the mouse
+  // must not resume straight away, hence the short guard.
+  let pausedAt = 0;
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || e.repeat || !entered || pause.el.hidden || performance.now() - pausedAt < 400) return;
+    void tryEnter(pause);
+  });
+
+  // Dev checklist beside the F3 HUD, read from docs/AUDIO-TESTS.md (not in production builds).
+  if (import.meta.env.DEV) {
+    const { default: checksDoc } = await import('../../docs/AUDIO-TESTS.md?raw');
+    const goWorld: GoWorld = {
+      prop: (id) => {
+        for (const r of registry.regions) {
+          const p = r.props.find((x) => x.id === id);
+          if (p) return { x: r.origin.x + p.at.x, z: r.origin.z + p.at.z };
+        }
+        return undefined;
+      },
+      area: (id) => {
+        for (const r of registry.regions) {
+          const a = r.areas.find((x) => x.id === id);
+          if (a) return { x: r.origin.x + a.center.x, z: r.origin.z + a.center.z };
+        }
+        return undefined;
+      },
+      stage: playerRegion && stageProp ? { x: playerRegion.origin.x + stageProp.at.x, z: playerRegion.origin.z + stageProp.at.z } : null,
+    };
+    const panel = new ChecklistPanel(parseChecks(checksDoc), (check) => {
+      if (check.go?.time) sink.push({ type: 'jumpTime', seconds: parseFestivalTime(check.go.time) - sim.festivalTime });
+      const at = check.go?.place ? resolveGoPlace(check.go.place, goWorld) : null;
+      if (at) {
+        sink.push({ type: 'teleport', ...at });
+        input.yaw = at.yaw;
+        input.pitch = 0;
+      }
+      if (!pause.el.hidden) void tryEnter(pause);
+    }, currentMilestone(checksDoc));
+    hud.onToggle = (v) => (panel.visible = v);
+  }
 
   // Dev hook for acceptance checks (audioContext.state, pointer lock) from the console.
   if (import.meta.env.DEV) {
@@ -270,6 +330,6 @@ export async function boot(container: HTMLElement): Promise<void> {
     figures.setRim(rimColor);
     figures.update(performance.now() / 1000, figureState, renderer.camera.position);
     renderer.render();
-    hud.update(dt, sim, festivalTime, env.sunElevation, audioDebug, { count: sim.current.npcs.filter((n) => n.present).length + stage.bandOnStage(sim.current.stage) + extras.length, updated: figures.updatedLastFrame, ms: figures.lastUpdateMs, calls: renderer.three.info.render.calls });
+    hud.update(dt, sim, festivalTime, env.sunElevation, audioDebug, { count: sim.current.npcs.filter((n) => n.present).length + stage.bandOnStage(sim.current.stage) + extras.length, updated: figures.updatedLastFrame, ms: figures.lastUpdateMs, calls: renderer.three.info.render.calls }, stageLine());
   });
 }

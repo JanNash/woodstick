@@ -95,3 +95,8 @@ export function resolveGoPlace(place: NonNullable<GoSpec['place']>, world: GoWor
 export function milestones(checks: readonly Check[]): string[] {
   return [...new Set(checks.map((c) => c.milestone).filter((m): m is string => m !== null))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 }
+
+/** The doc's "Current milestone: M6" line (the checklist opens there), or null. */
+export function currentMilestone(markdown: string): string | null {
+  return /^Current milestone:\s*(M\d+)\s*$/m.exec(markdown)?.[1] ?? null;
+}
