@@ -215,6 +215,11 @@ export async function boot(container: HTMLElement): Promise<void> {
     });
     // F: fly mode (E/Space up, Q down, through everything); F again lands.
     input.onKey('KeyF', () => sink.push({ type: 'debugFly', on: !sim.current.player.flying }));
+    // R: back to the start time at the default speed.
+    input.onKey('KeyR', () => {
+      sink.push({ type: 'jumpTime', seconds: parseFestivalTime(config.clock.start) - sim.festivalTime });
+      setScale(config.clock.scale, 0);
+    });
     input.onKey('KeyO', () => {
       if (currentScale() > 0) {
         scaleBeforePause = currentScale();

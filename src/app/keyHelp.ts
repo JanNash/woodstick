@@ -22,6 +22,7 @@ export const KEY_BINDINGS: readonly Binding[] = [
   { keys: 'N / ⇧N', action: 'Next / previous act start or end', dev: true },
   { keys: '[ / ]', action: 'Halve / double the time speed', dev: true },
   { keys: 'O', action: 'Stop / restart the clock', dev: true },
+  { keys: 'R', action: 'Reset the clock to the start time and default speed', dev: true },
   { keys: 'G', action: '10× walking speed', dev: true },
   { keys: 'F', action: 'Fly mode (E or Space up, Q down)', dev: true },
   { keys: 'Y', action: 'Always day (light as at 13:00)', dev: true },
