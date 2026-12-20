@@ -186,7 +186,7 @@ Each milestone fits one focused session and ends in something you can run. Accep
 ### M12: Performance and cross-browser pass
 - Profile on the reference laptop in Chrome, Firefox and Safari. Fix the worst offender in each, and verify audio codecs and the Firefox listener fallback.
 - **AC:** §7 targets met. The Playwright smoke test (boot → click → no console errors after 10 s, validation clean) passes in Chromium, Firefox and WebKit.
-- **After M12 (owner request):** remind the owner of the "Other festivals and community scenery" idea in `docs/ideas.md` and ask whether to plan it next.
+- **After M12 (owner request):** list every idea in `docs/ideas.md` with a rough estimate of effort, impact and their ratio, mention the "Other festivals and community scenery" idea in particular, and ask the owner which to plan next.
 
 ---
 
