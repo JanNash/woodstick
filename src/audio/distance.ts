@@ -66,6 +66,15 @@ export const AIR_Q_DB = -3.0103;
 
 /** A propagation-delay change bigger than this in one frame is a jump (teleport), not motion. */
 export const DELAY_SNAP_S = 0.02;
+/**
+ * Limits how fast the propagation delay may change (seconds of delay per second), which caps the
+ * Doppler pitch shift at about ±maxRate. Used only at debug speeds (G), where true Doppler at
+ * 35 m/s is a 10 % bend; arrival times catch up once the player slows down.
+ */
+export function limitDelayRate(prev: number, target: number, dt: number, maxRate: number): number {
+  const step = maxRate * Math.max(dt, 0);
+  return prev + Math.min(step, Math.max(-step, target - prev));
+}
 export const delayChange = (prev: number, next: number): 'smooth' | 'snap' => (Math.abs(next - prev) > DELAY_SNAP_S ? 'snap' : 'smooth');
 
 /**

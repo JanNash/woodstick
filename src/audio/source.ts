@@ -1,4 +1,4 @@
-import { AIR_Q_DB, airCutoff, dbToGain, delayChange, distanceGain, epochFor, gainToDb, loopOffset, propagationDelay, reverbSend, type CategoryCurve } from './distance.ts';
+import { AIR_Q_DB, airCutoff, dbToGain, delayChange, distanceGain, limitDelayRate, epochFor, gainToDb, loopOffset, propagationDelay, reverbSend, type CategoryCurve } from './distance.ts';
 import { Smoothed } from './params.ts';
 import { createPanner } from './spatializers/hrtf.ts';
 import type { V3 } from './listener.ts';
@@ -145,12 +145,14 @@ export class PositionalSource {
   }
 
   /** Per frame while active: smoothed gain, cutoff, delay, send and position. */
-  update(ctx: AudioContext): void {
+  update(ctx: AudioContext, dt = 0, dopplerLimit: number | null = null): void {
     const v = this.voice;
     if (!v || !this.pos) return;
     const c = this.def.curve;
-    const delay = Math.min(MAX_DELAY, propagationDelay(this.distance, c));
-    if (v.delay && v.d && delayChange(v.delayNow, delay) === 'snap') {
+    const target = Math.min(MAX_DELAY, propagationDelay(this.distance, c));
+    const jump = delayChange(v.delayNow, target) === 'snap';
+    const delay = dopplerLimit !== null && !jump ? limitDelayRate(v.delayNow, target, dt, dopplerLimit) : target;
+    if (v.delay && v.d && jump) {
       // A jump (teleport): dip, move the delay while silent, come back. Gliding it would bend the pitch.
       const now = ctx.currentTime;
       v.gain.gain.cancelScheduledValues(now);

@@ -254,6 +254,8 @@ export async function boot(container: HTMLElement): Promise<void> {
     up.set(0, 1, 0).applyQuaternion(renderer.camera.quaternion);
     stage.update(dt, sim.current.stage);
     fades.tick(dt);
+    // G (10x debug speed): cap Doppler at about ±1.5 % (owner: 126 km/h Doppler is too much).
+    audio.dopplerLimit = sim.current.player.speedFactor > 1 ? 0.015 : null;
     audio.update(renderer.camera.position, fwd, up);
     rimColor.copy(env.lighting.directional.color).multiplyScalar(Math.min(1.5, env.lighting.directional.intensity) * 0.35);
     figures.setRim(rimColor);

@@ -110,3 +110,13 @@ describe('review A2–A4 helpers', () => {
     expect(epochFor('x')).toBeLessThan(3600);
   });
 });
+
+describe('limitDelayRate (G-mode Doppler cap)', () => {
+  it('moves at most maxRate·dt towards the target, and reaches a close one', async () => {
+    const { limitDelayRate } = await import('../../src/audio/distance.ts');
+    expect(limitDelayRate(0.1, 0.2, 1 / 60, 0.015)).toBeCloseTo(0.1 + 0.015 / 60, 9);
+    expect(limitDelayRate(0.2, 0.1, 1 / 60, 0.015)).toBeCloseTo(0.2 - 0.015 / 60, 9);
+    expect(limitDelayRate(0.1, 0.10001, 1 / 60, 0.015)).toBe(0.10001);
+    expect(limitDelayRate(0.1, 0.2, -1, 0.015)).toBe(0.1);
+  });
+});

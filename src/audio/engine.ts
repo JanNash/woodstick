@@ -129,6 +129,9 @@ export class AudioEngine {
     if (this.graph && this.config) this.graph.pauseDuck.set(this.graph.ctx, paused ? dbToGain(this.config.pause_duck_db) : 1, 0.15);
   }
 
+  /** Max Doppler pitch bend (delay change per second), or null for physical Doppler. */
+  dopplerLimit: number | null = null;
+
   /** Per frame: listener from the camera, voice selection, smoothed source parameters. */
   update(pos: V3, fwd: V3, up: V3): void {
     const g = this.graph;
@@ -158,7 +161,7 @@ export class AudioEngine {
     for (const s of this.sources) {
       if (keep.has(s.def.id)) {
         if (!s.active) s.activate(g.ctx, g.buses[busFor(s.def.category)].volume, g.buses.reverb.volume, this.panningModel);
-        s.update(g.ctx);
+        s.update(g.ctx, dt, this.dopplerLimit);
       } else if (s.active) s.virtualize(g.ctx);
     }
   }
