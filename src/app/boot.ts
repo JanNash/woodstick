@@ -46,6 +46,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     sim.tick(dt);
   });
   const env = new Environment(renderer.scene, config);
+  const post = renderer.enablePost(config.atmosphere);
   // Festival clock, always on screen.
   const clockHud = document.createElement('div');
   clockHud.className = 'clock-hud';
@@ -398,7 +399,8 @@ export async function boot(container: HTMLElement): Promise<void> {
     rimColor.copy(env.lighting.directional.color).multiplyScalar(Math.min(1.5, env.lighting.directional.intensity) * 0.35);
     figures.setRim(rimColor);
     figures.update(performance.now() / 1000, figureState, renderer.camera.position);
-    renderer.render();
+    if (env.palette) post.update(env.palette);
+    renderer.render(dt);
     hud.update(dt, sim, festivalTime, env.sunElevation, audioDebug, { count: sim.current.npcs.filter((n) => n.present).length + stage.bandOnStage(sim.current.stage) + extras.length, updated: figures.updatedLastFrame, ms: figures.lastUpdateMs, calls: renderer.three.info.render.calls }, stageLine());
   });
 }

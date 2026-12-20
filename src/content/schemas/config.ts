@@ -14,8 +14,25 @@ export const PaletteKeySchema = z.strictObject({
   fog_color: Color,
   fog_density: z.number().min(0).max(0.1),
   exposure: z.number().positive(),
+  /** Colour grade after tone mapping (plan §4.2 item 9, M7): multiply tint, saturation, contrast. */
+  grade_tint: Color.default('#ffffff'),
+  saturation: z.number().min(0).max(2).default(1),
+  contrast: z.number().min(0.5).max(1.5).default(1),
 });
 export type PaletteKey = z.infer<typeof PaletteKeySchema>;
+
+export const AtmosphereSchema = z.strictObject({
+  /** Bloom picks up only what is brighter than `threshold` (fires, stage, sun) after exposure. */
+  bloom: z.strictObject({ threshold: z.number().min(0).default(0.85), intensity: z.number().min(0).default(1.2), smoothing: z.number().min(0).max(1).default(0.25) }).default({ threshold: 0.85, intensity: 1.2, smoothing: 0.25 }),
+  vignette: z.number().min(0).max(1).default(0.45),
+  grain: z.number().min(0).max(0.5).default(0.05),
+  /** Height fog: denser below `base_height` (m), thinning upwards by `height_falloff` per metre; sun_tint 0..1. */
+  fog: z.strictObject({ base_height: z.number().default(0), height_falloff: z.number().min(0).default(0.03), sun_tint: z.number().min(0).max(1).default(0.7) }).default({ base_height: 0, height_falloff: 0.03, sun_tint: 0.7 }),
+  /** Sun/moon shadow map: texels and the side of the square it covers around the player (m). */
+  shadows: z.strictObject({ size: z.number().int().min(256).max(4096).default(2048), extent: z.number().positive().default(60) }).default({ size: 2048, extent: 60 }),
+  stars: z.number().int().min(0).max(10000).default(1800),
+});
+export type Atmosphere = z.infer<typeof AtmosphereSchema>;
 
 /** Distance/air/reverb curve for one audio category (plan §3.3; see audio/distance.ts). */
 export const CategoryCurveSchema = z
@@ -98,6 +115,8 @@ export const ConfigSchema = z.strictObject({
     .refine((keys) => keys.every((k, i) => i === 0 || k.sun_elevation > keys[i - 1]!.sun_elevation), 'Keys must be sorted by sun_elevation, ascending, without duplicates'),
   /** Moonlight on the shared directional light when the sun is down. */
   moonlight: z.strictObject({ color: Color, intensity: z.number().min(0) }),
+  /** Atmosphere constants (plan M7, §4.2); the per-time-of-day values are in the palette. */
+  atmosphere: AtmosphereSchema.default(AtmosphereSchema.parse({})),
   audio: AudioConfigSchema,
 });
 

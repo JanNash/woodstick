@@ -14,6 +14,9 @@ export interface PaletteSample {
   fogColor: Rgb;
   fogDensity: number;
   exposure: number;
+  gradeTint: Rgb;
+  saturation: number;
+  contrast: number;
 }
 
 export function hexToRgb(hex: string): Rgb {
@@ -59,5 +62,8 @@ export function samplePalette(keys: readonly PaletteKey[], elevation: number): P
     fogColor: mix(hexToRgb(a.fog_color), hexToRgb(b.fog_color), t),
     fogDensity: num(a.fog_density, b.fog_density, t),
     exposure: num(a.exposure, b.exposure, t),
+    gradeTint: mix(hexToRgb(a.grade_tint), hexToRgb(b.grade_tint), t),
+    saturation: num(a.saturation, b.saturation, t),
+    contrast: num(a.contrast, b.contrast, t),
   };
 }

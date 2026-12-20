@@ -2,22 +2,24 @@ import * as THREE from 'three';
 import type { Config } from '../content/schemas/config.ts';
 import { moonIllumination, moonPhase, moonPosition, sunPosition } from '../sim/sun.ts';
 import { Lighting } from './lighting.ts';
-import { hexToRgb, samplePalette } from './palette.ts';
+import { hexToRgb, samplePalette, type PaletteSample } from './palette.ts';
 import { Sky, skyDirection } from './sky.ts';
 
 /** Sky, light, fog and exposure, all driven by festival time through the palette table. */
 export class Environment {
   readonly sky = new Sky();
-  readonly lighting = new Lighting();
+  readonly lighting: Lighting;
   readonly fog = new THREE.FogExp2('#000000', 0.002);
   private readonly sunDir = new THREE.Vector3();
   private readonly moonDir = new THREE.Vector3();
   private readonly config: Config;
-  /** Last values, for the debug HUD. */
+  /** Last values, for the debug HUD and the post pass. */
   sunElevation = 0;
+  palette: PaletteSample | null = null;
 
   constructor(scene: THREE.Scene, config: Config) {
     this.config = config;
+    this.lighting = new Lighting(config.atmosphere.shadows);
     scene.add(this.sky.mesh, this.lighting.group);
     scene.fog = this.fog;
     scene.background = null;
@@ -31,11 +33,12 @@ export class Environment {
     skyDirection(sun.azimuth, sun.elevation, this.sunDir);
     skyDirection(moon.azimuth, moon.elevation, this.moonDir);
     const p = samplePalette(this.config.palette, sun.elevation);
+    this.palette = p;
     this.sky.update(p, this.sunDir, sun.elevation, this.moonDir, phase, moon.elevation, camera.position);
     const ml = this.config.moonlight;
     this.lighting.update(p, this.sunDir, sun.elevation, this.moonDir, moon.elevation, moonIllumination(phase), { color: hexToRgb(ml.color), intensity: ml.intensity }, focus);
     this.fog.color.setRGB(...p.fogColor, THREE.SRGBColorSpace);
     this.fog.density = p.fogDensity;
-    renderer.toneMappingExposure = p.exposure;
+    renderer.toneMappingExposure = p.exposure; // used only without the post pass
   }
 }

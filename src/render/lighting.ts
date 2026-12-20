@@ -18,8 +18,16 @@ export class Lighting {
   readonly spots: THREE.SpotLight[] = [];
   readonly group = new THREE.Group();
 
-  constructor() {
+  constructor(shadows: { size: number; extent: number } = { size: 2048, extent: 60 }) {
     this.group.name = 'lighting';
+    // One shadow map from sun or moon, a tight square following the player (plan §4.2 item 8).
+    const d = this.directional;
+    d.castShadow = true;
+    d.shadow.mapSize.set(shadows.size, shadows.size);
+    const e = shadows.extent / 2;
+    Object.assign(d.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 300 });
+    d.shadow.bias = -0.0005;
+    d.shadow.normalBias = 0.04;
     this.group.add(this.directional, this.directional.target, this.hemisphere);
     for (let i = 0; i < LIGHT_POOL.point; i++) {
       const l = new THREE.PointLight('#ff9a4a', 0, 18, 2);
@@ -75,8 +83,11 @@ export class Lighting {
     this.tmpMoon.setRGB(...moonlight.color, THREE.SRGBColorSpace);
     this.directional.color.copy(this.tmpSun).lerp(this.tmpMoon, k);
     this.directional.intensity = total;
-    this.directional.position.copy(focus).addScaledVector(this.tmpDir, 120);
-    this.directional.target.position.copy(focus);
+    // Snap the shadow camera to whole texels so shadows don't shimmer as the player moves.
+    const texel = (this.directional.shadow.camera.right * 2) / this.directional.shadow.mapSize.x;
+    this.tmpFocus.set(Math.round(focus.x / texel) * texel, focus.y, Math.round(focus.z / texel) * texel);
+    this.directional.position.copy(this.tmpFocus).addScaledVector(this.tmpDir, 120);
+    this.directional.target.position.copy(this.tmpFocus);
     this.hemisphere.color.setRGB(...p.ambientSky, THREE.SRGBColorSpace);
     this.hemisphere.groundColor.setRGB(...p.ambientGround, THREE.SRGBColorSpace);
     this.hemisphere.intensity = p.ambientIntensity;
@@ -87,6 +98,7 @@ export class Lighting {
   }
 
   private readonly tmpDir = new THREE.Vector3();
+  private readonly tmpFocus = new THREE.Vector3();
   private readonly tmpSun = new THREE.Color();
   private readonly tmpMoon = new THREE.Color();
 }
