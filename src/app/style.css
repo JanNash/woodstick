@@ -4,7 +4,7 @@ html, body { margin: 0; height: 100%; background: #0d0a08; color: #f1e6d0; font-
 .overlay[hidden] { display: none; }
 .overlay h1 { font-size: 4rem; margin: 0; letter-spacing: 0.08em; color: #f4b860; }
 .overlay p { margin: 0; opacity: 0.85; }
-.overlay .hint { font-size: 0.9rem; opacity: 0.6; }
+.overlay .hint { font-size: 0.9rem; opacity: 0.6; max-width: min(90vw, 46rem); line-height: 1.5; }
 .error-overlay { position: fixed; inset: 0; z-index: 20; overflow: auto; background: #1a0f0c; color: #ffd9c7; font: 14px/1.5 ui-monospace, Menlo, monospace; padding: 2rem; }
 .error-overlay h2 { color: #ff8a65; margin-top: 0; font-family: Georgia, serif; }
 .error-overlay h3 { color: #f4b860; margin: 1.2rem 0 0.3rem; }
