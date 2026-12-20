@@ -33,3 +33,21 @@ Not in the MVP scope (docs/mvp-plan.md). Collect ideas here; move one into the p
   visual media and altering/overlaying them. Real recordings in the game would also need
   master and publishing licences, and would undo the parody-names rule (CLAUDE.md).
 - Not legal advice; check the current terms before building anything like this.
+
+## Other festivals and community scenery
+
+Owner question (during M6): can other locations or festivals be added, ideally by the
+community, with drop-in scenery and an editor? Suggested order:
+
+1. **Content hot reload (dev).** Watch `public/mods`, reload the content in the running
+   game and keep the player's position and the festival time. Today a YAML change needs a
+   page refresh. About half a day.
+2. **`model` prop kind.** A glTF file in the pack, with scale and a collision shape (Three.js
+   loads glTF out of the box). Needs licence entries like audio, and instancing for repeats.
+   Today the `kind` list is fixed and each kind is drawn in code (`render/.../props.ts`).
+3. **Standalone festival packs.** A pack declares itself a world rather than a layer on top of
+   `base`, picked from a menu. Festival dates (now Woodstock's) and the latitude and longitude
+   for the sun and sky become per-pack settings.
+4. **In-game editor (dev mode).** Select, drag, rotate and resize props and their collision
+   shapes, with forms driven by the Zod schemas. It saves YAML through a small dev-server
+   endpoint, or downloads it for community authors.
