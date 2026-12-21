@@ -77,6 +77,15 @@ export const AudioConfigSchema = z.strictObject({
     })
     .refine((a) => a.range > a.near, { message: 'range must be greater than near', path: ['range'] })
     .refine((a) => a.angle_zero_deg > a.angle_full_deg, { message: 'angle_zero_deg must be greater than angle_full_deg', path: ['angle_zero_deg'] }),
+  /** Conversation focus (plan §3.6): what drops while a dialogue is open. */
+  conversation: z
+    .strictObject({
+      tau_open: z.number().min(0).max(5).default(0.15),
+      tau_close: z.number().min(0).max(5).default(0.4),
+      duck: z.partialRecord(z.enum(['stage', 'music', 'voices', 'ambienceSpot', 'sfx']), z.strictObject({ db: z.number().max(0).min(-40), lpf: z.number().min(200).max(20000).optional() })),
+      ambience_db: z.number().max(0).min(-40).default(-3),
+    })
+    .default({ tau_open: 0.15, tau_close: 0.4, duck: { stage: { db: -8, lpf: 3500 }, music: { db: -6 }, voices: { db: -6 } }, ambience_db: -3 }),
   /** Master duck while paused (plan §0.10). */
   pause_duck_db: z.number().max(0).default(-12),
   categories: z.strictObject({

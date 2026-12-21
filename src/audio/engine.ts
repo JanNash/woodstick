@@ -8,6 +8,7 @@ import { makeImpulseResponse } from './reverbIr.ts';
 import { PositionalSource, type SourceDef } from './source.ts';
 import { selectVoices } from './voices.ts';
 import { attentionOffsets, attentionTarget, smoothAttention, stepDucks, type AttentionCandidate } from './attention.ts';
+import { combineDucks, conversationOffsets, stepConversation } from './focus.ts';
 import type { AudioEntry } from '../content/schemas/audio.ts';
 
 type AudioConfig = z.infer<typeof AudioConfigSchema>;
@@ -72,6 +73,12 @@ export class AudioEngine {
   attentionStrength = 1;
   private lastUpdate = -1;
   private readonly ducks = new Map<string, number>();
+  /** Conversation focus (plan §3.6): the partner while a dialogue is open, and the smoothed amount. */
+  private partner: string | null = null;
+  /** Last partner, so their sound stays exempt while the focus fades out. */
+  private lastPartner: string | null = null;
+  conversation = 0;
+  private ambienceFocus: Smoothed | null = null;
   readonly errors: string[] = [];
 
   get ctx(): AudioContext | null {
@@ -129,6 +136,12 @@ export class AudioEngine {
     if (this.graph && this.config) this.graph.pauseDuck.set(this.graph.ctx, paused ? dbToGain(this.config.pause_duck_db) : 1, 0.15);
   }
 
+  /** A dialogue opened with `npc`, or closed (null). */
+  setConversation(npc: string | null): void {
+    this.partner = npc;
+    if (npc) this.lastPartner = npc;
+  }
+
   /** Max Doppler pitch bend (delay change per second), or null for physical Doppler. */
   dopplerLimit: number | null = null;
 
@@ -150,10 +163,17 @@ export class AudioEngine {
     this.attentionFocus = target.focusId;
     this.attention = smoothAttention(this.attention, target.amount, dt, att.tau);
     stepDucks(this.ducks, this.sources.map((s) => s.def.id), target.focusId, target.amount, dt, att.tau);
+    const conv = this.config.conversation;
+    this.conversation = stepConversation(this.conversation, this.partner !== null, dt, conv);
+    this.ambienceFocus ??= new Smoothed(g.buses.ambience.focus.gain);
+    this.ambienceFocus.set(g.ctx, dbToGain(conv.ambience_db * this.conversation), 0.05);
     const candidates = [];
     for (const s of this.sources) {
       if (!s.position || !s.buffer) continue;
-      const o = attentionOffsets(s.def.category, false, (this.ducks.get(s.def.id) ?? 0) * this.attentionStrength, att);
+      const o = combineDucks(
+        attentionOffsets(s.def.category, false, (this.ducks.get(s.def.id) ?? 0) * this.attentionStrength, att),
+        conversationOffsets(s.def.category, s.def.owner !== undefined && s.def.owner === this.lastPartner, this.conversation, conv),
+      );
       s.applyAttention(o.db, o.cutoff);
       candidates.push({ id: s.def.id, distance: s.distance, maxDistance: s.def.curve.max_distance, gainDb: s.gainDb, active: s.active });
     }

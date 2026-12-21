@@ -55,6 +55,16 @@ audio:
       stage:  { db: -7, lpf: 5000 }
       music:  { db: -3 }
       voices: { db: -3 }
+  # Conversation focus (§3.6): while talking, the stage drops and dulls, other music and
+  # voices drop, ambience dips; the partner's own sound is exempt. tau in seconds.
+  conversation:
+    tau_open: 0.15
+    tau_close: 0.4
+    duck:
+      stage:  { db: -8, lpf: 3500 }
+      music:  { db: -6 }
+      voices: { db: -6 }
+    ambience_db: -3
   categories:
     stage:        { ref: 20, rolloff: 0.8, max_distance: 600, min_gain_db: -30, air_scale: 120, min_cutoff: 1500, reverb_send: [0.15, 0.5] }
     music:        { ref: 2, rolloff: 1.0, max_distance: 60, air_scale: 35, min_cutoff: 1000, reverb_send: [0.05, 0.4] }

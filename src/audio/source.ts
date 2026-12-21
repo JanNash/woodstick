@@ -20,6 +20,8 @@ export interface SourceDef {
   position(): V3 | null;
   /** Extra amplitude 0..1 this frame (stage crossfades); 0 = silent, virtualized. */
   level?: (() => number) | undefined;
+  /** NPC this sound belongs to (its guitar): exempt from conversation focus with that NPC. */
+  owner?: string | undefined;
 }
 
 /** Below this level a source counts as silent. */

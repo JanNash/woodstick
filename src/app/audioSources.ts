@@ -88,6 +88,7 @@ export function buildSourceDefs(
     defs.push({
       id: `npc/${npc.id}`,
       ...b,
+      owner: npc.id,
       level: () => fades.level(`npc/${npc.id}`, npcs.soundPosition(npc.id) !== null),
       position: () => {
         const n = npcs.soundPosition(npc.id);
