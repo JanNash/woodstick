@@ -2,7 +2,7 @@
 
 A first-person browser sandbox set at the Woodstock festival in August 1969. Wander the hill among stick figures, hear the bands drift across the field and chat by the campfire.
 
-A music-loving senior developer's hobby project, completely vibe-coded with Opus 5.5.
+A music-loving-opera-singer-by-degree-software-plumber-by-trade's hobby project, completely vibe-coded with Opus 5.5.
 
 ## What's there so far
 
