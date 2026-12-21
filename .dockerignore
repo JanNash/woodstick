@@ -1,0 +1,12 @@
+.git
+.claude
+node_modules
+dist
+test-results
+playwright-report
+# Owner-only music, never distributed (§0.6)
+public/mods/local
+# Regenerated in the image
+public/mods/_schemas
+public/mods/*/audio/**/*.wav
+public/mods/*/audio/.placeholders.json

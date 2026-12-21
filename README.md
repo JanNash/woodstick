@@ -35,6 +35,14 @@ Open the address Vite prints, click to enter, and press `/` for all keys.
 | `npm run validate` | Check all content against its schemas |
 | `npm run check` | Types, lint, tests and validation |
 
+## Deploying
+
+The game is a static site. The `Dockerfile` builds it and serves it with nginx, and [Kamal](https://kamal-deploy.org) deploys it to https://woodstick.jannash.de (`config/deploy.yml`). Kamal builds from the last commit, so commit first:
+
+```bash
+kamal deploy
+```
+
 ## How it came together
 
 Each milestone has a tag, `tour/01-empty-world` to `tour/09-talking`, with a note on what to try:

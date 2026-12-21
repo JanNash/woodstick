@@ -1,0 +1,32 @@
+# Kamal deploy to the Hetzner server that also runs the_mainframe (plan §0.27).
+# Deploy with: kamal deploy   (first time: kamal setup)
+
+service: woodstick
+image: jannash/woodstick
+
+servers:
+  web:
+    - 46.225.92.155
+
+# kamal-proxy is shared with the_mainframe; it routes by host and gets the certificate.
+proxy:
+  ssl: true
+  host: woodstick.jannash.de
+  app_port: 80
+  healthcheck:
+    path: /up
+
+ssh:
+  user: root
+  keys:
+    - ~/.ssh/hetzner_ed25519
+
+# Kamal's local registry, pushed over the SSH tunnel (same as the_mainframe).
+registry:
+  server: localhost:5555
+
+builder:
+  arch: amd64
+
+aliases:
+  logs: app logs -f
