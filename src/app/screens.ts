@@ -30,8 +30,15 @@ function makeOverlay(title: string, message: string, hint: string): Screen & { b
   };
 }
 
-export const createStartScreen = (): Screen =>
-  makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · P to pause · / for all keys');
+export function createStartScreen(): Screen {
+  const screen = makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · P to pause · / for all keys');
+  const logo = document.createElement('img');
+  logo.className = 'logo';
+  logo.src = `${import.meta.env.BASE_URL}logo.svg`;
+  logo.alt = '';
+  screen.el.prepend(logo);
+  return screen;
+}
 
 /** Time-scale slider stops: 0 = clock paused, 1 = real time. */
 export const TIME_SCALE_STOPS = [0, 1, 2, 6, 12, 24, 60, 120, 360, 1200, 3600] as const;

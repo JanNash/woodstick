@@ -2,6 +2,7 @@ html, body { margin: 0; height: 100%; background: #0d0a08; color: #f1e6d0; font-
 #app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: rgba(13, 10, 8, 0.72); z-index: 10; cursor: pointer; user-select: none; text-align: center; }
 .overlay[hidden] { display: none; }
+.overlay .logo { width: 7rem; height: 7rem; }
 .overlay h1 { font-size: 4rem; margin: 0; letter-spacing: 0.08em; color: #f4b860; }
 .overlay p { margin: 0; opacity: 0.85; }
 .overlay .hint { font-size: 0.9rem; opacity: 0.6; max-width: min(90vw, 46rem); line-height: 1.5; }

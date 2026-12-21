@@ -1,3 +1,5 @@
+<img src="public/logo.svg" alt="Woodstick logo" width="96" align="right">
+
 # Woodstick
 
 A first-person browser sandbox set at the Woodstock festival in August 1969. Wander the hill among stick figures, hear the bands drift across the field and chat by the campfire.
