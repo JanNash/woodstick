@@ -19,7 +19,7 @@ Firefox is the only browser it is tested in. Headphones recommended.
 Needs Node 23.6 or newer.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
