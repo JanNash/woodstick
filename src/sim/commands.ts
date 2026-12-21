@@ -5,8 +5,12 @@
 export type Command =
   /** Held movement intent, applied every tick until replaced. forward/right in [-1, 1]. */
   | { type: 'move'; forward: number; right: number; sprint: boolean; yaw: number; pitch: number; up?: number }
+  /** Start talking to an NPC (looked at, within INTERACT_RANGE). */
   | { type: 'interact'; target: string }
-  | { type: 'dialogueChoice'; idx: number }
+  /** Leave the conversation. */
+  | { type: 'endDialogue' }
+  /** A dialogue `# flag: f` tag (Ink writes state through tags only, plan §5). */
+  | { type: 'setFlag'; flag: string }
   | { type: 'setPaused'; paused: boolean }
   /** Change the festival time scale, ramped over rampSeconds of sim time (0 = instant). */
   | { type: 'setTimeScale'; scale: number; rampSeconds: number }

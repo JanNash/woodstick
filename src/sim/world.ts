@@ -21,6 +21,8 @@ export interface PlayerState {
   speedFactor: number;
   /** Debug fly mode: no collisions or ground, moves up and down (dev builds only). */
   flying: boolean;
+  /** NPC the player is talking to (plan M8): the player stands still while it's set. */
+  talkingTo: string | null;
 }
 
 /** Authoritative sim state. Plain data only, so it can be snapshotted and sent over a network. */
@@ -34,6 +36,8 @@ export interface WorldState {
   npcs: NpcState[];
   /** What the stage is doing now (plan M6); derived from festival time each tick. */
   stage: StageState;
+  /** Story flags set by dialogue tags (`# flag: f`), sorted. */
+  flags: string[];
 }
 
 /** Read-only view handed to presentation. Always a copy: never aliases live state. */
@@ -41,10 +45,11 @@ export type Snapshot = Readonly<{
   tick: number;
   simTime: number;
   paused: boolean;
-  player: Readonly<{ pos: Readonly<Vec3>; yaw: number; pitch: number; speedFactor: number; flying: boolean }>;
+  player: Readonly<{ pos: Readonly<Vec3>; yaw: number; pitch: number; speedFactor: number; flying: boolean; talkingTo: string | null }>;
   clock: Readonly<ClockAnchor>;
   npcs: readonly Readonly<NpcState>[];
   stage: Readonly<StageState>;
+  flags: readonly string[];
   /** Festival seconds at simTime. */
   festivalTime: number;
 }>;
@@ -57,7 +62,8 @@ export function createWorld(spawn: Vec3, yaw = 0, festivalStart = 0, scale = 1, 
     clock: createAnchor(festivalStart, 0, scale),
     npcs,
     stage: { phase: 'closed', act: null, prev: null },
-    player: { pos: copyVec3(spawn), yaw, pitch: 0, intent: { forward: 0, right: 0, sprint: false }, speedFactor: 1, flying: false },
+    flags: [],
+    player: { pos: copyVec3(spawn), yaw, pitch: 0, intent: { forward: 0, right: 0, sprint: false }, speedFactor: 1, flying: false, talkingTo: null },
   };
 }
 
@@ -66,10 +72,11 @@ export function snapshot(w: WorldState): Snapshot {
     tick: w.tick,
     simTime: w.simTime,
     paused: w.paused,
-    player: { pos: copyVec3(w.player.pos), yaw: w.player.yaw, pitch: w.player.pitch, speedFactor: w.player.speedFactor, flying: w.player.flying },
+    player: { pos: copyVec3(w.player.pos), yaw: w.player.yaw, pitch: w.player.pitch, speedFactor: w.player.speedFactor, flying: w.player.flying, talkingTo: w.player.talkingTo },
     clock: { ...w.clock },
     npcs: w.npcs.map((n) => ({ ...n, pos: copyVec3(n.pos), goal: n.goal && { ...n.goal } })),
     stage: { ...w.stage },
+    flags: [...w.flags],
     festivalTime: festivalTimeAt(w.clock, w.simTime),
   };
 }

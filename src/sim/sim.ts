@@ -44,6 +44,14 @@ export const MAX_DEBUG_SPEED = 20;
 /** Fly mode moves this many times faster than walking or running. */
 export const FLY_SPEED = 4;
 const MAX_FLY_HEIGHT = 400;
+/** Look-at range for talking (plan M8), metres from the player to the NPC. */
+export const INTERACT_RANGE = 3;
+/** The sim accepts a little more than the prompt shows (the NPC may have taken a step). */
+const INTERACT_SLACK = 0.75;
+/** A conversation ends by itself if the two end up this far apart (teleport, time jump). */
+const TALK_LEAVE = 6;
+/** Flag names: like content ids. */
+const FLAG_ID = /^[a-z0-9_]{1,64}$/;
 
 const FLAT_WORLD: SimWorldDef = {
   terrain: { heightAt: () => 0, mudAt: () => 0 },
@@ -106,6 +114,8 @@ export class Sim {
     if (!this.state.paused) {
       this.state.simTime += dt;
       const p = this.state.player;
+      // Talking: the player stands still (looking around is fine).
+      if (p.talkingTo) p.intent = { forward: 0, right: 0, sprint: false, up: 0 };
       const m = this.world.movement;
       const f = p.speedFactor;
       const params = f === 1 ? m : { walkSpeed: m.walkSpeed * f, sprintSpeed: m.sprintSpeed * f };
@@ -143,7 +153,19 @@ export class Sim {
       if (stage.phase === 'act' && (before.phase !== 'act' || before.act !== stage.act)) this.events.push({ type: 'actStarted', act: stage.act! });
     }
     const p = this.state.player.pos;
-    stepNpcs(this.state.npcs, this.world.npcs, this.npcWorld, t, dt, { snap, player: { x: p.x, z: p.z }, scale: scaleAt(this.state.clock, this.state.simTime) });
+    stepNpcs(this.state.npcs, this.world.npcs, this.npcWorld, t, dt, { snap, player: { x: p.x, z: p.z }, scale: scaleAt(this.state.clock, this.state.simTime), talkingTo: this.state.player.talkingTo });
+    const talking = this.state.player.talkingTo;
+    if (talking) {
+      const n = this.state.npcs.find((x) => x.id === talking);
+      if (!n || !n.present || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > TALK_LEAVE) this.endDialogue();
+    }
+  }
+
+  private endDialogue(): void {
+    const npc = this.state.player.talkingTo;
+    if (!npc) return;
+    this.state.player.talkingTo = null;
+    this.events.push({ type: 'dialogueEnded', npc });
   }
 
   /** Festival seconds now. */
@@ -195,6 +217,7 @@ export class Sim {
         p.yaw = cmd.yaw;
         p.flying = false;
         this.placePlayer();
+        this.endDialogue();
         return { id, status: 'applied' };
       case 'setPaused':
         if (this.state.paused !== cmd.paused) {
@@ -219,9 +242,30 @@ export class Sim {
         this.events.push({ type: 'clockAnchor', anchor: { ...this.state.clock } });
         return { id, status: 'applied' };
       }
-      case 'interact':
-      case 'dialogueChoice':
-        return { id, status: 'rejected', reason: `${cmd.type} not implemented yet` };
+      case 'interact': {
+        if (p.talkingTo) return { id, status: 'rejected', reason: 'already talking' };
+        const i = this.world.npcs.findIndex((d) => d.id === cmd.target);
+        const n = this.state.npcs[i];
+        if (i < 0 || !n) return { id, status: 'rejected', reason: 'unknown target' };
+        if (!this.world.npcs[i]!.talkable) return { id, status: 'rejected', reason: 'nothing to say' };
+        if (!n.present || n.activity === 'sleep') return { id, status: 'rejected', reason: 'not available' };
+        if (Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) > INTERACT_RANGE + INTERACT_SLACK) return { id, status: 'rejected', reason: 'too far' };
+        p.talkingTo = n.id;
+        p.intent = { forward: 0, right: 0, sprint: false, up: 0 };
+        this.events.push({ type: 'dialogueStarted', npc: n.id });
+        return { id, status: 'applied' };
+      }
+      case 'endDialogue':
+        if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
+        this.endDialogue();
+        return { id, status: 'applied' };
+      case 'setFlag':
+        if (typeof cmd.flag !== 'string' || !FLAG_ID.test(cmd.flag)) return { id, status: 'rejected', reason: 'invalid flag' };
+        if (!this.state.flags.includes(cmd.flag)) {
+          this.state.flags.push(cmd.flag);
+          this.state.flags.sort();
+        }
+        return { id, status: 'applied' };
     }
   }
 }

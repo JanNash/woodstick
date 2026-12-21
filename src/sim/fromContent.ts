@@ -31,6 +31,7 @@ export function createSimFromContent(registry: ContentRegistry, source: CommandS
         npcs: registry.npcs.map((n) => ({
           id: n.id,
           schedule: n.schedule.map((e) => ({ from: parseFestivalTime(e.from), to: parseFestivalTime(e.to), activity: e.activity, place: e.place, area: e.area })),
+          talkable: n.dialogue !== undefined,
         })),
         areas: new Map(region.areas.map((a) => [a.id, { id: a.id, x: region.origin.x + a.center.x, z: region.origin.z + a.center.z, radius: a.radius }])),
         ...stageAt(registry, region),

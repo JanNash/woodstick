@@ -43,6 +43,8 @@ export interface NpcScheduleEntry {
 export interface NpcDef {
   id: string;
   schedule: readonly NpcScheduleEntry[];
+  /** Has a dialogue file (plan M8). */
+  talkable?: boolean | undefined;
 }
 
 export interface NpcState {
@@ -74,6 +76,8 @@ export interface NpcState {
   stuck: number;
   /** Closest distance to the current goal so far. */
   best: number;
+  /** In conversation with the player: stands still and faces them (plan M8). */
+  talking: boolean;
 }
 
 export interface NpcWorld {
@@ -100,7 +104,7 @@ const KEEP_APART = 0.75;
 export function createNpcStates(defs: readonly NpcDef[]): NpcState[] {
   return defs.map((d) => ({
     id: d.id, present: false, activity: 'none', place: null, pos: { x: 0, y: 0, z: 0 }, yaw: 0,
-    moving: false, walked: 0, goal: null, entryFrom: null, wait: 0, rolls: 0, detour: 0, detourSide: 1, detourDir: 0, stuck: 0, best: Infinity,
+    moving: false, walked: 0, goal: null, entryFrom: null, wait: 0, rolls: 0, detour: 0, detourSide: 1, detourDir: 0, stuck: 0, best: Infinity, talking: false,
   }));
 }
 
@@ -115,6 +119,8 @@ export interface StepOptions {
   player?: { x: number; z: number } | undefined;
   /** Festival seconds per sim second now: an NPC who couldn't walk to its spot before its entry ends appears there instead. */
   scale?: number | undefined;
+  /** The NPC the player is talking to: it holds still and turns to the player. */
+  talkingTo?: string | null | undefined;
 }
 
 /** Update every NPC for festival time t, moving them by dt sim seconds (0 while paused). */
@@ -125,6 +131,7 @@ export function stepNpcs(states: NpcState[], defs: readonly NpcDef[], world: Npc
   defs.forEach((d, i) => {
     const s = states[i]!;
     const e = entries[i];
+    s.talking = false;
     if (!e) {
       s.present = false;
       s.activity = 'none';
@@ -155,6 +162,13 @@ export function stepNpcs(states: NpcState[], defs: readonly NpcDef[], world: Npc
     if (changed) {
       s.stuck = 0;
       s.best = Infinity;
+    }
+    if (opts.talkingTo === d.id && opts.player && !snap) {
+      // In conversation: stop where it is and face the player.
+      s.talking = true;
+      s.moving = false;
+      s.yaw = Math.atan2(-(opts.player.x - s.pos.x), -(opts.player.z - s.pos.z));
+      return;
     }
     const dist = Math.hypot(s.goal.x - s.pos.x, s.goal.z - s.pos.z);
     // Too far to walk before the entry ends at the current time scale (fast-forward), or

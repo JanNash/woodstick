@@ -10,4 +10,7 @@ export type SimEvent =
   /** The stage changed phase or act (once per tick, however many boundaries a tick crossed). */
   | { type: 'stageChanged'; stage: StageState }
   /** An act started; a tick that skips several acts reports only the last (plan §1 rule 4). */
-  | { type: 'actStarted'; act: string };
+  | { type: 'actStarted'; act: string }
+  /** The player started or stopped talking to an NPC (plan M8). */
+  | { type: 'dialogueStarted'; npc: string }
+  | { type: 'dialogueEnded'; npc: string };
