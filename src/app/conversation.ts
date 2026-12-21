@@ -58,13 +58,10 @@ export class Conversation {
     this.prompt.hidden = true;
     document.body.appendChild(this.prompt);
     this.ui.onChoice((i) => this.choose(i));
-    this.ui.onLeave(() => this.leave(true));
+    this.ui.onLeave(() => this.leave());
     window.addEventListener('keydown', (e) => {
+      // Esc is never used (owner: it drops Firefox out of full screen); E leaves.
       if (!this.ui.open || e.repeat || this.host.paused()) return;
-      if (e.code === 'Escape') {
-        this.leave(false);
-        return;
-      }
       if (this.ui.key(e.code)) e.preventDefault();
     });
   }
@@ -150,13 +147,12 @@ export class Conversation {
     return [...this.ui.el.querySelectorAll('.dialogue-choices button')].map((b) => (b.textContent ?? '').replace(/^\d+\.\s*/, ''));
   }
 
-  /** The player leaves: tell the sim, and take the mouse back if this was a click or key. */
-  private leave(gesture: boolean): void {
+  /** The player leaves (E, Enter, Leave: a key press or click, so the mouse can be taken back). */
+  private leave(): void {
     if (!this.partner) return;
     this.host.sink.push({ type: 'endDialogue' });
     this.close();
-    if (gesture) this.host.lookAgain();
-    else this.host.mouseReleased();
+    this.host.lookAgain();
   }
 
   private close(): void {

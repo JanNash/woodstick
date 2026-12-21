@@ -29,7 +29,7 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 8 | Act change | M6 | The crossfade between acts is clean, with no clicks. | Sat 20:25 @ stage_front |
 | 9 | Mode switch | M10 | Headphones → speakers → (surround, if available) while sound is playing. No pops longer than 100 ms. On surround hardware, a source walking around is heard from each speaker in turn, and the test tone circle is correct. |  |
 | 10 | Browser matrix | — | Dropped: Firefox only (plan §0.12). |  |
-| 11 | Pause duck | M4 | P (or Esc): everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. | Sat 19:00 @ campfire_1 |
+| 11 | Pause duck | M4 | P: everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. | Sat 19:00 @ campfire_1 |
 | 12 | Volume | M4 | The Volume slider changes loudness smoothly (no zipper noise while dragging), and the setting survives a reload. The Time slider's setting also survives a reload. |  |
 | 13 | Attention focus | M4 | Next to the guitar, turn slowly towards it: the stage sinks back and gets duller over about a second; turn away and it returns. No pumping, and the fire crackle doesn't change. | Sat 19:00 @ campfire_1 |
 | 14 | Band in time | M6 | At an act, stand near the stage on the left, then on the right: the drummer's sticks and the strums match what you hear from both sides. | Sat 21:10 @ -20,8 |
@@ -72,5 +72,5 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V14 | Talk prompt | M8 | Walk up to Sunny (or a talker at campfire 2): "E: Talk to …" appears only while you look at them from within about 3 m, and not at people who are asleep or have nothing to say. | Sat 21:10 @ campfire_1 |
 | V15 | Conversation | M8 | Press E: you stop (W A S D do nothing), they stop what they're doing and turn to you, your view turns to their face, and the mouse pointer appears. | Sat 21:10 @ campfire_2 |
 | V16 | Replies | M8 | Replies work with the 1–4 keys and with a click. At the end, E, Enter or Leave closes the panel and you look around with the mouse again straight away. | Sat 21:10 @ campfire_1 |
-| V17 | Leave and pause | M8 | Esc mid-conversation closes it (the mouse stays free until a click or L). P during a conversation pauses; Resume brings the panel back with the mouse free. | Sat 21:10 @ campfire_2 |
+| V17 | Leave and pause | M8 | E mid-conversation closes it and you look around with the mouse straight away. P during a conversation pauses; Resume brings the panel back with the mouse free. | Sat 21:10 @ campfire_2 |
 | V18 | Second visit | M8 | Talk to the same person again: they remember you (a different, short line). | Sat 21:10 @ campfire_2 |

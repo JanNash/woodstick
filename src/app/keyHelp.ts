@@ -14,8 +14,8 @@ export const KEY_BINDINGS: readonly Binding[] = [
   { keys: 'Shift', action: 'Run' },
   { keys: 'Mouse', action: 'Look around' },
   { keys: 'E', action: 'Talk to the person you look at' },
-  { keys: '1–4 / click', action: 'Reply in a conversation (Esc leaves)' },
-  { keys: 'Esc / P', action: 'Pause menu (time and volume sliders)' },
+  { keys: '1–4 / click', action: 'Reply in a conversation (E leaves)' },
+  { keys: 'P', action: 'Pause menu (time and volume sliders)' },
   { keys: 'L', action: 'Free the mouse' },
   { keys: 'M', action: 'Mute / unmute' },
   { keys: 'H / F3', action: 'Debug HUD' },
@@ -55,6 +55,6 @@ export function installKeyHelp(dev: boolean): void {
     if (e.key === '/') {
       e.preventDefault(); // Firefox quick find
       el.hidden = !el.hidden;
-    } else if (e.key === 'Escape' && !el.hidden) el.hidden = true;
+    }
   });
 }

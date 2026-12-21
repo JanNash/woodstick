@@ -358,7 +358,7 @@ export async function boot(container: HTMLElement): Promise<void> {
       if (isLocked(renderer.canvas)) document.exitPointerLock();
     },
     lookAgain: () => {
-      // Free until the lock is back (a key press like Esc can't take it).
+      // Free until the lock is back (the browser may refuse it).
       mouseFree = true;
       freeBadge.hidden = false;
       void lookAgain();

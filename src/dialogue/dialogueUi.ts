@@ -59,17 +59,17 @@ export class DialogueUi {
     this.choices.replaceChildren();
     step.choices.forEach((text, i) => this.choices.append(this.button(`${i + 1}. ${text}`, () => this.choiceHandler(i))));
     if (step.ended) this.choices.append(this.button('Leave', () => this.leaveHandler()));
-    this.hint.textContent = step.ended ? 'E or Enter: leave' : step.choices.length > 4 ? 'Click a reply' : '1–4 or click: reply · Esc: leave';
+    this.hint.textContent = step.ended ? 'E or Enter: leave' : step.choices.length > 4 ? 'Click a reply · E: leave' : '1–4 or click: reply · E: leave';
   }
 
-  /** Keyboard: 1–4 pick a reply; E or Enter leave once the story has ended. Returns true if handled. */
+  /** Keyboard: 1–4 pick a reply; E leaves at any time, Enter once the story has ended. Returns true if handled. */
   key(code: string): boolean {
     const m = /^(?:Digit|Numpad)([1-4])$/.exec(code);
     if (m && Number(m[1]) <= this.count) {
       this.choiceHandler(Number(m[1]) - 1);
       return true;
     }
-    if (this.ended && (code === 'KeyE' || code === 'Enter' || code === 'NumpadEnter')) {
+    if (code === 'KeyE' || (this.ended && (code === 'Enter' || code === 'NumpadEnter'))) {
       this.leaveHandler();
       return true;
     }
