@@ -43,7 +43,15 @@ git tag -l 'tour/*' -n9
 
 ## Modding
 
-All content is data in `public/mods/<pack>/`: map, NPCs, schedules, dialogue, lineup and audio. The base game is just the pack `base`, loaded the same way as any mod. Extra packs load with `?mods=/mods/<pack>/`, and their entries override the base pack's by id.
+All content is data in `public/mods/<pack>/`: map, NPCs, schedules, dialogue, lineup and audio. The base game is just the pack `base`, loaded the same way as any mod.
+
+Load extra packs by adding `?mods=` to the URL. Several packs load at once when you separate them with commas:
+
+```
+http://localhost:5173/?mods=/mods/more-campers/,/mods/my-music/
+```
+
+Packs load in order: `base` first (and anything else in `public/mods/index.json`), then the `?mods=` packs from left to right. When two packs define an entry with the same id, the later one wins, so put the pack that should have the last word at the end. A pack can also change single fields of another pack's entry with `patches` in its `mod.yaml`. `npm run validate` checks only the packs in `index.json`.
 
 ## Docs
 
