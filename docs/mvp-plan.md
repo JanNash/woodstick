@@ -41,6 +41,7 @@ The MVP should prove one thing: **standing on a hillside at dusk, with a distant
     - **Fog cards.** Mist cards at dawn and dusk, two per map area.
     - **Stars.** A fixed star field that fades in below −6°.
     - **Shadows.** One 2048² sun or moon shadow map, 60 m across, that follows the player and is snapped to whole texels.
+23. **Parody band names stay close to the originals for now** (owner, 2026-12-21: "Keep for now"; review S7). Examples: Santanna, The Keef Heartily Band, Creedence Clearwater Arrival, Shy & the Family Stoned. They live only in `names.yaml`; revisit before any public release.
 
 ---
 
