@@ -29,7 +29,8 @@ export const AtmosphereSchema = z.strictObject({
   /** Height fog: denser below `base_height` (m), thinning upwards by `height_falloff` per metre; sun_tint 0..1. */
   fog: z.strictObject({ base_height: z.number().default(0), height_falloff: z.number().min(0).default(0.03), sun_tint: z.number().min(0).max(1).default(0.7) }).default({ base_height: 0, height_falloff: 0.03, sun_tint: 0.7 }),
   /** Sun/moon shadow map: texels and the side of the square it covers around the player (m). */
-  shadows: z.strictObject({ size: z.number().int().min(256).max(4096).default(2048), extent: z.number().positive().default(60) }).default({ size: 2048, extent: 60 }),
+  /** softness: PCF filter radius in shadow-map texels (same sample count at any value). */
+  shadows: z.strictObject({ size: z.number().int().min(256).max(4096).default(2048), extent: z.number().positive().default(60), softness: z.number().min(0).max(8).default(3) }).default({ size: 2048, extent: 60, softness: 3 }),
   stars: z.number().int().min(0).max(10000).default(1800),
 });
 export type Atmosphere = z.infer<typeof AtmosphereSchema>;

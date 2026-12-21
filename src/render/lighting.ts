@@ -18,7 +18,7 @@ export class Lighting {
   readonly spots: THREE.SpotLight[] = [];
   readonly group = new THREE.Group();
 
-  constructor(shadows: { size: number; extent: number } = { size: 2048, extent: 60 }) {
+  constructor(shadows: { size: number; extent: number; softness: number } = { size: 2048, extent: 60, softness: 3 }) {
     this.group.name = 'lighting';
     // One shadow map from sun or moon, a tight square following the player (plan §4.2 item 8).
     const d = this.directional;
@@ -28,6 +28,7 @@ export class Lighting {
     Object.assign(d.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 300 });
     d.shadow.bias = -0.0005;
     d.shadow.normalBias = 0.04;
+    d.shadow.radius = shadows.softness;
     this.group.add(this.directional, this.directional.target, this.hemisphere);
     for (let i = 0; i < LIGHT_POOL.point; i++) {
       const l = new THREE.PointLight('#ff9a4a', 0, 18, 2);

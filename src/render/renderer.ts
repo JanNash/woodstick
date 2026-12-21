@@ -24,7 +24,9 @@ export class Renderer {
     this.three.toneMapping = THREE.ACESFilmicToneMapping;
     // Sun/moon shadows only (plan §4.2 item 8); point and spot lights cast none.
     this.three.shadowMap.enabled = true;
-    this.three.shadowMap.type = THREE.PCFSoftShadowMap;
+    // PCFSoftShadowMap was removed in three r18x (it silently falls back to PCF); edge
+    // softness now comes from the light's shadow.radius (atmosphere.shadows.softness).
+    this.three.shadowMap.type = THREE.PCFShadowMap;
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }

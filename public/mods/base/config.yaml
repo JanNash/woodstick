@@ -29,7 +29,8 @@ atmosphere:
   grain: 0.05
   # Denser fog in the low ground (the stage bowl), thinning uphill; tinted towards the sun.
   fog: { base_height: 0, height_falloff: 0.03, sun_tint: 0.7 }
-  shadows: { size: 2048, extent: 60 }
+  # softness: blur of the shadow edges in shadow-map texels (free; higher = softer).
+  shadows: { size: 2048, extent: 60, softness: 3 }
   stars: 1800
 
 # Audio (plan §3). Distance and air curves per category, §3.3; tune by ear with F3.
