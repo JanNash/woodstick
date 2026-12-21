@@ -78,6 +78,23 @@ describe('Ink runner on base content', () => {
     }
   });
 
+  it('every first visit to every base NPC is remembered on the next one (V18)', async () => {
+    const { registry } = await loadContentFromDisk();
+    for (const [file, json] of registry.compiledDialogue) {
+      const first = new InkRunner(json, 'x', view({}), () => {}).next().lines[0]?.text;
+      const walk = (path: number[]): void => {
+        const set = new Set<string>();
+        const r = new InkRunner(json, 'x', view({}), (c) => { if (c.type === 'setFlag') set.add(c.flag); });
+        let step = r.next();
+        for (const i of path) step = r.choose(i);
+        if (!step.ended) return step.choices.forEach((_c, i) => walk([...path, i]));
+        const again = new InkRunner(json, 'x', view({ flag: (f: string) => set.has(f) }), () => {}).next().lines[0]?.text;
+        expect(again, `${file} via [${path}]: not remembered`).not.toBe(first);
+      };
+      walk([]);
+    }
+  });
+
   it('every path through every base dialogue ends with the player saying goodbye (owner request)', async () => {
     const { registry } = await loadContentFromDisk();
     // Every combination of game state the base dialogues branch on.
