@@ -1,6 +1,6 @@
 # Manual listening tests
 
-Current milestone: M7
+Current milestone: M8
 
 From plan §8.2. Run them in Firefox (plan §0.12) with closed-back headphones, with OS spatial audio (AirPods head
 tracking, Windows Sonic, Dolby Atmos for headphones) turned off, and with the master
@@ -24,7 +24,7 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 3 | Left/right sweep | M5 | Walk in a circle around the chatter group (campfire 2). The voices track direction continuously. | Sat 19:00 @ campfire_2 |
 | 4 | Distance | M4 | Walk from the guitar (2 m) to 50 m away. It gets quieter, duller and more reverberant, and is gone or nearly inaudible by about 60 m. | Sat 19:00 @ campfire_1 |
 | 5 | Stage presence | M4 | From the far edge of the map (south, z ≈ 250) the stage is still the main background sound, never silent, and sounds big and distant. Walk slowly between 50 m and 150 m from the stage: no flanging or whooshing. | Sat 19:30 @ 0,250 |
-| 6 | Dialogue focus | M8 | Open a dialogue near the stage path. The background ducks noticeably but not unnaturally, and comes back smoothly. |  |
+| 6 | Dialogue focus | M8 | During an act, step up to a talker at campfire 2 and press E. Within about half a second the stage drops (about 8 dB) and gets duller, the other chat drops a little; it doesn't sound unnatural. Leave: it all comes back smoothly over about a second. | Sat 21:10 @ campfire_2 |
 | 7 | Day/night | M10 | Fast-forward through dusk. Crickets fade in with no dip or jump in overall loudness. | Sat 19:30 @ hillside |
 | 8 | Act change | M6 | The crossfade between acts is clean, with no clicks. | Sat 20:25 @ stage_front |
 | 9 | Mode switch | M10 | Headphones → speakers → (surround, if available) while sound is playing. No pops longer than 100 ms. On surround hardware, a source walking around is heard from each speaker in turn, and the test tone circle is correct. |  |
@@ -64,3 +64,13 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V11 | Fog and mist | M7 | Looking towards the sunset the haze is golden; at dawn low mist lies over the field; distant hills fade into the fog. | Sat 20:05 @ hillside > main_stage |
 | V12 | Shadows | M7 | At midday people, tents and towers cast shadows that don't shimmer when you walk. | Sun 13:00 @ stage_front |
 | V13 | Frame rate | M7 | Still 60 fps (F3 HUD) on the reference laptop at 23:00 in front of the stage and at a campfire. | Sat 23:00 @ stage_front > main_stage |
+
+## Interaction checks (M8)
+
+| # | Check | From | Pass when | Go |
+|---|-------|------|-----------|----|
+| V14 | Talk prompt | M8 | Walk up to Sunny (or a talker at campfire 2): "E: Talk to …" appears only while you look at them from within about 3 m, and not at people who are asleep or have nothing to say. | Sat 21:10 @ campfire_1 |
+| V15 | Conversation | M8 | Press E: you stop (W A S D do nothing), they stop what they're doing and turn to you, your view turns to their face, and the mouse pointer appears. | Sat 21:10 @ campfire_2 |
+| V16 | Replies | M8 | Replies work with the 1–4 keys and with a click. At the end, E, Enter or Leave closes the panel and you look around with the mouse again straight away. | Sat 21:10 @ campfire_1 |
+| V17 | Leave and pause | M8 | Esc mid-conversation closes it (the mouse stays free until a click or L). P during a conversation pauses; Resume brings the panel back with the mouse free. | Sat 21:10 @ campfire_2 |
+| V18 | Second visit | M8 | Talk to the same person again: they remember you (a different, short line). | Sat 21:10 @ campfire_2 |

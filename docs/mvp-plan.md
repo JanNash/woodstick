@@ -42,6 +42,13 @@ The MVP should prove one thing: **standing on a hillside at dusk, with a distant
     - **Stars.** A fixed star field that fades in below −6°.
     - **Shadows.** One 2048² sun or moon shadow map, 60 m across, that follows the player and is snapped to whole texels.
 23. **Parody band names stay close to the originals for now** (owner, 2026-12-21: "Keep for now"; review S7). Examples: Santanna, The Keef Heartily Band, Creedence Clearwater Arrival, Shy & the Family Stoned. They live only in `names.yaml`; revisit before any public release.
+24. **M8 interaction and dialogue** (2026-12-21).
+    - **Where Ink runs.** The Ink story runs in the client (`dialogue/inkRunner.ts`). The sim only knows who talks to whom: `interact {target}` starts a conversation and `endDialogue` ends it. Tags reach the sim as commands (`setFlag` now; quest and item commands with M9). There is no `dialogueChoice` command. In multiplayer the server would trust the tag commands, or run the same compiled story to check them (decide in M11).
+    - **Talking.** `interact` needs a talkable NPC (one with a dialogue file) that is awake and within 3 m. The sim allows 0.75 m extra, because the NPC may have stepped away. While talking the player stands still, and the NPC stops and faces the player. The conversation ends by itself after a teleport, when the two are more than 6 m apart, or when the NPC leaves.
+    - **Look-at.** A ray from the camera centre is tested against capsules around talkable NPCs; seated NPCs get a shorter capsule. The prompt reads "E: Talk to …". E still means "up" in fly mode, so talking is off while flying.
+    - **Panel and mouse.** The panel shows the conversation so far and the replies (1–4 or a click). The mouse is released without pausing and taken back when you leave with E, Enter or Leave. Esc also leaves the conversation, but the browser doesn't allow taking the mouse back on Esc, so it stays free until a click or L.
+    - **Audio.** Conversation focus follows §3.6, with its values in `config.yaml audio.conversation`. The partner's own sound is exempt. Where attention (§0.14) also ducks a source, the stronger of the two ducks applies; they are not added together.
+    - **Validation.** Unknown or misspelt Ink tags are content errors that name the line.
 
 ---
 
