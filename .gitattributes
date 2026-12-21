@@ -1,0 +1,10 @@
+# Keep LF line endings on every platform (Windows checkouts included).
+* text=auto eol=lf
+
+*.wav binary
+*.opus binary
+*.m4a binary
+*.ogg binary
+*.mp3 binary
+*.png binary
+*.jpg binary
