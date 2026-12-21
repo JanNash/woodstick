@@ -36,3 +36,15 @@ html, body { margin: 0; height: 100%; background: #0d0a08; color: #f1e6d0; font-
 .key-help h2 { margin: 0 0 8px; font-size: 16px; }
 .key-help td { padding: 1px 10px 1px 0; }
 .key-help td.k { font: 600 13px ui-monospace, Menlo, monospace; color: #f3c77a; white-space: nowrap; }
+.interact-prompt { position: fixed; top: calc(50% + 28px); left: 50%; transform: translateX(-50%); z-index: 6; font: 600 15px/1 system-ui, sans-serif; color: #fff3e0; background: rgba(0, 0, 0, 0.55); padding: 7px 12px; border-radius: 6px; pointer-events: none; user-select: none; }
+.interact-prompt[hidden] { display: none; }
+.dialogue { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(720px, 92vw); z-index: 20; background: rgba(18, 12, 8, 0.88); color: #fff3e0; border: 1px solid rgba(243, 199, 122, 0.35); border-radius: 10px; padding: 14px 18px 12px; font: 16px/1.45 Georgia, 'Times New Roman', serif; }
+.dialogue[hidden] { display: none; }
+.dialogue-log p { margin: 0 0 6px; }
+.dialogue-log b { color: #f3c77a; font-weight: 600; }
+.dialogue-log p.you { color: #d9cbb4; font-style: italic; }
+.dialogue-log p.you b { color: #b9a98e; }
+.dialogue-choices { list-style: none; margin: 10px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dialogue-choices button { width: 100%; text-align: left; font: inherit; color: #1a120b; background: rgba(244, 199, 122, 0.92); border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.dialogue-choices button:hover { background: #ffd894; }
+.dialogue-hint { font: 12px/1.2 system-ui, sans-serif; color: #b9a98e; text-align: right; }

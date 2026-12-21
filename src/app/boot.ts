@@ -16,6 +16,7 @@ import { createPauseMenu, createStartScreen } from './screens.ts';
 import { ChecklistPanel } from './checklistPanel.ts';
 import { patchFogIn } from '../render/fog.ts';
 import { Fires } from '../render/fires.ts';
+import { Conversation } from './conversation.ts';
 import { FogCards } from '../render/fogCards.ts';
 import { StageLights } from '../render/stage/lights.ts';
 import { parseFestivalTime } from '../content/time.ts';
@@ -257,6 +258,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   // The sim stays paused behind the start screen until the player enters.
   sink.push({ type: 'setPaused', paused: true });
 
+  let conversation: Conversation | null = null;
   const start = createStartScreen();
   const pause = createPauseMenu();
   let entered = false;
@@ -277,6 +279,8 @@ export async function boot(container: HTMLElement): Promise<void> {
       screen.hide();
       entered = true;
       setRunning(true);
+      // Back into a conversation: the mouse stays free for the replies.
+      if (conversation?.active) document.exitPointerLock();
     } else {
       screen.setMessage('Click to resume (the browser refused mouse lock, try again)');
     }
@@ -308,7 +312,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   document.addEventListener('pointerlockchange', () => {
     if (!entered || isLocked(renderer.canvas)) return;
     if (mouseFree) freeBadge.hidden = false;
-    else showPause();
+    else if (!conversation?.active) showPause();
   });
   // P pauses and resumes (owner request: Esc twice also leaves full screen). L frees the
   // mouse without pausing, e.g. to tick the checklist; L again or a click looks around
@@ -339,7 +343,29 @@ export async function boot(container: HTMLElement): Promise<void> {
     }
   });
   renderer.canvas.addEventListener('click', () => {
-    if (mouseFree && pause.el.hidden) void lookAgain();
+    if (mouseFree && pause.el.hidden && !conversation?.active) void lookAgain();
+  });
+
+  // Talking to NPCs (plan M8): E at the prompt, replies with 1–4 or the mouse.
+  conversation = new Conversation({
+    sink,
+    registry,
+    snapshot: () => sim.current,
+    releaseMouse: () => {
+      if (isLocked(renderer.canvas)) document.exitPointerLock();
+    },
+    lookAgain: () => {
+      // Free until the lock is back (a key press like Esc can't take it).
+      mouseFree = true;
+      freeBadge.hidden = false;
+      void lookAgain();
+    },
+    setAudioFocus: (npc) => audio.setConversation(npc),
+    look: input,
+    eyeHeight: EYE_HEIGHT,
+  });
+  input.onKey('KeyE', () => {
+    if (!sim.current.player.flying) conversation?.interact();
   });
 
   // Dev checklist (C), read from docs/AUDIO-TESTS.md (not in production builds).
@@ -383,7 +409,7 @@ export async function boot(container: HTMLElement): Promise<void> {
 
   // Dev hook for acceptance checks (audioContext.state, pointer lock) from the console.
   if (import.meta.env.DEV) {
-    Object.assign(window, { __woodstick: { sim, sink, input, audio, renderer, loop, registry, hud, env } });
+    Object.assign(window, { __woodstick: { sim, sink, input, audio, renderer, loop, registry, hud, env, conversation } });
   }
 
   const focus = new THREE.Vector3();
@@ -393,7 +419,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   startFrameDriver((dt) => {
     const { alpha } = loop.advance(dt);
     frameAlpha = alpha;
-    sim.events.drain(); // consumers (HUD, audio, dialogue) arrive in later milestones
+    for (const e of sim.events.drain()) conversation?.handle(e);
     const a = sim.previous.player;
     const b = sim.current.player;
     const pos = lerpVec3(a.pos, b.pos, alpha);
@@ -415,6 +441,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     renderer.camera.updateMatrixWorld();
     renderer.camera.getWorldDirection(fwd);
     up.set(0, 1, 0).applyQuaternion(renderer.camera.quaternion);
+    conversation?.update(dt, renderer.camera.position, fwd, input.enabled && pause.el.hidden && !b.flying);
     stage.update(dt, sim.current.stage);
     fades.tick(dt);
     // G (10x debug speed): cap Doppler at about ±1.5 % (owner: 126 km/h Doppler is too much).
