@@ -126,7 +126,8 @@ export class StageLights {
   update(dt: number, seconds: number, stage: Readonly<StageState>, dark: number, spots: readonly THREE.SpotLight[]): void {
     const goal = stage.phase === 'act' ? 1 : stage.phase === 'changeover' ? CHANGEOVER_SHARE : 0;
     this.level += (goal - this.level) * (1 - Math.exp(-dt / 0.8));
-    for (const l of spots) l.intensity = STAGE_SPOT_INTENSITY * this.level;
+    // Spots without a lamp (a map with fewer stage_lights than the pool) stay dark (review 7).
+    spots.forEach((l, i) => (l.intensity = i < this.lamps.length ? STAGE_SPOT_INTENSITY * this.level : 0));
     this.coneUniforms.forEach((u) => {
       u.uStrength.value = 0.22 * this.level * dark;
       u.uTime.value = seconds;

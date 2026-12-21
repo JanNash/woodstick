@@ -96,6 +96,9 @@ export class Fires {
   private readonly positions: THREE.Vector3[] = [];
   private readonly time = { value: 0 };
   private readonly glowStrength = { value: 1 };
+  /** Which fire each pooled light is on, and its fade level. */
+  private readonly slots: { fire: number; level: number }[] = [];
+  private lastSeconds = -1;
 
   constructor(regions: readonly Region[], terrain: (regionId: string) => Terrain) {
     this.group.name = 'fires';
@@ -143,25 +146,44 @@ export class Fires {
    * ground glow, which mostly matters in the dark.
    */
   update(seconds: number, camera: THREE.Vector3, lights: readonly THREE.PointLight[], night: number): void {
+    const dt = this.lastSeconds < 0 ? 0 : Math.max(0, Math.min(0.25, seconds - this.lastSeconds));
+    this.lastSeconds = seconds;
     this.time.value = seconds;
     this.glowStrength.value = 0.1 + 0.3 * night;
-    const order = this.positions.map((p, i) => ({ i, d: p.distanceToSquared(camera) })).sort((a, b) => a.d - b.d);
+    const dist = this.positions.map((p) => p.distanceTo(camera));
+    const order = dist.map((d, i) => ({ i, d })).sort((x, y) => x.d - y.d);
     lights.forEach((l, j) => {
-      const f = order[j];
-      if (!f) {
+      const slot = (this.slots[j] ??= { fire: -1, level: 0 });
+      // Hysteresis (review 8): move a light only to a fire clearly nearer than its own,
+      // and not taken by another light; fade out, move, fade in.
+      const taken = new Set(this.slots.filter((x, k) => k !== j && x).map((x) => x.fire));
+      const best = order.find((o) => !taken.has(o.i));
+      let want = slot.fire;
+      if (slot.fire < 0 || taken.has(slot.fire)) want = best?.i ?? -1;
+      else if (best && best.i !== slot.fire && best.d + SWITCH_MARGIN < dist[slot.fire]!) want = best.i;
+      if (want !== slot.fire) {
+        slot.level = Math.max(0, slot.level - dt / FADE_S);
+        if (slot.level === 0 || slot.fire < 0) slot.fire = want;
+      } else slot.level = Math.min(1, slot.level + dt / FADE_S);
+      if (slot.fire < 0) {
         l.intensity = 0;
         return;
       }
-      const p = this.positions[f.i]!;
-      const s = seconds * 7 + f.i * 13;
+      const p = this.positions[slot.fire]!;
+      const s = seconds * 7 + slot.fire * 13;
       const flicker = 0.78 + 0.12 * Math.sin(s) + 0.07 * Math.sin(s * 2.7 + 1.3) + 0.05 * Math.sin(s * 6.1 + 0.4);
       l.position.set(p.x + 0.06 * Math.sin(s * 1.9), p.y + 0.9 + 0.05 * Math.sin(s * 3.1), p.z + 0.06 * Math.cos(s * 2.3));
-      l.intensity = FIRE_INTENSITY * flicker;
+      l.intensity = FIRE_INTENSITY * flicker * slot.level;
       l.distance = 22;
       l.decay = 2;
     });
   }
 }
+
+/** A light moves to another fire only if that one is this much nearer (m). */
+const SWITCH_MARGIN = 2;
+/** Fade time when a light moves between fires (s). */
+const FADE_S = 0.4;
 
 /** Candela of a campfire's point light (three uses physical light units). */
 export const FIRE_INTENSITY = 9;
