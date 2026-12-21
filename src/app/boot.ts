@@ -278,6 +278,9 @@ export async function boot(container: HTMLElement): Promise<void> {
     if (locked) {
       screen.hide();
       entered = true;
+      // A conversation that ended behind the pause menu may have marked the mouse free.
+      mouseFree = false;
+      freeBadge.hidden = true;
       setRunning(true);
       // Back into a conversation: the mouse stays free for the replies.
       if (conversation?.active) document.exitPointerLock();
