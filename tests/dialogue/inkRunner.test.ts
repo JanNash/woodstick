@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { InkRunner, tagCommands, type InkGameView } from '../../src/dialogue/inkRunner.ts';
+import type { Command } from '../../src/sim/commands.ts';
+import { loadContentFromDisk } from '../../tools/nodeContent.ts';
+
+const view = (over: Partial<InkGameView> = {}): InkGameView => ({
+  questState: () => 'none', hasItem: () => false, flag: () => false, hour: () => 21, isNight: () => true, currentAct: () => 'Test Band', npcName: (id) => id,
+  ...over,
+});
+
+describe('Ink tags → commands', () => {
+  it('maps flag tags to setFlag, ignores speaker, defers quest/item tags, reports unknown ones', () => {
+    expect(tagCommands('flag: met_sunny').commands).toEqual([{ type: 'setFlag', flag: 'met_sunny' }]);
+    expect(tagCommands('speaker: sunny')).toEqual({ commands: [] });
+    expect(tagCommands('quest: start lost_harmonica').later).toBe('quest: start lost_harmonica');
+    expect(tagCommands('dance: now').unknown).toBe('dance: now');
+  });
+});
+
+describe('Ink runner on base content', () => {
+  it("plays Sunny's conversation: lines with speakers, choices, reads externals, ends", async () => {
+    const { registry } = await loadContentFromDisk();
+    const json = registry.compiledDialogue.get('sunny.ink')!;
+    const cmds: Command[] = [];
+    const r = new InkRunner(json, 'sunny', view(), (c) => cmds.push(c));
+    const first = r.next();
+    expect(first.lines[0]).toEqual({ text: expect.stringContaining('kind eyes'), speaker: 'sunny' });
+    expect(first.choices).toEqual(["Sure, what's up?", 'Maybe later.']);
+    const second = r.choose(0);
+    expect(second.lines.map((l) => l.text).join(' ')).toContain('harmonica');
+    // is_night() is true, so the conditional line shows.
+    expect(second.lines.map((l) => l.text).join(' ')).toContain('Hard to find anything');
+    const end = r.choose(0);
+    expect(end.ended).toBe(true);
+    expect(r.deferred).toEqual(['quest: start lost_harmonica']);
+    expect(r.unknownTags).toEqual([]);
+  });
+
+  it('every base dialogue runs through every first-level choice without unknown tags', async () => {
+    const { registry } = await loadContentFromDisk();
+    for (const [file, json] of registry.compiledDialogue) {
+      const first = new InkRunner(json, 'x', view(), () => {}).next();
+      for (let i = 0; i < first.choices.length; i++) {
+        const r = new InkRunner(json, 'x', view(), () => {});
+        r.next();
+        let step = r.choose(i);
+        for (let guard = 0; !step.ended && guard < 20; guard++) step = r.choose(0);
+        expect(step.ended, `${file} choice ${i}`).toBe(true);
+        expect(r.unknownTags, file).toEqual([]);
+      }
+    }
+  });
+});

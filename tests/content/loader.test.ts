@@ -83,6 +83,15 @@ describe('content loader: error messages name file and field', () => {
     ]);
   });
 
+  it('an unknown or misspelt Ink tag is reported with its line', async () => {
+    const files = basePack({ 'base/dialogue/sunny.ink': '=== start ===\nHi. # speaker: sunny # flga: x\nBye. # quest start q // # nope\n-> END\n' });
+    const { messages } = await load(files);
+    expect(messages).toEqual([
+      'base/dialogue/sunny.ink:2: Ink: unknown tag "#flga" (use # speaker:, # flag:, # quest:, # give:, # take:)',
+      'base/dialogue/sunny.ink:3: Ink: unknown tag "#quest" (use # speaker:, # flag:, # quest:, # give:, # take:)',
+    ]);
+  });
+
   it('an Ink file without the start knot', async () => {
     const files = basePack({ 'base/dialogue/sunny.ink': '=== hello ===\nHi.\n-> END\n' });
     const { messages } = await load(files);

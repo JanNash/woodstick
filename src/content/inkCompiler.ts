@@ -15,6 +15,9 @@ export const INK_EXTERNALS = [
   'npc_name(id)',
 ] as const;
 
+/** Tags dialogue may use (plan §5): presentation (speaker) and state writes (the rest). */
+export const INK_TAGS = ['speaker', 'flag', 'quest', 'give', 'take'] as const;
+
 const PRELUDE = INK_EXTERNALS.map((sig) => `EXTERNAL ${sig}`).join('\n') + '\n';
 const PRELUDE_LINES = INK_EXTERNALS.length;
 const START_KNOT = /^\s*={2,}\s*start\s*={0,}\s*$/m;
@@ -50,6 +53,13 @@ export function compileInk(source: string, pack: string, file: string): InkCompi
   // INCLUDE would need a file handler; content from included files would silently go missing.
   source.split('\n').forEach((text, i) => {
     if (/^\s*INCLUDE\b/.test(text)) errors.push({ pack, file, line: i + 1, message: "Ink: INCLUDE isn't supported (one dialogue file per NPC)" });
+  });
+  // Tags: a typo would otherwise silently do nothing at runtime.
+  source.split('\n').forEach((text, i) => {
+    const code = text.replace(/\/\/.*$/, '');
+    for (const m of code.matchAll(/#\s*([A-Za-z_]+)\s*(:?)/g)) {
+      if (!(INK_TAGS as readonly string[]).includes(m[1]!) || m[2] !== ':') errors.push({ pack, file, line: i + 1, message: `Ink: unknown tag "#${m[1]}" (use ${INK_TAGS.map((t) => `# ${t}:`).join(', ')})` });
+    }
   });
   if (!START_KNOT.test(source)) errors.push({ pack, file, message: 'Ink: missing the "=== start ===" knot (the entry point)' });
   return errors.length > 0 ? { errors } : { json, errors };
