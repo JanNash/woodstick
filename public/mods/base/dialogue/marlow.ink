@@ -7,17 +7,17 @@ Pull up some ground, friend. It's only a little damp. # speaker: marlow
     -> food
 * [Thanks, I'm just passing.]
     Peace. Mind the mud on the way down. # speaker: marlow # flag: met_marlow
-    -> END
+    * * [Peace, Marlow.] -> END
 
 = food
 You eaten anything today? # speaker: marlow
 * [Not really.]
     Go down the hill to the Hog Farm. They're handing out food for free, no questions. # speaker: marlow # flag: met_marlow
-    -> END
+    * * [Thanks, man. That's kind.] -> END
 * [I brought my own.]
     Smart. Half these people came with a blanket and a smile. # speaker: marlow # flag: met_marlow
-    -> END
+    * * [A smile goes a long way.] -> END
 
 === again ===
 { current_act() != "": You hear that? {current_act()}. We can hear it fine from up here. | Quiet up there right now. They're setting up for the next one. } # speaker: marlow
--> END
+* [Good spot you've got here.] -> END

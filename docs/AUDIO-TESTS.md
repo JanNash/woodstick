@@ -71,6 +71,6 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 |---|-------|------|-----------|----|
 | V14 | Talk prompt | M8 | Walk up to Sunny (or a talker at campfire 2): "E: Talk to …" appears only while you look at them from within about 3 m, and not at people who are asleep or have nothing to say. | Sat 21:10 @ campfire_1 |
 | V15 | Conversation | M8 | Press E: you stop (W A S D do nothing), they stop what they're doing and turn to you, your view turns to their face, and the mouse pointer appears. | Sat 21:10 @ campfire_2 |
-| V16 | Replies | M8 | Replies work with the 1–4 keys and with a click. At the end, E, Enter or Leave closes the panel and you look around with the mouse again straight away. | Sat 21:10 @ campfire_1 |
+| V16 | Replies | M8 | Replies work with the 1–4 keys and with a click. Every conversation ends with a friendly reply of yours; after you pick it, the panel closes by itself a moment later and you look around with the mouse again. | Sat 21:10 @ campfire_1 |
 | V17 | Leave and pause | M8 | E mid-conversation closes it and you look around with the mouse straight away. P during a conversation pauses; Resume brings the panel back with the mouse free. | Sat 21:10 @ campfire_2 |
 | V18 | Second visit | M8 | Talk to the same person again: they remember you (a different, short line). | Sat 21:10 @ campfire_2 |

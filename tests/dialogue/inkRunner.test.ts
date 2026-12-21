@@ -58,8 +58,11 @@ describe('Ink runner on base content', () => {
     expect(second.lines.map((l) => l.text).join(' ')).toContain('harmonica');
     // is_night() is true, so the conditional line shows.
     expect(second.lines.map((l) => l.text).join(' ')).toContain('Hard to find anything');
+    const nice = r.choose(0);
+    expect(nice.lines.map((l) => l.text)).toEqual(["You're beautiful, you know that?"]);
+    expect(nice.choices).toEqual(['So are you, Sunny.']);
     const end = r.choose(0);
-    expect(end.ended).toBe(true);
+    expect(end).toEqual({ lines: [], choices: [], ended: true });
     expect(r.deferred).toEqual(['quest: start lost_harmonica']);
     expect(r.unknownTags).toEqual([]);
   });
@@ -75,18 +78,35 @@ describe('Ink runner on base content', () => {
     }
   });
 
-  it('every base dialogue runs through every first-level choice without unknown tags', async () => {
+  it('every path through every base dialogue ends with the player saying goodbye (owner request)', async () => {
     const { registry } = await loadContentFromDisk();
+    // Every combination of game state the base dialogues branch on.
+    const views: InkGameView[] = [];
+    for (const flag of [false, true]) for (const quest of ['none', 'active', 'done']) for (const item of [false, true]) for (const night of [false, true]) {
+      views.push(view({ flag: () => flag, questState: () => quest, hasItem: () => item, isNight: () => night, hour: () => (night ? 2 : 14) }));
+    }
     for (const [file, json] of registry.compiledDialogue) {
-      const first = new InkRunner(json, 'x', view(), () => {}).next();
-      for (let i = 0; i < first.choices.length; i++) {
-        const r = new InkRunner(json, 'x', view(), () => {});
-        r.next();
-        let step = r.choose(i);
-        for (let guard = 0; !step.ended && guard < 20; guard++) step = r.choose(0);
-        expect(step.ended, `${file} choice ${i}`).toBe(true);
-        expect(r.unknownTags, file).toEqual([]);
+      let endings = 0;
+      for (const v of views) {
+        // Depth-first over every choice sequence.
+        const walk = (path: number[]): void => {
+          const r = new InkRunner(json, 'x', v, () => {});
+          let step = r.next();
+          for (const i of path) step = r.choose(i);
+          expect(r.unknownTags, file).toEqual([]);
+          if (step.ended) {
+            endings++;
+            // The last word is the player's: the step after their final reply has no NPC lines.
+            expect(path.length, `${file}: ends without a reply`).toBeGreaterThan(0);
+            expect(step.lines, `${file} via [${path}]: NPC speaks last`).toEqual([]);
+            return;
+          }
+          expect(path.length, `${file}: too deep`).toBeLessThan(12);
+          step.choices.forEach((_c, i) => walk([...path, i]));
+        };
+        walk([]);
       }
+      expect(endings, file).toBeGreaterThan(0);
     }
   });
 });

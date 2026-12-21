@@ -62,6 +62,14 @@ export class DialogueUi {
     this.hint.textContent = step.ended ? 'E or Enter: leave' : step.choices.length > 4 ? 'Click a reply · E: leave' : '1–4 or click: reply · E: leave';
   }
 
+  /** The player's parting words are on screen; no more replies, the panel closes shortly. */
+  parting(): void {
+    this.count = 0;
+    this.ended = false;
+    this.choices.replaceChildren();
+    this.hint.textContent = '';
+  }
+
   /** Keyboard: 1–4 pick a reply; E leaves at any time, Enter once the story has ended. Returns true if handled. */
   key(code: string): boolean {
     const m = /^(?:Digit|Numpad)([1-4])$/.exec(code);

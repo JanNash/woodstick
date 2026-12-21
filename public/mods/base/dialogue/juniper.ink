@@ -6,14 +6,14 @@ Hi! Did you come from down by the stage? # speaker: juniper
     Is it true the stage turns around? Somebody said they set up the next band on the back half. # speaker: juniper
     * * [That's what I heard too.]
         Wild. Like a record on a turntable. # speaker: juniper # flag: met_juniper
-        -> END
+        * * * [Ha, I like that. See you, Juniper.] -> END
     * * [No idea.]
         I'll go look for myself later. # speaker: juniper # flag: met_juniper
-        -> END
+        * * * [Tell me what you find.] -> END
 * [No, I've been up here.]
     It's nicer up here anyway. You can see everybody. # speaker: juniper # flag: met_juniper
-    -> END
+    * * [It really is. Nice talking to you.] -> END
 
 === again ===
 { is_night(): All those little fires on the hill. It's like the sky came down. | It's going to be a long night, I can feel it. } # speaker: juniper
--> END
+* [Beautifully put.] -> END

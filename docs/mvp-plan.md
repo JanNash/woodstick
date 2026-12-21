@@ -50,6 +50,7 @@ The MVP should prove one thing: **standing on a hillside at dusk, with a distant
     - **Audio.** Conversation focus follows §3.6, with its values in `config.yaml audio.conversation`. The partner's own sound is exempt. Where attention (§0.14) also ducks a source, the stronger of the two ducks applies; they are not added together.
     - **Validation.** Unknown or misspelt Ink tags are content errors that name the line.
 25. **No Esc key** (owner request, 2026-12-21: Esc drops Firefox out of full screen). The game binds nothing to Esc and no hint mentions it: P pauses, L frees the mouse, E leaves a conversation, `/` closes the key list. The browser still releases the mouse on Esc by itself; the game then shows the pause menu as before (§0.10 and §0.19 keep P as the pause key).
+26. **The player says goodbye** (owner request, 2026-12-21: "if they say something nice, I want to be able to say something nice back and only then leave"). Every ending in the base dialogues offers a parting reply (Ink: a last choice that goes straight to `-> END`). A reply the NPC doesn't answer counts as the player's goodbye: it shows for 1.2 s, then the conversation closes by itself and the mouse is taken back. E still leaves at any time. A test walks every path through every base dialogue, in every game state the files branch on, and requires the player to have the last word. Mods may still end on an NPC line; they then get the Leave button as before.
 
 ---
 

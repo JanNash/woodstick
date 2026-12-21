@@ -8,28 +8,28 @@ Hey, friend. You've got kind eyes. Can I ask you something? # speaker: sunny
 * [Sure, what's up?] -> problem
 * [Maybe later.]
     Peace, man. Catch the next set if you can. # speaker: sunny
-    -> END
+    * * [Peace, Sunny.] -> END
 
 = problem
 I lost my harp. My harmonica. Somewhere by the tents, I think, back when it was still light.
 { is_night(): Hard to find anything out there now. }
 * [I'll keep an eye out.]
     You're beautiful, you know that? # speaker: sunny # quest: start lost_harmonica
-    -> END
+    * * [So are you, Sunny.] -> END
 * [Can't help, sorry.]
     That's cool. It'll find its way home. # speaker: sunny
-    -> END
+    * * [I hope so. Keep playing.] -> END
 
 === still_looking ===
 Any luck? It's a little Hohner thing, all scratched up. Over by the tents, I think. # speaker: sunny
--> END
+* [I'll keep looking.] -> END
 
 === return_it ===
 * [Hold out the harmonica.]
     No way! You found it! # speaker: sunny # take: harmonica # flag: harmonica_returned
     I'm gonna play this for {current_act()}... well, along with them anyway. # speaker: sunny
-    -> END
+    * * [Play one for me.] -> END
 
 === thanks_again ===
 Hey, it's my hero. Pull up a log. # speaker: sunny
--> END
+* [Good to see you, Sunny.] -> END

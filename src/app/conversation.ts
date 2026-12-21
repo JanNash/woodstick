@@ -32,6 +32,8 @@ export interface ConversationHost {
 
 /** Seated figures' heads are lower; this share of their height is the capsule. */
 const SEATED_SHARE = 0.65;
+/** How long the player's parting words stay on screen before the panel closes, ms. */
+const PARTING_MS = 1200;
 /** How quickly the view turns to the partner, 1/s. */
 const TURN_RATE = 6;
 
@@ -49,6 +51,8 @@ export class Conversation {
   private partner: string | null = null;
   /** NPC under the crosshair that can be talked to. */
   private target: string | null = null;
+  /** Pending close after the player's parting words. */
+  private partingTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(host: ConversationHost) {
     this.host = host;
@@ -90,6 +94,7 @@ export class Conversation {
     const snap = this.host.snapshot();
     if (this.partner) {
       this.prompt.hidden = true;
+      if (this.partingTimer !== null) return; // saying goodbye: the mouse looks freely again
       const n = snap.npcs.find((x) => x.id === this.partner);
       if (!n) return;
       const def = this.defs.get(n.id);
@@ -136,10 +141,23 @@ export class Conversation {
   }
 
   private choose(index: number): void {
-    if (!this.runner) return;
+    if (!this.runner || this.partingTimer !== null) return;
     const text = this.lastChoices[index];
     const step = this.runner.choose(index);
     if (text) this.ui.said(text);
+    if (step.ended && step.lines.length === 0) {
+      // A reply the NPC doesn't answer is the player's goodbye (owner request): show it a
+      // moment, then leave. The mouse is taken back now, while this click/key counts.
+      this.ui.parting();
+      this.host.lookAgain();
+      this.partingTimer = setTimeout(() => {
+        this.partingTimer = null;
+        if (!this.partner) return;
+        this.host.sink.push({ type: 'endDialogue' });
+        this.close();
+      }, PARTING_MS);
+      return;
+    }
     this.ui.show(step, (id) => this.nameOf(id));
   }
 
@@ -156,6 +174,10 @@ export class Conversation {
   }
 
   private close(): void {
+    if (this.partingTimer !== null) {
+      clearTimeout(this.partingTimer);
+      this.partingTimer = null;
+    }
     if (!this.partner) return;
     this.partner = null;
     this.runner = null;
