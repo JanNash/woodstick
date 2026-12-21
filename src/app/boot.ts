@@ -360,6 +360,12 @@ export async function boot(container: HTMLElement): Promise<void> {
       freeBadge.hidden = false;
       void lookAgain();
     },
+    mouseReleased: () => {
+      if (isLocked(renderer.canvas)) return;
+      mouseFree = true;
+      freeBadge.hidden = !pause.el.hidden;
+    },
+    paused: () => !pause.el.hidden,
     setAudioFocus: (npc) => audio.setConversation(npc),
     look: input,
     eyeHeight: EYE_HEIGHT,

@@ -19,6 +19,10 @@ export interface ConversationHost {
   releaseMouse(): void;
   /** Take the mouse back (inside a click or key press); if refused, leave it free. */
   lookAgain(): void;
+  /** The mouse stays free (no gesture to take it back): show the badge, a click looks again. */
+  mouseReleased(): void;
+  /** Game paused: dialogue keys do nothing. */
+  paused(): boolean;
   /** Conversation focus on the audio (null = none). */
   setAudioFocus(npc: string | null): void;
   /** The player's look direction, eased towards the partner while talking. */
@@ -56,7 +60,7 @@ export class Conversation {
     this.ui.onChoice((i) => this.choose(i));
     this.ui.onLeave(() => this.leave(true));
     window.addEventListener('keydown', (e) => {
-      if (!this.ui.open || e.repeat) return;
+      if (!this.ui.open || e.repeat || this.host.paused()) return;
       if (e.code === 'Escape') {
         this.leave(false);
         return;
@@ -77,7 +81,11 @@ export class Conversation {
 
   handle(e: SimEvent): void {
     if (e.type === 'dialogueStarted') this.open(e.npc);
-    else if (e.type === 'dialogueEnded' && e.npc === this.partner) this.close();
+    else if (e.type === 'dialogueEnded' && e.npc === this.partner) {
+      // The sim ended it (teleport, walked apart, the NPC left): the mouse stays free.
+      this.close();
+      this.host.mouseReleased();
+    }
   }
 
   /** Per frame: the look-at prompt, or easing the view towards the partner. */
@@ -148,6 +156,7 @@ export class Conversation {
     this.host.sink.push({ type: 'endDialogue' });
     this.close();
     if (gesture) this.host.lookAgain();
+    else this.host.mouseReleased();
   }
 
   private close(): void {
