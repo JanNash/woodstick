@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Woodstick logo: a stick-figure bird on a wooden stick">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Woodstick logo: a stick-figure bird on a wooden flute">
   <circle cx="32" cy="32" r="31" fill="#1d140e"/>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M9 48 L55 42" stroke="#c8894a" stroke-width="5"/>
-    <path d="M46 43.5 l3 -5" stroke="#c8894a" stroke-width="3"/>
+    <path d="M9 48 L55 42" stroke="#c8894a" stroke-width="6" stroke-linecap="butt"/>
+    <path d="M12 46 v4 M52 41 v4" stroke="#8a5a2e" stroke-width="1.4" stroke-linecap="butt"/>
     <g stroke="#f4b860" stroke-width="3.2">
       <circle cx="41" cy="23" r="5"/>
       <path d="M46 23 L51 25 L46 26"/>
@@ -13,4 +13,5 @@
     <path d="M53 6 v8 M53 6 l4 2" stroke="#f4b860" stroke-width="2.2"/>
   </g>
   <circle cx="51" cy="14.5" r="2.2" fill="#f4b860"/>
+  <g fill="#1d140e"><circle cx="15" cy="47.22" r="1.2"/><circle cx="20" cy="46.57" r="1.2"/><circle cx="40" cy="43.96" r="1.2"/><circle cx="45" cy="43.30" r="1.2"/><circle cx="50" cy="42.65" r="1.2"/></g>
 </svg>
