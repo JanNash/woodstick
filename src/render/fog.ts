@@ -64,6 +64,10 @@ export function patchFog(material: THREE.Material): void {
     shader.vertexShader = shader.vertexShader.replace('#include <fog_pars_vertex>', PARS_VERTEX).replace('#include <fog_vertex>', VERTEX);
     shader.fragmentShader = shader.fragmentShader.replace('#include <fog_pars_fragment>', PARS_FRAGMENT).replace('#include <fog_fragment>', FRAGMENT);
   };
+  // three keys compiled programs by the onBeforeCompile text, which is now the same for
+  // every patched material; keep the previous hook's key in it (review NIT 10).
+  const prevKey = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `fog|${prevKey()}|${prev.toString()}`;
   material.needsUpdate = true;
 }
 
