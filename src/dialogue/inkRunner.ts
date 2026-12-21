@@ -59,6 +59,8 @@ export class InkRunner {
   readonly unknownTags: string[] = [];
   /** Tags of the choice just taken, already applied. */
   private choiceTags: string[] = [];
+  /** Flags this conversation has set (read before the snapshot, which lags a tick). */
+  private readonly flagsSet = new Set<string>();
 
   constructor(compiledJson: string, partner: string, view: InkGameView, emit: (cmd: Command) => void) {
     this.story = new Story(compiledJson);
@@ -68,7 +70,8 @@ export class InkRunner {
     // Lookahead-safe: these only read state.
     s.BindExternalFunction('quest_state', (id: string) => view.questState(id), true);
     s.BindExternalFunction('has_item', (id: string) => view.hasItem(id), true);
-    s.BindExternalFunction('flag', (id: string) => view.flag(id), true);
+    // Its own writes count at once: their commands only reach the sim on the next tick (review 6).
+    s.BindExternalFunction('flag', (id: string) => this.flagsSet.has(id) || view.flag(id), true);
     s.BindExternalFunction('hour', () => view.hour(), true);
     s.BindExternalFunction('is_night', () => view.isNight(), true);
     s.BindExternalFunction('current_act', () => view.currentAct(), true);
@@ -109,7 +112,10 @@ export class InkRunner {
 
   private applyTag(tag: string): void {
     const r = tagCommands(tag);
-    for (const c of r.commands) this.emit(c);
+    for (const c of r.commands) {
+      if (c.type === 'setFlag') this.flagsSet.add(c.flag);
+      this.emit(c);
+    }
     if (r.later) this.deferred.push(r.later);
     if (r.unknown) this.unknownTags.push(r.unknown);
   }

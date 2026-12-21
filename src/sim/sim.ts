@@ -259,6 +259,8 @@ export class Sim {
         this.endDialogue();
         return { id, status: 'applied' };
       case 'setFlag':
+        // Only a conversation writes story state (review 5); M11 narrows this to the partner's file.
+        if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
         if (typeof cmd.flag !== 'string' || !FLAG_ID.test(cmd.flag)) return { id, status: 'rejected', reason: 'invalid flag' };
         if (!this.state.flags.includes(cmd.flag)) {
           this.state.flags.push(cmd.flag);

@@ -100,15 +100,24 @@ describe('talking (M8)', () => {
     expect(events.filter((e) => e.type === 'dialogueEnded')).toHaveLength(1);
   });
 
-  it('dialogue flags are stored once, sorted, and validated', () => {
+  it('dialogue flags are stored once, sorted, and validated, only during a conversation', () => {
     const { sim, sink, events, step } = setup();
+    sink.push({ type: 'setFlag', flag: 'early' });
+    step();
+    expect(acks(events).at(-1)).toMatchObject({ status: 'rejected', reason: 'not talking' });
+    sink.push({ type: 'interact', target: 'sunny' });
     sink.push({ type: 'setFlag', flag: 'met_sunny' });
     sink.push({ type: 'setFlag', flag: 'harmonica_returned' });
     sink.push({ type: 'setFlag', flag: 'met_sunny' });
     sink.push({ type: 'setFlag', flag: 'Bad Flag!' });
     step();
     expect(sim.current.flags).toEqual(['harmonica_returned', 'met_sunny']);
-    expect(acks(events).at(-1)).toMatchObject({ status: 'rejected' });
+    expect(acks(events).at(-1)).toMatchObject({ status: 'rejected', reason: 'invalid flag' });
+    // A flag sent just before leaving still lands (commands apply in order).
+    sink.push({ type: 'setFlag', flag: 'said_bye' });
+    sink.push({ type: 'endDialogue' });
+    step();
+    expect(sim.current.flags).toContain('said_bye');
   });
 });
 

@@ -34,6 +34,17 @@ describe('Ink runner tags on choices (review 2)', () => {
   });
 });
 
+describe('Ink runner reads its own writes (review 6)', () => {
+  it('a flag set earlier in the same run is visible at once, before the sim applies it', async () => {
+    const { compileInk } = await import('../../src/content/inkCompiler.ts');
+    const r = compileInk('=== start ===\nOk. # flag: x\n{flag("x"): yes|no}\n* [Again]\n{flag("x"): still yes|no}\n-> END\n', 'base', 'dialogue/t.ink');
+    expect(r.errors).toEqual([]);
+    const ink = new InkRunner(r.json!, 'x', view(), () => {});
+    expect(ink.next().lines.map((l) => l.text)).toEqual(['Ok.', 'yes']);
+    expect(ink.choose(0).lines.map((l) => l.text)).toEqual(['still yes']);
+  });
+});
+
 describe('Ink runner on base content', () => {
   it("plays Sunny's conversation: lines with speakers, choices, reads externals, ends", async () => {
     const { registry } = await loadContentFromDisk();
