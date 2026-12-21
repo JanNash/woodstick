@@ -111,3 +111,53 @@ describe('talking (M8)', () => {
     expect(acks(events).at(-1)).toMatchObject({ status: 'rejected' });
   });
 });
+
+describe('M8 AC: a new NPC with a dialogue file is talkable with no code changes', () => {
+  it('npcs/rainbow.yaml + dialogue/rainbow.ink (listed in mod.yaml) on the real base pack', async () => {
+    const { loadContentFromDisk, MODS_ROOT } = await import('../../tools/nodeContent.ts');
+    const { createSimFromContent } = await import('../../src/sim/index.ts');
+    const { InkRunner } = await import('../../src/dialogue/inkRunner.ts');
+    const { readFile } = await import('node:fs/promises');
+    const extra: Record<string, string> = {
+      'base/npcs/rainbow.yaml': `id: rainbow
+name: Rainbow
+look: { height: 1.6, build: 0.25, hair: long, tint: "#d98fd0", prop: none }
+dialogue: rainbow.ink
+schedule:
+  - { from: "Sat 12:00", to: "Sun 06:00", activity: wander, area: hillside }
+`,
+      'base/dialogue/rainbow.ink': `=== start ===
+Far out. Have you seen the sky tonight? # speaker: rainbow
+* [It's beautiful.]
+    Groovy. # flag: met_rainbow
+    -> END
+`,
+    };
+    const { registry, errors } = await loadContentFromDisk({
+      fetchText: async (p: string) => {
+        const rel = p.slice(MODS_ROOT.length);
+        if (extra[rel] !== undefined) return extra[rel];
+        const text = await readFile(p, 'utf8');
+        return rel === 'base/mod.yaml' ? text.replace('npcs: [', 'npcs: [npcs/rainbow.yaml, ').replace('dialogue: [', 'dialogue: [dialogue/rainbow.ink, ') : text;
+      },
+    });
+    expect(errors).toEqual([]);
+    const sink = new LocalSink();
+    const sim = createSimFromContent(registry, sink, { debug: true });
+    sink.push({ type: 'jumpTime', seconds: 86400 + 21 * 3600 - sim.festivalTime });
+    sim.tick(DT);
+    const r = sim.current.npcs.find((n) => n.id === 'rainbow')!;
+    expect(r.present).toBe(true);
+    sink.push({ type: 'teleport', x: r.pos.x, z: r.pos.z + 1.5, yaw: 0 });
+    sink.push({ type: 'interact', target: 'rainbow' });
+    sim.tick(DT);
+    expect(sim.current.player.talkingTo).toBe('rainbow');
+    const cmds: unknown[] = [];
+    const ink = new InkRunner(registry.compiledDialogue.get('rainbow.ink')!, 'rainbow', {
+      questState: () => 'none', hasItem: () => false, flag: () => false, hour: () => 21, isNight: () => true, currentAct: () => '', npcName: (id) => id,
+    }, (c) => cmds.push(c));
+    expect(ink.next().lines[0]).toEqual({ text: 'Far out. Have you seen the sky tonight?', speaker: 'rainbow' });
+    expect(ink.choose(0).ended).toBe(true);
+    expect(cmds).toEqual([{ type: 'setFlag', flag: 'met_rainbow' }]);
+  });
+});
