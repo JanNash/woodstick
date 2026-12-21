@@ -36,6 +36,17 @@ describe('Ink runner on base content', () => {
     expect(r.unknownTags).toEqual([]);
   });
 
+  it('every base dialogue runs on a second visit (flags set) at night and by day, between acts and during one', async () => {
+    const { registry } = await loadContentFromDisk();
+    for (const [file, json] of registry.compiledDialogue) {
+      for (const night of [true, false]) for (const act of ['', 'Test Band']) {
+        const step = new InkRunner(json, 'x', view({ flag: () => true, isNight: () => night, currentAct: () => act, hour: () => (night ? 2 : 14) }), () => {}).next();
+        expect(step.lines.length, file).toBeGreaterThan(0);
+        expect(step.lines.some((l) => /\{|\}/.test(l.text)), file).toBe(false);
+      }
+    }
+  });
+
   it('every base dialogue runs through every first-level choice without unknown tags', async () => {
     const { registry } = await loadContentFromDisk();
     for (const [file, json] of registry.compiledDialogue) {
