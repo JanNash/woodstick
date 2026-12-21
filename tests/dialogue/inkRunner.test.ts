@@ -17,6 +17,23 @@ describe('Ink tags → commands', () => {
   });
 });
 
+describe('Ink runner tags on choices (review 2)', () => {
+  it.each([
+    ['inside the brackets', '* [Pick # flag: a]\n    Ok.\n    -> END', 'a'],
+    ['after the brackets', '* [Pick] # flag: b\n    Ok.\n    -> END', 'b'],
+    ['without brackets', '* Pick # flag: c\n    -> END', 'c'],
+  ])('a tag %s sets its flag exactly once', async (_name, choice, flag) => {
+    const { compileInk } = await import('../../src/content/inkCompiler.ts');
+    const r = compileInk(`=== start ===\nHi.\n${choice}\n`, 'base', 'dialogue/t.ink');
+    expect(r.errors).toEqual([]);
+    const cmds: Command[] = [];
+    const ink = new InkRunner(r.json!, 'x', view(), (c) => cmds.push(c));
+    ink.next();
+    ink.choose(0);
+    expect(cmds).toEqual([{ type: 'setFlag', flag }]);
+  });
+});
+
 describe('Ink runner on base content', () => {
   it("plays Sunny's conversation: lines with speakers, choices, reads externals, ends", async () => {
     const { registry } = await loadContentFromDisk();

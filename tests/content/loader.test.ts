@@ -84,11 +84,14 @@ describe('content loader: error messages name file and field', () => {
   });
 
   it('an unknown or misspelt Ink tag is reported with its line', async () => {
-    const files = basePack({ 'base/dialogue/sunny.ink': '=== start ===\nHi. # speaker: sunny # flga: x\nBye. # quest start q // # nope\n-> END\n' });
+    const files = basePack({ 'base/dialogue/sunny.ink': '=== start ===\nHi. # speaker: sunny # flga: x\nBye. # quest start q // # nope\nRoom #4 is free, room \\#5 too.\nOk. # flag: Met-Sunny\n* [Pick # flag: fine]\n-> END\n' });
     const { messages } = await load(files);
+    const use = '(use # speaker:, # flag:, # quest:, # give:, # take:; write \\# for a literal #)';
     expect(messages).toEqual([
-      'base/dialogue/sunny.ink:2: Ink: unknown tag "#flga" (use # speaker:, # flag:, # quest:, # give:, # take:)',
-      'base/dialogue/sunny.ink:3: Ink: unknown tag "#quest" (use # speaker:, # flag:, # quest:, # give:, # take:)',
+      `base/dialogue/sunny.ink:2: Ink: unknown tag "#flga" ${use}`,
+      `base/dialogue/sunny.ink:3: Ink: unknown tag "#quest" ${use}`,
+      `base/dialogue/sunny.ink:4: Ink: unknown tag "#4" ${use}`,
+      'base/dialogue/sunny.ink:5: Ink: flag "Met-Sunny" must be lowercase letters, digits and _',
     ]);
   });
 

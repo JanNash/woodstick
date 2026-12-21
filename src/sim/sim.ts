@@ -2,7 +2,7 @@ import { currentAct, type ActDef } from './systems/lineup.ts';
 import { EventQueue } from '../core/events.ts';
 import { clamp, type Vec3 } from '../core/math.ts';
 import { Rng } from '../core/rng.ts';
-import type { Ack, Command, CommandEnvelope, CommandSource } from './commands.ts';
+import { FLAG_ID, type Ack, type Command, type CommandEnvelope, type CommandSource } from './commands.ts';
 import type { SimEvent } from './events.ts';
 import { createWorld, snapshot, type Snapshot, type WorldState } from './world.ts';
 import { resolveCircle, type Bounds, type Collider } from './systems/collision.ts';
@@ -50,8 +50,7 @@ export const INTERACT_RANGE = 3;
 const INTERACT_SLACK = 0.75;
 /** A conversation ends by itself if the two end up this far apart (teleport, time jump). */
 const TALK_LEAVE = 6;
-/** Flag names: like content ids. */
-const FLAG_ID = /^[a-z0-9_]{1,64}$/;
+
 
 const FLAT_WORLD: SimWorldDef = {
   terrain: { heightAt: () => 0, mudAt: () => 0 },

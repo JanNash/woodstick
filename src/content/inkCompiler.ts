@@ -1,5 +1,6 @@
 import { Compiler } from 'inkjs/full';
 import type { ContentError } from './errors.ts';
+import { FLAG_ID } from '../sim/commands.ts';
 
 /**
  * Read-only game-state queries available to Ink (plan §5.1). The loader prepends these
@@ -57,8 +58,14 @@ export function compileInk(source: string, pack: string, file: string): InkCompi
   // Tags: a typo would otherwise silently do nothing at runtime.
   source.split('\n').forEach((text, i) => {
     const code = text.replace(/\/\/.*$/, '');
-    for (const m of code.matchAll(/#\s*([A-Za-z_]+)\s*(:?)/g)) {
-      if (!(INK_TAGS as readonly string[]).includes(m[1]!) || m[2] !== ':') errors.push({ pack, file, line: i + 1, message: `Ink: unknown tag "#${m[1]}" (use ${INK_TAGS.map((t) => `# ${t}:`).join(', ')})` });
+    // Ink starts a tag at any unescaped '#', whatever follows it.
+    for (const m of code.matchAll(/(?<!\\)#\s*([^\s:#\]]*)\s*(:?)([^#\]]*)/g)) {
+      const [, name = '', colon, value = ''] = m;
+      if (!(INK_TAGS as readonly string[]).includes(name) || colon !== ':') {
+        errors.push({ pack, file, line: i + 1, message: `Ink: unknown tag "#${name}" (use ${INK_TAGS.map((t) => `# ${t}:`).join(', ')}; write \\# for a literal #)` });
+      } else if (name === 'flag' && !FLAG_ID.test(value.trim())) {
+        errors.push({ pack, file, line: i + 1, message: `Ink: flag "${value.trim()}" must be lowercase letters, digits and _` });
+      }
     }
   });
   if (!START_KNOT.test(source)) errors.push({ pack, file, message: 'Ink: missing the "=== start ===" knot (the entry point)' });

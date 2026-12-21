@@ -57,6 +57,8 @@ export class InkRunner {
   /** Tags seen that only M9 handles (for the debug log). */
   readonly deferred: string[] = [];
   readonly unknownTags: string[] = [];
+  /** Tags of the choice just taken, already applied. */
+  private choiceTags: string[] = [];
 
   constructor(compiledJson: string, partner: string, view: InkGameView, emit: (cmd: Command) => void) {
     this.story = new Story(compiledJson);
@@ -81,13 +83,15 @@ export class InkRunner {
     while (s.canContinue) {
       const text = (s.Continue() ?? '').trim();
       let speaker = this.partner;
+      const fromChoice = this.choiceTags;
+      this.choiceTags = [];
       for (const tag of s.currentTags ?? []) {
-        const r = tagCommands(tag);
         const sp = /^\s*speaker\s*:\s*(\S+)/.exec(tag);
         if (sp) speaker = sp[1]!;
-        for (const c of r.commands) this.emit(c);
-        if (r.later) this.deferred.push(r.later);
-        if (r.unknown) this.unknownTags.push(r.unknown);
+        // A choice without [brackets] repeats its tags on the line it prints: applied already.
+        const k = fromChoice.indexOf(tag);
+        if (k >= 0) fromChoice.splice(k, 1);
+        else this.applyTag(tag);
       }
       if (text) lines.push({ text, speaker });
     }
@@ -95,9 +99,18 @@ export class InkRunner {
     return { lines, choices, ended: choices.length === 0 };
   }
 
-  /** Pick a choice (0-based) and run on. */
+  /** Pick a choice (0-based) and run on. Tags inside the choice's [brackets] apply now. */
   choose(index: number): DialogueStep {
+    this.choiceTags = [...(this.story.currentChoices[index]?.tags ?? [])];
+    for (const tag of this.choiceTags) this.applyTag(tag);
     this.story.ChooseChoiceIndex(index);
     return this.next();
+  }
+
+  private applyTag(tag: string): void {
+    const r = tagCommands(tag);
+    for (const c of r.commands) this.emit(c);
+    if (r.later) this.deferred.push(r.later);
+    if (r.unknown) this.unknownTags.push(r.unknown);
   }
 }

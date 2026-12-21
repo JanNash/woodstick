@@ -25,6 +25,9 @@ export type Command =
 
 export type CommandType = Command['type'];
 
+/** Valid story flag names (setFlag; checked again when Ink is compiled). */
+export const FLAG_ID = /^[a-z0-9_]{1,64}$/;
+
 export interface CommandEnvelope {
   id: number;
   cmd: Command;
