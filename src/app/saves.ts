@@ -3,7 +3,12 @@ import type { SimSave } from '../sim/save.ts';
 
 /** Raise this when SimSave changes; older saves are then refused. */
 export const SAVE_FORMAT = 2;
-export const SAVE_KEY = 'woodstick.save';
+
+/** Each set of packs has its own save, so trying a mod leaves the normal game alone (owner, plan §0.32). */
+export const saveKey = (packs: readonly { id: string }[]): string => {
+  const ids = packs.map((p) => p.id).join();
+  return ids === 'base' ? 'woodstick.save' : `woodstick.save:${ids}`;
+};
 
 const num = z.number();
 const Vec = z.strictObject({ x: num, y: num, z: num });
@@ -35,27 +40,28 @@ export type LoadedSave = { kind: 'none' } | { kind: 'ok'; state: SimSave } | { k
 
 const DAMAGED = 'Your saved game is damaged and can\'t be continued.';
 export const OTHER_VERSION = 'Your saved game is from another version and can\'t be continued.';
-const OTHER_PACKS = 'Your saved game was played with other content packs and can\'t be continued.';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
-/** The one saved game, in the browser's storage (plan M9b). Settings and cheats have their own keys. */
+/** The saved game of this set of packs, in the browser's storage (plan M9b). Settings and cheats have their own keys. */
 export class SaveStore {
   private readonly store: Store;
   private readonly packs: PackVersion[];
+  private readonly key: string;
   private last = '';
   private failed = false;
 
   constructor(store: Store, packs: readonly PackVersion[]) {
     this.store = store;
     this.packs = packs.map(({ id, version }) => ({ id, version }));
+    this.key = saveKey(packs);
   }
 
   /** Never throws: anything that can't be used comes back as `unfit`, with a message for the player. */
   load(): LoadedSave {
     let raw: unknown;
     try {
-      const text = this.store.getItem(SAVE_KEY);
+      const text = this.store.getItem(this.key);
       if (text === null) return { kind: 'none' };
       raw = JSON.parse(text);
     } catch {
@@ -64,7 +70,7 @@ export class SaveStore {
     const envelope = Envelope.safeParse(raw);
     if (!envelope.success) return { kind: 'unfit', message: DAMAGED };
     if (envelope.data.format !== SAVE_FORMAT) return { kind: 'unfit', message: OTHER_VERSION };
-    if (envelope.data.packs.map((p) => p.id).join() !== this.packs.map((p) => p.id).join()) return { kind: 'unfit', message: OTHER_PACKS };
+    if (envelope.data.packs.map((p) => p.id).join() !== this.packs.map((p) => p.id).join()) return { kind: 'unfit', message: DAMAGED }; // the key says otherwise
     if (envelope.data.packs.some((p, i) => p.version !== this.packs[i]!.version)) return { kind: 'unfit', message: OTHER_VERSION };
     const state = State.safeParse((raw as { state?: unknown }).state);
     return state.success ? { kind: 'ok', state: state.data } : { kind: 'unfit', message: DAMAGED };
@@ -78,7 +84,7 @@ export class SaveStore {
     const now = JSON.stringify({ ...state, tick: 0 });
     if (now === this.last) return;
     try {
-      this.store.setItem(SAVE_KEY, JSON.stringify({ format: SAVE_FORMAT, packs: this.packs, state }));
+      this.store.setItem(this.key, JSON.stringify({ format: SAVE_FORMAT, packs: this.packs, state }));
       this.last = now;
     } catch (e) {
       if (!this.failed) console.warn('Saving the game failed', e);

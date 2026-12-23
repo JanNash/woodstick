@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SaveStore, SAVE_FORMAT, SAVE_KEY } from '../../src/app/saves.ts';
+import { SaveStore, SAVE_FORMAT, saveKey } from '../../src/app/saves.ts';
 import { createSimFromContent, LocalSink, type Command, type SimSave } from '../../src/sim/index.ts';
 import { parseFestivalTime } from '../../src/content/time.ts';
 import { loadContentFromDisk } from '../../tools/nodeContent.ts';
@@ -19,7 +19,7 @@ function world() {
 }
 
 const memory = (text?: string) => {
-  const m = new Map<string, string>(text === undefined ? [] : [[SAVE_KEY, text]]);
+  const m = new Map<string, string>(text === undefined ? [] : [[saveKey(packs), text]]);
   return { m, writes: 0, getItem(k: string) { return m.get(k) ?? null; }, setItem(k: string, v: string) { this.writes++; m.set(k, v); } };
 };
 
@@ -146,9 +146,20 @@ describe('the save store', () => {
     ['a missing field', file({ state: { ...state, player: {} } }), 'damaged'],
     ['another format', file({ format: SAVE_FORMAT + 1, state: 'anything' }), 'another version'],
     ['another pack version', file({ packs: [{ id: 'base', version: '9.0.0' }] }), 'another version'],
-    ['more packs', file({ packs: [...packs, { id: 'mod', version: '1.0.0' }] }), 'other content packs'],
+    ['packs that differ from its key', file({ packs: [...packs, { id: 'mod', version: '1.0.0' }] }), 'damaged'],
   ])('%s is unfit, with a message', (_name, text, message) => {
     expect(load(text)).toEqual({ kind: 'unfit', message: expect.stringContaining(message) });
+  });
+
+  it('each set of packs has its own save', () => {
+    const store = memory();
+    const modded = [...packs, { id: 'mod', version: '1.0.0' }];
+    new SaveStore(store, packs).write(state);
+    expect(new SaveStore(store, modded).load()).toEqual({ kind: 'none' });
+    new SaveStore(store, modded).write({ ...state, flags: ['modded'] });
+    expect(new SaveStore(store, packs).load()).toMatchObject({ kind: 'ok', state: { flags: [] } });
+    expect(new SaveStore(store, modded).load()).toMatchObject({ kind: 'ok', state: { flags: ['modded'] } });
+    expect([...store.m.keys()]).toEqual(['woodstick.save', 'woodstick.save:base,mod']);
   });
 
   it('writes only when something changed, so an old paused tab does not overwrite a newer game', () => {
