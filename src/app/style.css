@@ -26,6 +26,8 @@ html, body { margin: 0; height: 100%; background: #0d0a08; color: #f1e6d0; font-
 .overlay button.resume { font: inherit; font-size: 1.3rem; padding: 0.5rem 2.2rem; cursor: pointer; background: #f4b860; color: #1a120b; border: none; border-radius: 4px; }
 .overlay .setting { display: flex; align-items: center; gap: 0.8rem; cursor: default; }
 .overlay .setting input[type=range] { width: 16rem; }
+.overlay .cheat { font-size: 0.9rem; opacity: 0.8; }
+.overlay .cheat input { font: inherit; width: 11rem; padding: 0.25rem 0.6rem; color: #fff3e0; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(244, 184, 96, 0.4); border-radius: 4px; }
 .overlay .setting .value { min-width: 6rem; text-align: left; font-variant-numeric: tabular-nums; }
 .mute-badge { position: fixed; top: 12px; right: 12px; z-index: 15; font: 600 14px/1 system-ui, sans-serif; color: #fff3e0; background: rgba(150, 40, 25, 0.85); padding: 8px 12px; border-radius: 6px; pointer-events: none; user-select: none; }
 .mute-badge[hidden] { display: none; }

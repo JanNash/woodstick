@@ -12,7 +12,7 @@ plan §0.6): a strummed guitar, a band loop, chatter and fire crackle. Judge the
 spatial behaviour, not how good the sounds are.
 
 Start: `npm run dev`, click to enter. C opens a checklist of these tests for the current
-milestone (dev builds; L frees the mouse to tick without pausing; Go jumps to the test's time and place).
+milestone (dev builds or with the cheat code; L frees the mouse to tick without pausing; Go jumps to the test's time and place).
 H (or F3) shows the debug HUD with the audio rows (distance, gain, LPF,
 active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar about
 5 m away and the stage about 140 m away.
@@ -35,7 +35,7 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 14 | Band in time | M6 | At an act, stand near the stage on the left, then on the right: the drummer's sticks and the strums match what you hear from both sides. | Sat 21:10 @ -20,8 |
 
 The "From" column is the milestone that makes the test possible. Tests from later
-milestones are skipped until then. "Go" (dev builds) is where the checklist's Go button
+milestones are skipped until then. "Go" is where the checklist's Go button
 puts you: a festival time and/or `@ place` (a prop or area id from map.yaml, or `x,z` in
 metres), optionally `> place` to face. At a prop you stand 4 m south of it facing it;
 elsewhere you face the stage. Go also sets the clock to the default speed (real time).
@@ -74,3 +74,4 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V16 | Replies | M8 | Replies work with the 1–4 keys and with a click. Every conversation ends with a friendly reply of yours; after you pick it, the panel closes by itself a moment later and you look around with the mouse again. | Sat 21:10 @ campfire_1 |
 | V17 | Leave and pause | M8 | E mid-conversation closes it and you look around with the mouse straight away. P during a conversation pauses; Resume brings the panel back with the mouse free. | Sat 21:10 @ campfire_2 |
 | V18 | Second visit | M8 | Talk to the same person again: they remember you (a different, short line). | Sat 21:10 @ campfire_2 |
+| V19 | Cheat code | M8 | On the live site (P, then type the code and press Enter): a wrong code says so; the right one turns the cheats on without a reload. G and F then work, `/` lists the cheat keys, and it is all still on after reloading the page. | |

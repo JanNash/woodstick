@@ -54,6 +54,10 @@ export interface PauseMenu extends Screen {
   /** Master volume, 0..1. */
   setVolume(v: number): void;
   onVolume(fn: (v: number) => void): void;
+  /** Called with what the player typed; resolves to whether the code was right. */
+  onCheatCode(fn: (code: string) => Promise<boolean>): void;
+  /** Replaces the code field with a note that the cheats are on. */
+  showCheatsOn(): void;
 }
 
 function sliderRow(label: string, min: number, max: number): { row: HTMLLabelElement; slider: HTMLInputElement; value: HTMLSpanElement } {
@@ -82,7 +86,31 @@ export function createPauseMenu(): PauseMenu {
 
   const { row, slider, value } = sliderRow('Time', 0, TIME_SCALE_STOPS.length - 1);
   const vol = sliderRow('Volume', 0, 100);
-  s.body.append(resume, row, vol.row);
+  // Cheat code: Enter submits. Game keys ignore typing in input fields.
+  const cheat = document.createElement('form');
+  cheat.className = 'setting cheat';
+  const code = document.createElement('input');
+  code.type = 'text';
+  code.placeholder = 'Cheat code';
+  code.setAttribute('aria-label', 'Cheat code');
+  code.autocomplete = 'off';
+  code.spellcheck = false;
+  const cheatNote = document.createElement('span');
+  cheatNote.setAttribute('role', 'status');
+  cheat.append(code, cheatNote);
+  let codeListener: (text: string) => Promise<boolean> = () => Promise.resolve(false);
+  cheat.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!code.value.trim()) return;
+    void codeListener(code.value).then((ok) => {
+      if (!ok) {
+        cheatNote.textContent = 'Wrong code';
+        code.select();
+      }
+    });
+  });
+  code.addEventListener('input', () => { cheatNote.textContent = ''; });
+  s.body.append(resume, row, vol.row, cheat);
   let volumeListener: (v: number) => void = () => {};
   vol.slider.addEventListener('input', () => {
     vol.value.textContent = `${vol.slider.value}%`;
@@ -114,6 +142,13 @@ export function createPauseMenu(): PauseMenu {
     },
     onVolume(fn) {
       volumeListener = fn;
+    },
+    onCheatCode(fn) {
+      codeListener = fn;
+    },
+    showCheatsOn() {
+      code.remove();
+      cheatNote.textContent = 'Cheats on · press / for the keys';
     },
   };
 }

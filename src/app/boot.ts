@@ -26,6 +26,7 @@ import { loadBrowserContent } from './content.ts';
 import { StageView } from './stage.ts';
 import { buildSourceDefs, resolveAudio, type NpcAudioView } from './audioSources.ts';
 import { Fades } from '../audio/fades.ts';
+import { Cheats } from './cheats.ts';
 import { showErrorOverlay } from './errorOverlay.ts';
 
 export async function boot(container: HTMLElement): Promise<void> {
@@ -41,7 +42,10 @@ export async function boot(container: HTMLElement): Promise<void> {
   const renderer = new Renderer(container);
   const audio = new AudioEngine();
   const sink = new LocalSink();
-  const sim = createSimFromContent(registry, sink, { debug: import.meta.env.DEV });
+  // Development features: always on in dev builds, unlocked by the cheat code in the live game.
+  const cheats = new Cheats(import.meta.env.DEV, localStorage);
+  const sim = createSimFromContent(registry, sink);
+  cheats.whenUnlocked(() => sim.enableDebug());
   const terrains = new Map(registry.regions.map((r) => [r.id, r.id === config.player.region ? sim.world.terrain : createTerrain(r)]));
   for (const region of registry.regions) renderer.addRegion(region, terrains.get(region.id)!);
   const fires = new Fires(registry.regions, (id) => terrains.get(id)!);
@@ -65,9 +69,13 @@ export async function boot(container: HTMLElement): Promise<void> {
   const clockHud = document.createElement('div');
   clockHud.className = 'clock-hud';
   document.body.appendChild(clockHud);
-  // Dev only: keep the daylight on for debugging (Y toggles, kept across reloads).
+  // Cheat: keep the daylight on (Y toggles, kept across reloads; on by default in dev builds).
   const ALWAYS_DAY_KEY = 'woodstick.alwaysDay';
-  let alwaysDay = import.meta.env.DEV && localStorage.getItem(ALWAYS_DAY_KEY) !== '0';
+  let alwaysDay = false;
+  cheats.whenUnlocked(() => {
+    const stored = localStorage.getItem(ALWAYS_DAY_KEY);
+    alwaysDay = stored === null ? import.meta.env.DEV : stored !== '0';
+  });
   // Stage lights (M7): follow spots from the towers, light cones and bulbs, following the lineup.
   let stageLights: StageLights | null = null;
   {
@@ -106,8 +114,8 @@ export async function boot(container: HTMLElement): Promise<void> {
   stage.update(0, sim.current.stage);
   for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcAudio, stage.mix, fades)) audio.addSource(def);
 
-  // Stick figures (plan M5): one per NPC, plus dev-only extras for the 200-figure perf check.
-  const DEBUG_EXTRA = import.meta.env.DEV ? 200 : 0;
+  // Stick figures (plan M5): one per NPC, plus room for the 200-figure perf check (B).
+  const DEBUG_EXTRA = 200;
   const bandSize = [...stage.acts.values()].reduce((n, a) => n + a.band.length, 0);
   const figures = new FigureRenderer(registry.npcs.length + bandSize + DEBUG_EXTRA);
   renderer.scene.add(figures.group);
@@ -149,7 +157,7 @@ export async function boot(container: HTMLElement): Promise<void> {
       walked: a.walked + (n.walked - a.walked) * k,
     };
   };
-  if (import.meta.env.DEV) {
+  cheats.whenUnlocked(() => {
     const HAIR = ['none', 'short', 'long', 'afro'] as const;
     const PROPS = ['none', 'hat', 'cup', 'guitar'] as const;
     const ACTS = ['talk', 'sit', 'idle', 'strum'] as const;
@@ -169,7 +177,7 @@ export async function boot(container: HTMLElement): Promise<void> {
         return { present: true, x, y: terrains.get(config.player.region)!.heightAt(x, z), z, yaw: (k * 0.7) % (2 * Math.PI), activity: ACTS[k % 4]! };
       });
     });
-  }
+  });
   const rimColor = new THREE.Color();
 
   const VOLUME_KEY = 'woodstick.volume';
@@ -179,9 +187,10 @@ export async function boot(container: HTMLElement): Promise<void> {
   const playerRegion = registry.regions.find((r) => r.id === config.player.region);
   const stageProp = playerRegion?.props.find((p) => p.kind === 'stage');
   const hud = new DebugHud(playerRegion && stageProp ? { x: playerRegion.origin.x + stageProp.at.x, z: playerRegion.origin.z + stageProp.at.z } : undefined);
-  // H (or F3) toggles the debug HUD, C the dev checklist: anywhere after entering, also in
+  // H (or F3) toggles the debug HUD, C the checklist (cheat): anywhere after entering, also in
   // the pause menu (input.onKey only fires while playing).
-  installKeyHelp(import.meta.env.DEV);
+  const keyHelp = installKeyHelp();
+  cheats.whenUnlocked(() => keyHelp.showCheats());
   let toggleChecklist: (() => void) | null = null;
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F3') e.preventDefault(); // "find" in Firefox
@@ -217,12 +226,12 @@ export async function boot(container: HTMLElement): Promise<void> {
     showMute();
   });
 
-  // Clock debug keys (plan M3), dev builds only; players use the time slider.
+  // Clock and movement cheats (plan M3); players use the time slider.
   // All go through commands; only the sim changes the clock.
   const currentScale = () => sim.current.clock.scale1;
   let scaleBeforePause = config.clock.scale;
   const setScale = (scale: number, ramp = 0.4) => sink.push({ type: 'setTimeScale', scale, rampSeconds: ramp });
-  if (import.meta.env.DEV) {
+  cheats.whenUnlocked(() => {
     // T: +1 h, Shift+T: −1 h.
     input.onKey('KeyT', (e) => sink.push({ type: 'jumpTime', seconds: e.shiftKey ? -3600 : 3600 }));
     // N: to the next act start or end (1 s past it); Shift+N: to the previous one.
@@ -252,7 +261,7 @@ export async function boot(container: HTMLElement): Promise<void> {
         setScale(0, 0.3);
       } else setScale(scaleBeforePause || 1, 0.3);
     });
-  }
+  });
   const EYE_HEIGHT = config.player.eye_height;
 
   // The sim stays paused behind the start screen until the player enters.
@@ -261,6 +270,8 @@ export async function boot(container: HTMLElement): Promise<void> {
   let conversation: Conversation | null = null;
   const start = createStartScreen();
   const pause = createPauseMenu();
+  cheats.whenUnlocked(() => pause.showCheatsOn());
+  pause.onCheatCode((code) => cheats.enter(code));
   let entered = false;
 
   const setRunning = (running: boolean) => {
@@ -377,8 +388,8 @@ export async function boot(container: HTMLElement): Promise<void> {
     if (!sim.current.player.flying) conversation?.interact();
   });
 
-  // Dev checklist (C), read from docs/AUDIO-TESTS.md (not in production builds).
-  if (import.meta.env.DEV) {
+  // Checklist (C), read from docs/AUDIO-TESTS.md; its own chunk, loaded only once unlocked.
+  const loadChecklist = async () => {
     const { default: checksDoc } = await import('../../docs/AUDIO-TESTS.md?raw');
     const goWorld: GoWorld = {
       prop: (id) => {
@@ -414,7 +425,8 @@ export async function boot(container: HTMLElement): Promise<void> {
       else if (mouseFree) void lookAgain();
     }, currentMilestone(checksDoc));
     toggleChecklist = () => panel.toggle();
-  }
+  };
+  cheats.whenUnlocked(() => void loadChecklist().catch((e: unknown) => console.warn('Checklist failed to load', e)));
 
   // Dev hook for acceptance checks (audioContext.state, pointer lock) from the console.
   if (import.meta.env.DEV) {
@@ -439,7 +451,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     const simTime = sim.previous.simTime + (sim.current.simTime - sim.previous.simTime) * alpha;
     festivalTime = festivalTimeAt(sim.current.clock, Math.max(simTime, sim.current.clock.simTime));
     focus.set(pos.x, pos.y, pos.z);
-    // Dev "always day" (Y): light the world as at 13:00 of the current day; the clock runs on.
+    // "Always day" (Y): light the world as at 13:00 of the current day; the clock runs on.
     const lightTime = alwaysDay ? Math.floor(festivalTime / 86400) * 86400 + 13 * 3600 : festivalTime;
     env.update(lightTime, renderer.three, renderer.camera, focus);
     const sc = sim.current.clock.scale1;

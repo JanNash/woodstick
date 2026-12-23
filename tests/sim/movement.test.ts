@@ -124,7 +124,7 @@ describe('collision', () => {
   });
 });
 
-describe('debug speed (dev builds only)', () => {
+describe('debug speed (dev builds and the cheat code)', () => {
   it('is rejected unless the sim allows debug commands', async () => {
     const { Sim, LocalSink } = await import('../../src/sim/index.ts');
     const sink = new LocalSink();
@@ -133,6 +133,12 @@ describe('debug speed (dev builds only)', () => {
     sim.tick(1 / 30);
     const ack = sim.events.drain().find((e) => e.type === 'ack');
     expect(ack).toMatchObject({ ack: { status: 'rejected', reason: 'debug commands are disabled' } });
+    // The cheat code turns them on while the game runs.
+    sim.enableDebug();
+    sink.push({ type: 'debugSpeed', factor: 10 });
+    sink.push({ type: 'debugFly', on: true });
+    sim.tick(1 / 30);
+    expect(sim.current.player).toMatchObject({ speedFactor: 10, flying: true });
   });
 
   it('multiplies walking speed by the factor', async () => {

@@ -36,7 +36,7 @@ export interface SimOptions {
   /** Omitted: flat, unbounded ground with no obstacles (tests). */
   world?: SimWorldDef;
   clock?: { start: number; scale: number; maxScale: number };
-  /** Accept debug commands (jumpTime, debugSpeed, teleport, debugFly). Dev builds only; a server keeps this off. */
+  /** Accept debug commands (jumpTime, debugSpeed, teleport, debugFly). Dev builds and the cheat code; a server keeps this off. */
   debug?: boolean;
 }
 
@@ -74,13 +74,18 @@ export class Sim {
   readonly rng: Rng;
   readonly world: SimWorldDef;
   private readonly maxScale: number;
-  private readonly debug: boolean;
+  private debug: boolean;
   private readonly source: CommandSource;
   private prev: Snapshot;
   private curr: Snapshot;
   private readonly npcWorld: NpcWorld;
   /** Set by a time jump; NPCs teleport to their spots this tick. */
   private jumped = false;
+
+  /** Accept debug commands from now on (the host's decision, not a command). */
+  enableDebug(): void {
+    this.debug = true;
+  }
 
   constructor(options: SimOptions, source: CommandSource) {
     this.source = source;

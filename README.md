@@ -35,6 +35,10 @@ Open the address Vite prints, click to enter, and press `/` for all keys.
 | `npm run validate` | Check all content against its schemas |
 | `npm run check` | Types, lint, tests and validation |
 
+## Cheats
+
+Flying, fast walking, clock keys and the other development features are always on with `npm run dev`. In the live game, a cheat code typed in the pause menu (P) unlocks them. Press `/` for the keys.
+
 ## Deploying
 
 The game is a static site. The `Dockerfile` builds it and serves it with nginx, and [Kamal](https://kamal-deploy.org) deploys it to https://woodstick.jannash.de (`config/deploy.yml`). Pushing to `main` runs the checks and then deploys (`.github/workflows/deploy.yml`). Other branches and pull requests run the checks and test the Docker image (`ci.yml`). It needs the repository secrets `SSH_PRIVATE_KEY` (the CI key shared with the_mainframe's action, not a personal deploy key) and `SSH_KNOWN_HOSTS`. After a successful deploy it moves the `currently-deployed` tag, so `git log currently-deployed` shows what is live.

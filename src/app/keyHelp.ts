@@ -6,7 +6,8 @@
 interface Binding {
   keys: string;
   action: string;
-  dev?: boolean;
+  /** Only with the cheat code or in a dev build (cheats.ts). */
+  cheat?: boolean;
 }
 
 export const KEY_BINDINGS: readonly Binding[] = [
@@ -20,33 +21,33 @@ export const KEY_BINDINGS: readonly Binding[] = [
   { keys: 'M', action: 'Mute / unmute' },
   { keys: 'H / F3', action: 'Debug HUD' },
   { keys: '/', action: 'This list' },
-  { keys: 'T / ⇧T', action: 'Festival time +1 h / −1 h', dev: true },
-  { keys: 'N / ⇧N', action: 'Next / previous act start or end', dev: true },
-  { keys: '[ / ]', action: 'Halve / double the time speed', dev: true },
-  { keys: 'O', action: 'Stop / restart the clock', dev: true },
-  { keys: 'R', action: 'Reset the clock to the start time and default speed', dev: true },
-  { keys: 'G', action: '10× walking speed', dev: true },
-  { keys: 'F', action: 'Fly mode (E or Space up, Q down)', dev: true },
-  { keys: 'Y', action: 'Always day (light as at 13:00)', dev: true },
-  { keys: 'B', action: '200 test figures (performance)', dev: true },
-  { keys: 'C', action: 'Manual-check list', dev: true },
+  { keys: 'T / ⇧T', action: 'Festival time +1 h / −1 h', cheat: true },
+  { keys: 'N / ⇧N', action: 'Next / previous act start or end', cheat: true },
+  { keys: '[ / ]', action: 'Halve / double the time speed', cheat: true },
+  { keys: 'O', action: 'Stop / restart the clock', cheat: true },
+  { keys: 'R', action: 'Reset the clock to the start time and default speed', cheat: true },
+  { keys: 'G', action: '10× walking speed', cheat: true },
+  { keys: 'F', action: 'Fly mode (E or Space up, Q down)', cheat: true },
+  { keys: 'Y', action: 'Always day (light as at 13:00)', cheat: true },
+  { keys: 'B', action: '200 test figures (performance)', cheat: true },
+  { keys: 'C', action: 'Manual-check list', cheat: true },
 ];
 
-export function installKeyHelp(dev: boolean): void {
+export function installKeyHelp(): { showCheats(): void } {
   const el = document.createElement('div');
   el.className = 'key-help';
   el.hidden = true;
   const title = document.createElement('h2');
   title.textContent = 'Keys';
   const table = document.createElement('table');
-  for (const b of KEY_BINDINGS) {
-    if (b.dev && !dev) continue;
+  const addRow = (b: Binding) => {
     const tr = table.insertRow();
     const k = tr.insertCell();
     k.className = 'k';
     k.textContent = b.keys;
-    tr.insertCell().textContent = b.action + (b.dev ? '  (dev)' : '');
-  }
+    tr.insertCell().textContent = b.action + (b.cheat ? '  (cheat)' : '');
+  };
+  for (const b of KEY_BINDINGS) if (!b.cheat) addRow(b);
   el.append(title, table);
   document.body.appendChild(el);
   window.addEventListener('keydown', (e) => {
@@ -57,4 +58,9 @@ export function installKeyHelp(dev: boolean): void {
       el.hidden = !el.hidden;
     }
   });
+  return {
+    showCheats: () => {
+      for (const b of KEY_BINDINGS) if (b.cheat) addRow(b);
+    },
+  };
 }
