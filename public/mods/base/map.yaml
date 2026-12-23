@@ -79,3 +79,9 @@ regions:
       - { id: fire_1, audio: fire_crackle, prop: campfire_1, height: 0.3 }
       - { id: fire_2, audio: fire_crackle, prop: campfire_2, height: 0.3, gain_db: -2 }
       - { id: chatter_2, audio: chatter_group_1, prop: campfire_2, height: 1.0, when_occupied: true }
+      # Crickets in the grass at the edges, from dusk (M10), so the night has places in it.
+      - { id: crickets_1, audio: crickets_spot, phases: [dusk, night], at: { x: -82, z: 150 }, height: 0.2, gain_db: -6 }
+      - { id: crickets_2, audio: crickets_spot, phases: [dusk, night], at: { x: -36, z: 206 }, height: 0.2, gain_db: -7 }
+      - { id: crickets_3, audio: crickets_spot, phases: [dusk, night], at: { x: 20, z: 170 }, height: 0.2, gain_db: -7 }
+      - { id: crickets_4, audio: crickets_spot, phases: [dusk, night], at: { x: 80, z: 160 }, height: 0.2, gain_db: -6 }
+      - { id: crickets_5, audio: crickets_spot, phases: [dusk, night], at: { x: -18, z: 146 }, height: 0.2, gain_db: -9 }

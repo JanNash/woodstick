@@ -24,7 +24,10 @@ import { currentMilestone, parseChecks, resolveGoPlace, type GoWorld } from './c
 import { nextStageBoundary, prevStageBoundary, type ActDef } from '../sim/systems/lineup.ts';
 import { loadBrowserContent } from './content.ts';
 import { StageView } from './stage.ts';
-import { buildSourceDefs, resolveAudio, type NpcAudioView } from './audioSources.ts';
+import { VOLUME_BUSES, type VolumeBus } from '../audio/engine.ts';
+import { isOutputMode } from '../audio/spatializers/index.ts';
+import { phaseWeights } from '../sim/sun.ts';
+import { buildBedDefs, buildSourceDefs, resolveAudio, type NpcAudioView } from './audioSources.ts';
 import { Fades } from '../audio/fades.ts';
 import { Cheats } from './cheats.ts';
 import { QuestToasts } from './questToasts.ts';
@@ -132,7 +135,10 @@ export async function boot(container: HTMLElement): Promise<void> {
   const fades = new Fades(2);
   const stage = new StageView(registry);
   stage.update(0, sim.current.stage);
-  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcAudio, stage.mix, fades)) audio.addSource(def);
+  // Day and night in the air (M10): the beds and the crickets follow the festival clock.
+  let daylight = phaseWeights(festivalTime);
+  for (const def of buildSourceDefs(registry, config, (r) => terrains.get(r.id)!, npcAudio, stage.mix, fades, () => daylight)) audio.addSource(def);
+  for (const def of buildBedDefs(registry, config, () => daylight)) audio.addBed(def);
 
   // Stick figures (plan M5): one per NPC, plus room for the 200-figure perf check (B).
   const DEBUG_EXTRA = 200;
@@ -370,7 +376,41 @@ export async function boot(container: HTMLElement): Promise<void> {
     audio.setVolume(v);
     localStorage.setItem(VOLUME_KEY, String(v));
   });
+  // Sound settings (M10): output mode and a volume per kind of sound, kept across reloads.
+  const OUTPUT_KEY = 'woodstick.output';
+  const storedOutput = localStorage.getItem(OUTPUT_KEY);
+  if (isOutputMode(storedOutput)) audio.setOutputMode(storedOutput);
+  const busKey = (bus: string) => `woodstick.volume.${bus}`;
+  for (const bus of VOLUME_BUSES) {
+    const stored = localStorage.getItem(busKey(bus));
+    if (stored !== null && Number.isFinite(Number(stored))) audio.setBusVolume(bus, Number(stored));
+  }
+  const BUS_LABELS: Record<VolumeBus, string> = { stage: 'Stage', music: 'Campfire music', voices: 'Voices', ambience: 'Surroundings' };
+  const showSound = () => {
+    const surround = audio.surroundAvailable;
+    pause.showSound({
+      modes: [
+        { value: 'headphones', label: 'Headphones', hint: 'Turn off spatial audio in your system or headphones, or the effect is applied twice.' },
+        { value: 'speakers', label: 'Stereo speakers', hint: 'Two speakers can\'t place sounds behind you.' },
+        ...(surround === null ? [] : [{ value: 'surround', label: `Surround ${surround === 8 ? '7.1' : '5.1'} (experimental)`, hint: 'Check with the test below that every side is right.' }]),
+      ],
+      mode: () => audio.outputMode,
+      setMode: (value) => {
+        if (!isOutputMode(value)) return;
+        audio.setOutputMode(value);
+        localStorage.setItem(OUTPUT_KEY, value);
+      },
+      buses: VOLUME_BUSES.map((id) => ({ id, label: BUS_LABELS[id] })),
+      busVolume: (id) => audio.busVolume(id as VolumeBus),
+      setBusVolume: (id, v) => {
+        audio.setBusVolume(id as VolumeBus, v);
+        localStorage.setItem(busKey(id), String(v));
+      },
+      testTone: (onStep) => audio.testTone(onStep),
+    });
+  };
   const showPause = () => {
+    showSound();
     mouseFree = false;
     freeBadge.hidden = true;
     setRunning(false);
@@ -494,7 +534,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   const focus = new THREE.Vector3();
   const fwd = new THREE.Vector3();
   const up = new THREE.Vector3();
-  const audioDebug = () => ({ state: `${audio.ctx?.state ?? 'not started'}${audio.isMuted ? '  MUTED (M)' : ''}`, voices: audio.activeVoices, maxVoices: config.audio.max_voices, rows: audio.debugRows(), errors: audio.errors, attention: audio.attention * audio.attentionStrength, focus: audio.attentionFocus });
+  const audioDebug = () => ({ state: `${audio.ctx?.state ?? 'not started'}${audio.isMuted ? '  MUTED (M)' : ''}  ${audio.outputMode}`, voices: audio.activeVoices, maxVoices: config.audio.max_voices, rows: audio.debugRows(), errors: audio.errors, attention: audio.attention * audio.attentionStrength, focus: audio.attentionFocus });
   startFrameDriver((dt) => {
     const { alpha } = loop.advance(dt);
     frameAlpha = alpha;
@@ -524,6 +564,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     renderer.camera.getWorldDirection(fwd);
     up.set(0, 1, 0).applyQuaternion(renderer.camera.quaternion);
     conversation?.update(dt, renderer.camera.position, fwd, input.enabled && pause.el.hidden && !b.flying);
+    daylight = phaseWeights(festivalTime);
     stage.update(dt, sim.current.stage);
     fades.tick(dt);
     // G (10x debug speed): cap Doppler at about ±1.5 % (owner: 126 km/h Doppler is too much).

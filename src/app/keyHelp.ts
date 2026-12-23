@@ -16,7 +16,7 @@ export const KEY_BINDINGS: readonly Binding[] = [
   { keys: 'Mouse', action: 'Look around' },
   { keys: 'E', action: 'Talk to the person or pick up the thing you look at' },
   { keys: '1–4 / click', action: 'Reply in a conversation (E leaves)' },
-  { keys: 'P', action: 'Pause menu (time and volume sliders)' },
+  { keys: 'P', action: 'Pause menu (time, volume, sound settings)' },
   { keys: 'L', action: 'Free the mouse' },
   { keys: 'M', action: 'Mute / unmute' },
   { keys: 'H / F3', action: 'Debug HUD' },

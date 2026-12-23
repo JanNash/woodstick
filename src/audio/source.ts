@@ -1,6 +1,7 @@
 import { AIR_Q_DB, airCutoff, dbToGain, delayChange, distanceGain, limitDelayRate, epochFor, gainToDb, loopOffset, propagationDelay, reverbSend, type CategoryCurve } from './distance.ts';
 import { Smoothed } from './params.ts';
-import { createPanner } from './spatializers/hrtf.ts';
+import type { Spatializer, SpatializerFactory } from './spatializers/index.ts';
+import type { ListenerPose } from './spatializers/vbap.ts';
 import type { V3 } from './listener.ts';
 
 export interface SourceDef {
@@ -33,18 +34,17 @@ interface Voice {
   gain: GainNode;
   air: BiquadFilterNode;
   delay: DelayNode | null;
+  /** Last node before the spatializer. */
+  tail: AudioNode;
   delayNow: number;
   /** Until this audio time a delay snap owns the gain; don't schedule over it. */
   snapUntil: number;
-  panner: PannerNode;
+  spatializer: Spatializer;
   send: GainNode;
   g: Smoothed;
   f: Smoothed;
   d: Smoothed | null;
   s: Smoothed;
-  px: Smoothed;
-  py: Smoothed;
-  pz: Smoothed;
 }
 
 const FADE = 0.05;
@@ -98,7 +98,8 @@ export class PositionalSource {
     return true;
   }
 
-  activate(ctx: AudioContext, bus: AudioNode, reverb: AudioNode, panningModel: PanningModelType): void {
+  /** `sendScale`: the category's volume setting, which the reverb send would otherwise bypass. */
+  activate(ctx: AudioContext, bus: AudioNode, reverb: AudioNode, make: SpatializerFactory, pose: ListenerPose, sendScale = 1): void {
     if (this.voice || !this.buffer || !this.pos) return;
     const c = this.def.curve;
     const src = new AudioBufferSourceNode(ctx, { buffer: this.buffer, loop: true });
@@ -109,8 +110,8 @@ export class PositionalSource {
     const air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: this.cutoff, Q: AIR_Q_DB });
     const delayNow = Math.min(MAX_DELAY, propagationDelay(this.distance, c));
     const delay = c.propagation !== false ? new DelayNode(ctx, { maxDelayTime: MAX_DELAY, delayTime: delayNow }) : null;
-    const panner = createPanner(ctx, panningModel, this.pos);
-    const send = new GainNode(ctx, { gain: reverbSend(this.distance, c) });
+    const spatializer = make(ctx, this.pos, pose);
+    const send = new GainNode(ctx, { gain: reverbSend(this.distance, c) * sendScale });
     if (this.def.channel !== undefined && this.buffer.numberOfChannels > 1) {
       const split = new ChannelSplitterNode(ctx, { numberOfOutputs: this.buffer.numberOfChannels });
       src.connect(split);
@@ -118,17 +119,28 @@ export class PositionalSource {
     } else src.connect(gain);
     gain.connect(air);
     const tail: AudioNode = delay ? (air.connect(delay), delay) : air;
-    tail.connect(panner).connect(bus);
+    tail.connect(spatializer.input);
+    spatializer.connect(bus);
     tail.connect(send).connect(reverb);
     const v: Voice = {
-      src, gain, air, delay, delayNow, snapUntil: 0, panner, send,
+      src, gain, air, delay, tail, delayNow, snapUntil: 0, spatializer, send,
       g: new Smoothed(gain.gain), f: new Smoothed(air.frequency), d: delay ? new Smoothed(delay.delayTime) : null, s: new Smoothed(send.gain),
-      px: new Smoothed(panner.positionX, 0), py: new Smoothed(panner.positionY, 0), pz: new Smoothed(panner.positionZ, 0),
     };
     // Fade in over FADE from silence; start where the loop "would be" (clock-anchored).
     v.g.set(ctx, dbToGain(this.gainDb), FADE / 3);
     src.start(ctx.currentTime, loopOffset(ctx.currentTime, epochFor(this.def.sync ?? this.def.id), src.loopStart, src.loopEnd));
     this.voice = v;
+  }
+
+  /** Swap the part that depends on the output mode (plan §3.5); the engine mutes the output meanwhile. */
+  respatialize(ctx: AudioContext, bus: AudioNode, make: SpatializerFactory, pose: ListenerPose): void {
+    const v = this.voice;
+    if (!v || !this.pos) return;
+    v.tail.disconnect(v.spatializer.input);
+    v.spatializer.disconnect();
+    v.spatializer = make(ctx, this.pos, pose);
+    v.tail.connect(v.spatializer.input);
+    v.spatializer.connect(bus);
   }
 
   /** Fade out, then stop and drop the nodes. */
@@ -142,12 +154,12 @@ export class PositionalSource {
     v.src.onended = () => {
       v.src.disconnect();
       v.send.disconnect();
-      v.panner.disconnect();
+      v.spatializer.disconnect();
     };
   }
 
   /** Per frame while active: smoothed gain, cutoff, delay, send and position. */
-  update(ctx: AudioContext, dt = 0, dopplerLimit: number | null = null): void {
+  update(ctx: AudioContext, pose: ListenerPose, dt = 0, dopplerLimit: number | null = null, sendScale = 1): void {
     const v = this.voice;
     if (!v || !this.pos) return;
     const c = this.def.curve;
@@ -171,9 +183,7 @@ export class PositionalSource {
     }
     v.delayNow = delay;
     v.f.set(ctx, this.cutoff);
-    v.s.set(ctx, reverbSend(this.distance, c));
-    v.px.set(ctx, this.pos.x);
-    v.py.set(ctx, this.pos.y);
-    v.pz.set(ctx, this.pos.z);
+    v.s.set(ctx, reverbSend(this.distance, c) * sendScale);
+    v.spatializer.update(ctx, this.pos, pose);
   }
 }

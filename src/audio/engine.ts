@@ -10,6 +10,10 @@ import { selectVoices } from './voices.ts';
 import { attentionOffsets, attentionTarget, smoothAttention, stepDucks, type AttentionCandidate } from './attention.ts';
 import { combineDucks, conversationOffsets, stepConversation } from './focus.ts';
 import type { AudioEntry } from '../content/schemas/audio.ts';
+import { AmbienceBed, type BedDef } from './bed.ts';
+import { createLimiter, createSpread, createSubwooferSend, setDestinationChannels, type Stage } from './output.ts';
+import { spatializerFactory, type OutputMode, type SpatializerFactory } from './spatializers/index.ts';
+import { surroundChannels, type ListenerPose, type SurroundChannels } from './spatializers/vbap.ts';
 
 type AudioConfig = z.infer<typeof AudioConfigSchema>;
 
@@ -20,9 +24,30 @@ export type BusName = (typeof BUSES)[number];
 export const busFor = (category: string): BusName =>
   category === 'ambienceSpot' ? 'ambience' : (BUSES as readonly string[]).includes(category) ? (category as BusName) : 'sfx';
 
+/** Buses with their own volume setting (plan §3.5). */
+export const VOLUME_BUSES = ['stage', 'music', 'voices', 'ambience'] as const;
+export type VolumeBus = (typeof VOLUME_BUSES)[number];
+
+const SWITCH_TAU_S = 0.008;
+const SWITCH_MS = 40;
+
+/** The test tone's stops around the listener: label and degrees to the right of straight ahead. */
+export const TEST_TONE_STEPS = [['Front', 0], ['Right', 90], ['Back', 180], ['Left', 270]] as const;
+const TEST_TONE_EVERY_S = 0.9;
+
+/** What depends on the number of output channels. */
+interface OutputGraph {
+  channels: SurroundChannels | null;
+  limiter: Stage;
+  bedSpread: Stage;
+  reverbSpread: Stage;
+  subwoofer: Stage | null;
+}
+
 interface Bus {
-  /** Per-bus volume (settings, M10). */
+  /** Per-bus volume (settings). */
   volume: GainNode;
+  volumeParam: Smoothed;
   /** Conversation focus / duck (M8). */
   focus: GainNode;
 }
@@ -33,6 +58,13 @@ interface Graph {
   master: GainNode;
   masterGain: Smoothed;
   pauseDuck: Smoothed;
+  /** Dips to silence while the output mode changes. */
+  dip: GainNode;
+  convolver: ConvolverNode;
+  /** Test tones: past the pause duck, so they can be heard in the pause menu. */
+  tone: GainNode;
+  toneGain: Smoothed;
+  out: OutputGraph;
   listener: Listener;
   assets: AudioAssets;
 }
@@ -65,7 +97,14 @@ export class AudioEngine {
   private volume = 1;
   private muted = false;
   private paused = false;
-  panningModel: PanningModelType = 'HRTF';
+  private wantedMode: OutputMode = 'headphones';
+  /** Set when the browser refused the channels, so surround isn't offered again. */
+  private surroundRefused = false;
+  private makeSpatializer: SpatializerFactory = spatializerFactory('headphones', null);
+  private switchTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly busVolumes: Record<VolumeBus, number> = { stage: 1, music: 1, voices: 1, ambience: 1 };
+  private readonly beds: AmbienceBed[] = [];
+  private pose: ListenerPose = { pos: { x: 0, y: 0, z: 0 }, fwd: { x: 0, y: 0, z: -1 } };
   /** Smoothed attention amount (0..1) and the source holding it. */
   attention = 0;
   attentionFocus: string | null = null;
@@ -95,6 +134,122 @@ export class AudioEngine {
     const s = new PositionalSource(def);
     this.sources.push(s);
     if (this.graph) this.loadSource(s, this.graph);
+  }
+
+  addBed(def: BedDef): void {
+    this.beds.push(new AmbienceBed(def));
+  }
+
+  /** Channels surround would use on this device, or null if it isn't available (or not known yet). */
+  get surroundAvailable(): SurroundChannels | null {
+    return this.graph && !this.surroundRefused ? surroundChannels(this.graph.ctx.destination.maxChannelCount) : null;
+  }
+
+  /** The mode in use: a surround setting falls back to headphones where there is no surround device. */
+  get outputMode(): OutputMode {
+    return this.wantedMode === 'surround' && this.surroundAvailable === null ? 'headphones' : this.wantedMode;
+  }
+
+  /** Change the output mode while playing: a short dip, never a click (plan §3.5). */
+  setOutputMode(mode: OutputMode): void {
+    this.wantedMode = mode;
+    const g = this.graph;
+    if (!g) return;
+    clearTimeout(this.switchTimer);
+    g.dip.gain.cancelScheduledValues(g.ctx.currentTime);
+    g.dip.gain.setTargetAtTime(0, g.ctx.currentTime, SWITCH_TAU_S);
+    this.switchTimer = setTimeout(() => {
+      this.rebuildOutput(g);
+      g.dip.gain.setTargetAtTime(1, g.ctx.currentTime, SWITCH_TAU_S);
+    }, SWITCH_MS);
+  }
+
+  private rebuildOutput(g: Graph): void {
+    let channels = this.outputMode === 'surround' ? this.surroundAvailable : null;
+    if (!setDestinationChannels(g.ctx, channels) && channels !== null) {
+      this.surroundRefused = true;
+      channels = null;
+      setDestinationChannels(g.ctx, null);
+    }
+    if (channels !== g.out.channels) {
+      const old = g.out;
+      g.dip.disconnect();
+      g.convolver.disconnect();
+      if (old.subwoofer) g.buses.stage.focus.disconnect(old.subwoofer.input);
+      for (const s of [old.limiter, old.bedSpread, old.reverbSpread, old.subwoofer]) s?.disconnect();
+      g.out = this.buildOutput(g, channels);
+      for (const b of this.beds) b.reconnect(g.out.bedSpread.input);
+    }
+    this.makeSpatializer = spatializerFactory(this.outputMode, channels);
+    for (const s of this.sources) s.respatialize(g.ctx, g.buses[busFor(s.def.category)].volume, this.makeSpatializer, this.pose);
+  }
+
+  private buildOutput(g: Pick<Graph, 'ctx' | 'dip' | 'convolver' | 'buses' | 'master'>, channels: SurroundChannels | null): OutputGraph {
+    const { ctx } = g;
+    const limiter = createLimiter(ctx, this.config!.limiter, channels);
+    g.dip.connect(limiter.input);
+    limiter.output.connect(ctx.destination);
+    const bedSpread = createSpread(ctx, channels);
+    bedSpread.output.connect(g.buses.ambience.volume);
+    const reverbSpread = createSpread(ctx, channels);
+    g.convolver.connect(reverbSpread.input);
+    reverbSpread.output.connect(g.master);
+    const subwoofer = channels === null ? null : createSubwooferSend(ctx, channels);
+    if (subwoofer) {
+      g.buses.stage.focus.connect(subwoofer.input);
+      subwoofer.output.connect(g.master);
+    }
+    return { channels, limiter, bedSpread, reverbSpread, subwoofer };
+  }
+
+  busVolume(bus: VolumeBus): number {
+    return this.busVolumes[bus];
+  }
+
+  /** Volume of one kind of sound, 0..1 (perceptual: squared), on top of the master volume. */
+  setBusVolume(bus: VolumeBus, v: number): void {
+    this.busVolumes[bus] = Math.min(1, Math.max(0, v));
+    if (this.graph) this.graph.buses[bus].volumeParam.set(this.graph.ctx, this.busGain(bus));
+  }
+
+  private busGain(bus: BusName): number {
+    const v = (this.busVolumes as Partial<Record<BusName, number>>)[bus] ?? 1;
+    return v * v;
+  }
+
+  /**
+   * A tone from the front, right, back and left in turn, through the current output mode.
+   * `onStep` gets each stop's label as it sounds, then null.
+   */
+  testTone(onStep: (label: string | null) => void): void {
+    const g = this.graph;
+    if (!g) return;
+    const { pos, fwd } = this.pose;
+    const yaw = Math.atan2(fwd.x, -fwd.z);
+    const t0 = g.ctx.currentTime + 0.05;
+    for (const [i, [label, deg]] of TEST_TONE_STEPS.entries()) {
+      const a = yaw + (deg * Math.PI) / 180;
+      const spatializer = this.makeSpatializer(g.ctx, { x: pos.x + 2 * Math.sin(a), y: pos.y, z: pos.z - 2 * Math.cos(a) }, this.pose);
+      spatializer.connect(g.tone);
+      const at = t0 + i * TEST_TONE_EVERY_S;
+      const env = new GainNode(g.ctx, { gain: 0 });
+      env.connect(spatializer.input);
+      // Three short, bright blips: easy to locate.
+      const osc = new OscillatorNode(g.ctx, { type: 'square', frequency: 520 });
+      for (const k of [0, 0.16, 0.32]) {
+        env.gain.setTargetAtTime(0.25, at + k, 0.003);
+        env.gain.setTargetAtTime(0, at + k + 0.08, 0.012);
+      }
+      osc.connect(env);
+      osc.start(at);
+      osc.stop(at + 0.6);
+      osc.onended = () => {
+        env.disconnect();
+        spatializer.disconnect();
+        if (i === TEST_TONE_STEPS.length - 1) onStep(null);
+      };
+      setTimeout(() => onStep(label), (at - g.ctx.currentTime) * 1000);
+    }
   }
 
   /** Must be called from a user gesture: creates (first time) and resumes the context. */
@@ -150,6 +305,7 @@ export class AudioEngine {
     const g = this.graph;
     if (!g || !this.config || g.ctx.state !== 'running') return;
     g.listener.set(g.ctx, pos, fwd, up);
+    this.pose = { pos: { ...pos }, fwd: { x: fwd.x, y: fwd.y, z: fwd.z } };
     const now = g.ctx.currentTime;
     const dt = this.lastUpdate < 0 ? 0 : now - this.lastUpdate;
     this.lastUpdate = now;
@@ -180,9 +336,15 @@ export class AudioEngine {
     const keep = selectVoices(candidates, this.config.max_voices);
     for (const s of this.sources) {
       if (keep.has(s.def.id)) {
-        if (!s.active) s.activate(g.ctx, g.buses[busFor(s.def.category)].volume, g.buses.reverb.volume, this.panningModel);
-        s.update(g.ctx, dt, this.dopplerLimit);
+        const bus = busFor(s.def.category);
+        const send = this.busGain(bus);
+        if (!s.active) s.activate(g.ctx, g.buses[bus].volume, g.buses.reverb.volume, this.makeSpatializer, this.pose, send);
+        s.update(g.ctx, this.pose, dt, this.dopplerLimit, send);
       } else if (s.active) s.virtualize(g.ctx);
+    }
+    for (const b of this.beds) {
+      if (!b.requested && b.def.level() > 0) this.loadBed(b, g);
+      b.update(g.ctx, g.out.bedSpread.input);
     }
   }
 
@@ -224,6 +386,7 @@ export class AudioEngine {
   private applyMaster(): void {
     if (!this.graph || !this.config) return;
     this.graph.masterGain.set(this.graph.ctx, this.masterLevel(), 0.05);
+    this.graph.toneGain.set(this.graph.ctx, this.masterLevel(), 0.05);
   }
 
   private loadSource(s: PositionalSource, g: Graph): void {
@@ -232,32 +395,42 @@ export class AudioEngine {
       this.errors.push(`No audio entry "${s.def.audioId}" for source ${s.def.id}`);
       return;
     }
-    g.assets.load(r.entry, r.base).then(
-      (buf) => {
-        if (buf.numberOfChannels !== 1 && s.def.channel === undefined) console.warn(`Positional source ${s.def.id}: audio "${s.def.audioId}" has ${buf.numberOfChannels} channels; positional sources must be mono`);
-        s.buffer = buf;
-      },
-      (e: unknown) => {
-        const msg = e instanceof Error ? e.message : String(e);
-        this.errors.push(msg);
-        console.error(msg);
-      },
-    );
+    this.load(r, g, (buf) => {
+      if (buf.numberOfChannels !== 1 && s.def.channel === undefined) console.warn(`Positional source ${s.def.id}: audio "${s.def.audioId}" has ${buf.numberOfChannels} channels; positional sources must be mono`);
+      s.buffer = buf;
+    });
+  }
+
+  private loadBed(b: AmbienceBed, g: Graph): void {
+    b.requested = true;
+    const r = this.resolveEntry(b.def.audioId);
+    if (!r) this.errors.push(`No audio entry "${b.def.audioId}" for bed ${b.def.id}`);
+    else this.load(r, g, (buf) => { b.buffer = buf; });
+  }
+
+  private load(r: { entry: AudioEntry; base: string }, g: Graph, use: (buf: AudioBuffer) => void): void {
+    g.assets.load(r.entry, r.base).then(use, (e: unknown) => {
+      const msg = e instanceof Error ? e.message : String(e);
+      this.errors.push(msg);
+      console.error(msg);
+    });
   }
 
   private build(ctx: AudioContext): Graph {
     const cfg = this.config;
     if (!cfg) throw new Error('AudioEngine.configure() must run before start()');
-    const limiter = new DynamicsCompressorNode(ctx, { threshold: cfg.limiter.threshold_db, ratio: cfg.limiter.ratio, knee: 6, attack: 0.003, release: 0.25 });
     const duck = new GainNode(ctx, { gain: this.paused ? dbToGain(cfg.pause_duck_db) : 1 });
     const master = new GainNode(ctx, { gain: this.masterLevel() });
-    master.connect(duck).connect(limiter).connect(ctx.destination);
+    const dip = new GainNode(ctx);
+    master.connect(duck).connect(dip);
+    const tone = new GainNode(ctx, { gain: this.masterLevel() });
+    tone.connect(dip);
     const buses = {} as Record<BusName, Bus>;
     for (const name of BUSES) {
-      const volume = new GainNode(ctx, { gain: 1 });
+      const volume = new GainNode(ctx, { gain: this.busGain(name) });
       const focus = new GainNode(ctx, { gain: 1 });
       volume.connect(focus);
-      buses[name] = { volume, focus };
+      buses[name] = { volume, volumeParam: new Smoothed(volume.gain), focus };
     }
     // Reverb: the bus volume feeds the convolver; its output goes to master.
     const convolver = new ConvolverNode(ctx);
@@ -267,11 +440,22 @@ export class AudioEngine {
     ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1);
     convolver.buffer = ir;
     for (const name of BUSES) {
-      if (name === 'reverb') buses.reverb.focus.connect(convolver).connect(master);
+      if (name === 'reverb') buses.reverb.focus.connect(convolver);
       else buses[name].focus.connect(master);
     }
+    const base = { ctx, buses, master, dip, convolver };
+    let channels = this.wantedMode === 'surround' ? surroundChannels(ctx.destination.maxChannelCount) : null;
+    if (channels !== null && !setDestinationChannels(ctx, channels)) {
+      this.surroundRefused = true;
+      channels = null;
+      setDestinationChannels(ctx, null);
+    }
+    this.makeSpatializer = spatializerFactory(this.wantedMode === 'surround' && channels === null ? 'headphones' : this.wantedMode, channels);
     return {
-      ctx, buses, master,
+      ...base,
+      out: this.buildOutput(base, channels),
+      tone,
+      toneGain: new Smoothed(tone.gain),
       masterGain: new Smoothed(master.gain),
       pauseDuck: new Smoothed(duck.gain),
       listener: new Listener(ctx),

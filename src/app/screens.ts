@@ -99,10 +99,79 @@ export interface PauseMenu extends Screen {
   /** Master volume, 0..1. */
   setVolume(v: number): void;
   onVolume(fn: (v: number) => void): void;
+  /** Fill the Sound section; call it each time the menu opens (the audio device may have changed). */
+  showSound(settings: SoundSettings): void;
   /** Called with what the player typed; resolves to whether the code was right. */
   onCheatCode(fn: (code: string) => Promise<boolean>): void;
   /** Replaces the code field with a note that the cheats are on, and a button if they can be turned off. */
   showCheatsOn(turnOff: (() => void) | null): void;
+}
+
+/** What the Sound section of the pause menu shows and changes. */
+export interface SoundSettings {
+  modes: readonly { value: string; label: string; hint: string }[];
+  mode(): string;
+  setMode(value: string): void;
+  buses: readonly { id: string; label: string }[];
+  busVolume(id: string): number;
+  setBusVolume(id: string, v: number): void;
+  /** Plays the tone; reports where it sounds now, then null. */
+  testTone(onStep: (label: string | null) => void): void;
+}
+
+/** A folded-up section: output mode, volumes per kind of sound, and a direction test. */
+function soundSection(): { el: HTMLDetailsElement; show(s: SoundSettings): void } {
+  const el = document.createElement('details');
+  el.className = 'sound';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Sound';
+  const body = document.createElement('div');
+  body.className = 'sound-body';
+  el.append(summary, body);
+  return {
+    el,
+    show(s) {
+      const row = document.createElement('label');
+      row.className = 'setting';
+      const name = document.createElement('span');
+      name.textContent = 'Listening on';
+      const select = document.createElement('select');
+      for (const m of s.modes) select.add(new Option(m.label, m.value, false, m.value === s.mode()));
+      row.append(name, select);
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      const showHint = () => { hint.textContent = s.modes.find((m) => m.value === select.value)?.hint ?? ''; };
+      showHint();
+      select.addEventListener('change', () => {
+        s.setMode(select.value);
+        showHint();
+      });
+      const sliders = s.buses.map((b) => {
+        const r = sliderRow(b.label, 0, 100);
+        const show = () => { r.value.textContent = `${r.slider.value}%`; };
+        r.slider.value = String(Math.round(s.busVolume(b.id) * 100));
+        show();
+        r.slider.addEventListener('input', () => {
+          show();
+          s.setBusVolume(b.id, Number(r.slider.value) / 100);
+        });
+        return r.row;
+      });
+      const test = document.createElement('button');
+      test.type = 'button';
+      test.className = 'second';
+      const idle = 'Test: front, right, back, left';
+      test.textContent = idle;
+      test.addEventListener('click', () => {
+        test.disabled = true;
+        s.testTone((label) => {
+          test.textContent = label ?? idle;
+          test.disabled = label !== null;
+        });
+      });
+      body.replaceChildren(row, hint, ...sliders, test);
+    },
+  };
 }
 
 function sliderRow(label: string, min: number, max: number): { row: HTMLLabelElement; slider: HTMLInputElement; value: HTMLSpanElement } {
@@ -155,7 +224,8 @@ export function createPauseMenu(): PauseMenu {
     });
   });
   code.addEventListener('input', () => { cheatNote.textContent = ''; });
-  s.body.append(resume, row, vol.row, cheat);
+  const sound = soundSection();
+  s.body.append(resume, row, vol.row, sound.el, cheat);
   let volumeListener: (v: number) => void = () => {};
   vol.slider.addEventListener('input', () => {
     vol.value.textContent = `${vol.slider.value}%`;
@@ -188,6 +258,7 @@ export function createPauseMenu(): PauseMenu {
     onVolume(fn) {
       volumeListener = fn;
     },
+    showSound: sound.show,
     onCheatCode(fn) {
       codeListener = fn;
     },

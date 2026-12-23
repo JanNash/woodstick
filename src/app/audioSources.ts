@@ -9,6 +9,9 @@ import type { LineupMeta } from '../content/registry.ts';
 import type { Act } from '../content/schemas/lineup.ts';
 import type { StageMix } from '../audio/stageMix.ts';
 import type { Fades } from '../audio/fades.ts';
+import type { BedDef } from '../audio/bed.ts';
+import { dbToGain } from '../audio/distance.ts';
+import { PHASES, type Phase, type PhaseWeights } from '../sim/sun.ts';
 
 /** What sources need to know about NPCs each frame. */
 export interface NpcAudioView {
@@ -39,6 +42,7 @@ export function buildSourceDefs(
   npcs: NpcAudioView,
   stage: StageMix,
   fades: Fades,
+  daylight: () => PhaseWeights,
 ): SourceDef[] {
   const curves = config.audio.categories as Record<string, CategoryCurve>;
   const defs: SourceDef[] = [];
@@ -64,8 +68,10 @@ export function buildSourceDefs(
       const common = { channel: s.channel, sync: s.sync === undefined ? undefined : `${region.id}/${s.sync}`, position: () => pos };
       const during = s.during;
       const occupiedBy = s.when_occupied ? s.prop : undefined;
-      const phaseLevel = during !== undefined ? () => stage.phaseLevel(during)
+      const phases = s.phases;
+      const gate = during !== undefined ? () => stage.phaseLevel(during)
         : occupiedBy !== undefined ? () => fades.level(`occupied/${region.id}/${s.id}`, npcs.occupied(occupiedBy)) : undefined;
+      const phaseLevel = phases === undefined ? gate : () => phaseLevelOf(phases, daylight()) * (gate ? gate() : 1);
       if (s.audio !== undefined) {
         const b = base(s.audio, s.gain_db);
         if (b) defs.push({ id: `${region.id}/${s.id}`, ...b, ...common, level: phaseLevel });
@@ -111,4 +117,19 @@ export function stageAudioIds(registry: ContentRegistry): string[] {
 
 export function stageSourceId(region: Region, sound: Sound, audioId: string): string {
   return `${region.id}/${sound.id}:${audioId}`;
+}
+
+/** Amplitude 0..1 for something heard during `phases`: equal-power, so neighbours crossfade evenly (plan §3.8). */
+export const phaseLevelOf = (phases: readonly Phase[], w: PhaseWeights): number => Math.sqrt(Math.min(1, phases.reduce((sum, p) => sum + w[p], 0)));
+
+/** The ambience beds of the config, crossfaded with the time of day. */
+export function buildBedDefs(registry: ContentRegistry, config: Config, daylight: () => PhaseWeights): BedDef[] {
+  const beds = config.audio.beds;
+  return PHASES.flatMap((phase) => {
+    const audioId = beds[phase];
+    const r = audioId === undefined ? undefined : resolveAudio(registry, audioId);
+    if (audioId === undefined || !r) return [];
+    const gain = dbToGain(beds.gain_db + r.entry.trim_db);
+    return [{ id: `bed/${phase}`, audioId, loop: r.entry.loop, level: () => gain * phaseLevelOf([phase], daylight()) }];
+  });
 }
