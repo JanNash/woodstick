@@ -17,9 +17,9 @@ proxy:
     path: /up
 
 ssh:
-  user: root
+  user: deploy
   keys:
-    - ~/.ssh/private_hetzner_ed25519
+    - ~/.ssh/private-hetzner_deploy_ed25519
 
 # Kamal's local registry, pushed over the SSH tunnel (same as the_mainframe).
 registry:
