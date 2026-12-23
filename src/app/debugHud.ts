@@ -53,6 +53,7 @@ export class DebugHud {
       `time   ${formatFestivalTime(festivalTime)}  scale ${scaleLabel(Math.round(sim.current.clock.scale1 * 100) / 100)}`,
       `sun    ${sunElevation.toFixed(1)}°  phase ${dominantPhase(phaseWeights(festivalTime))}`,
       ...(stageLine ? [`act    ${stageLine}`] : []),
+      `quests ${Object.entries(sim.current.quests).map(([id, q]) => `${id} ${q.state}${q.state === 'active' ? ` (${q.objective + 1})` : ''}`).join(', ') || 'none'}  items ${sim.current.items.join(', ') || 'none'}`,
       ...npcLines(sim, b),
       `render ${figures.calls} draw calls  figures ${figures.count} (${figures.updated} posed, ${figures.ms.toFixed(2)} ms)`,
       ...audioLines(audio()),

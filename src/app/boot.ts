@@ -27,6 +27,8 @@ import { StageView } from './stage.ts';
 import { buildSourceDefs, resolveAudio, type NpcAudioView } from './audioSources.ts';
 import { Fades } from '../audio/fades.ts';
 import { Cheats } from './cheats.ts';
+import { QuestToasts } from './questToasts.ts';
+import { ItemView } from '../render/items.ts';
 import { showErrorOverlay } from './errorOverlay.ts';
 
 export async function boot(container: HTMLElement): Promise<void> {
@@ -55,6 +57,10 @@ export async function boot(container: HTMLElement): Promise<void> {
     (x, z) => terrains.get(config.player.region)!.heightAt(x, z),
   );
   renderer.scene.add(fogCards.group);
+  // Quest items lying around (M9) and the messages about them.
+  const items = new ItemView(registry.quests, registry.items);
+  renderer.scene.add(items.group);
+  const toasts = new QuestToasts(registry);
   const input = new KeyboardMouseInput(sink, renderer.canvas, (config.player.yaw_deg * Math.PI) / 180);
   // Input is sampled once per tick, right before the tick (fps-independent; one command per tick at most).
   const loop = new FixedLoop({ tickRate: config.sim.rate, maxTicksPerFrame: 5 }, (dt) => {
@@ -444,7 +450,10 @@ export async function boot(container: HTMLElement): Promise<void> {
   startFrameDriver((dt) => {
     const { alpha } = loop.advance(dt);
     frameAlpha = alpha;
-    for (const e of sim.events.drain()) conversation?.handle(e);
+    for (const e of sim.events.drain()) {
+      conversation?.handle(e);
+      toasts.handle(e);
+    }
     const a = sim.previous.player;
     const b = sim.current.player;
     const pos = lerpVec3(a.pos, b.pos, alpha);
@@ -480,6 +489,7 @@ export async function boot(container: HTMLElement): Promise<void> {
       fogCards.update(performance.now() / 1000, env.sunElevation, env.palette.fogColor, env.palette.sunColor);
     }
     stageLights?.update(dt, performance.now() / 1000, sim.current.stage, 1 - THREE.MathUtils.smoothstep(env.sunElevation, -8, 4), env.lighting.spots);
+    items.update(performance.now() / 1000, sim.current.pickups, renderer.camera.position);
     fires.update(performance.now() / 1000, renderer.camera.position, env.lighting.points, 1 - THREE.MathUtils.smoothstep(env.sunElevation, -6, 6));
     if (!fogPatched) {
       patchFogIn(renderer.scene);

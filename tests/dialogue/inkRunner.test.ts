@@ -4,15 +4,18 @@ import type { Command } from '../../src/sim/commands.ts';
 import { loadContentFromDisk } from '../../tools/nodeContent.ts';
 
 const view = (over: Partial<InkGameView> = {}): InkGameView => ({
-  questState: () => 'none', hasItem: () => false, flag: () => false, hour: () => 21, isNight: () => true, currentAct: () => 'Test Band', npcName: (id) => id,
+  questState: () => 'not_started', hasItem: () => false, flag: () => false, hour: () => 21, isNight: () => true, currentAct: () => 'Test Band', npcName: (id) => id,
   ...over,
 });
 
 describe('Ink tags → commands', () => {
-  it('maps flag tags to setFlag, ignores speaker, defers quest/item tags, reports unknown ones', () => {
+  it('maps flag tags to setFlag, ignores speaker, maps quest and item tags, reports unknown ones', () => {
     expect(tagCommands('flag: met_sunny').commands).toEqual([{ type: 'setFlag', flag: 'met_sunny' }]);
     expect(tagCommands('speaker: sunny')).toEqual({ commands: [] });
-    expect(tagCommands('quest: start lost_harmonica').later).toBe('quest: start lost_harmonica');
+    expect(tagCommands('quest: start lost_harmonica').commands).toEqual([{ type: 'startQuest', quest: 'lost_harmonica' }]);
+    expect(tagCommands('give: harmonica').commands).toEqual([{ type: 'giveItem', item: 'harmonica' }]);
+    expect(tagCommands('take: harmonica').commands).toEqual([{ type: 'takeItem', item: 'harmonica' }]);
+    expect(tagCommands('quest: finish lost_harmonica').unknown).toBe('quest: finish lost_harmonica');
     expect(tagCommands('dance: now').unknown).toBe('dance: now');
   });
 });
@@ -63,8 +66,16 @@ describe('Ink runner on base content', () => {
     expect(nice.choices).toEqual(['So are you, Sunny.']);
     const end = r.choose(0);
     expect(end).toEqual({ lines: [], choices: [], ended: true });
-    expect(r.deferred).toEqual(['quest: start lost_harmonica']);
+    expect(cmds).toEqual([{ type: 'startQuest', quest: 'lost_harmonica' }, { type: 'setFlag', flag: 'met_sunny' }]);
     expect(r.unknownTags).toEqual([]);
+  });
+
+  it('the story sees the quests it starts and the items it moves at once', async () => {
+    const { compileInk } = await import('../../src/content/inkCompiler.ts');
+    const c = compileInk('=== start ===\nA. # quest: start q # give: harp\n{quest_state("q")} {has_item("harp")}\nB. # take: harp\n{has_item("harp")}\n-> END\n', 'base', 'dialogue/t.ink');
+    expect(c.errors).toEqual([]);
+    const step = new InkRunner(c.json!, 'x', view(), () => {}).next();
+    expect(step.lines.map((l) => l.text)).toEqual(['A.', 'active true', 'B.', 'false']);
   });
 
   it('every base dialogue runs on a second visit (flags set) at night and by day, between acts and during one', async () => {
@@ -99,7 +110,7 @@ describe('Ink runner on base content', () => {
     const { registry } = await loadContentFromDisk();
     // Every combination of game state the base dialogues branch on.
     const views: InkGameView[] = [];
-    for (const flag of [false, true]) for (const quest of ['none', 'active', 'done']) for (const item of [false, true]) for (const night of [false, true]) {
+    for (const flag of [false, true]) for (const quest of ['not_started', 'active', 'done']) for (const item of [false, true]) for (const night of [false, true]) {
       views.push(view({ flag: () => flag, questState: () => quest, hasItem: () => item, isNight: () => night, hour: () => (night ? 2 : 14) }));
     }
     for (const [file, json] of registry.compiledDialogue) {
