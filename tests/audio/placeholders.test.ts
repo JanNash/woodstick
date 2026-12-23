@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const wav = (path: string) => {
@@ -10,9 +10,15 @@ const wav = (path: string) => {
   return chans;
 };
 
+const STAGE = 'public/mods/base/audio/stage';
+// Listed from the generator's output, not hard-coded: `npm test` runs gen-audio first.
+const mixes = readdirSync(STAGE).filter((f) => f.startsWith('stage_') && f.endsWith('.wav'));
+
 describe('placeholder stage mix (review A1)', () => {
-  it('is stereo with decorrelated channels, so two towers fed L and R do not comb-filter', () => {
-    const [l, r] = wav('public/mods/base/audio/stage/stage_act_1.wav');
+  it('has mixes to check', () => expect(mixes.length).toBeGreaterThan(0));
+
+  it.each(mixes)('%s is stereo with decorrelated channels, so two towers fed L and R do not comb-filter', (file) => {
+    const [l, r] = wav(`${STAGE}/${file}`);
     expect(r).toBeDefined();
     let dot = 0, el = 0, er = 0;
     for (let i = 0; i < l!.length; i++) { dot += l![i]! * r![i]!; el += l![i]! ** 2; er += r![i]! ** 2; }
