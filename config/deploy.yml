@@ -19,7 +19,7 @@ proxy:
 ssh:
   user: root
   keys:
-    - ~/.ssh/hetzner_ed25519
+    - ~/.ssh/private_hetzner_ed25519
 
 # Kamal's local registry, pushed over the SSH tunnel (same as the_mainframe).
 registry:
