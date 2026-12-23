@@ -1,5 +1,5 @@
 # Kamal deploy to the Hetzner server that also runs the_mainframe (plan §0.27).
-# Deploy with: kamal deploy   (first time: kamal setup)
+# Deploy with: bundle exec kamal deploy
 
 service: woodstick
 image: jannash/woodstick

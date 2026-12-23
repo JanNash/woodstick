@@ -44,10 +44,8 @@ jobs:
 
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '4.0'
-
-      # Same version as the_mainframe, which shares the server's kamal-proxy.
-      - run: gem install kamal --version 2.13.0 --no-document
+          ruby-version: .ruby-version
+          bundler-cache: true
 
       - uses: docker/setup-buildx-action@v4
 
@@ -64,7 +62,7 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       - name: Deploy
-        run: kamal deploy
+        run: bundle exec kamal deploy
 
       - name: Tag deployed commit
         run: |

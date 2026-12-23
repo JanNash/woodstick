@@ -10,3 +10,9 @@ public/mods/local
 public/mods/_schemas
 public/mods/*/audio/**/*.wav
 public/mods/*/audio/.placeholders.json
+# Deploy tooling
+Gemfile
+Gemfile.lock
+.ruby-version
+.github
+config
