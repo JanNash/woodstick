@@ -154,7 +154,7 @@ export function createPauseMenu(): PauseMenu {
     },
     showCheatsOn() {
       code.remove();
-      cheatNote.textContent = 'Cheats on · press / for the keys';
+      cheatNote.textContent = 'Cheats on';
     },
   };
 }
