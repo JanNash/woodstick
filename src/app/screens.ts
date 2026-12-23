@@ -36,14 +36,53 @@ function makeOverlay(title: string, message: string, hint: string): Screen & { b
   };
 }
 
-export function createStartScreen(): Screen {
+export interface StartScreen extends Screen {
+  /** Offer the saved game (`when`: its festival time). Without this, a click anywhere enters. */
+  offerSave(when: string, onContinue: () => void, onNew: () => void): void;
+  /** Say why there is no saved game to continue. */
+  setNotice(text: string): void;
+}
+
+export function createStartScreen(): StartScreen {
   const screen = makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · P to pause · / for all keys');
   const logo = document.createElement('img');
   logo.className = 'logo';
   logo.src = `${import.meta.env.BASE_URL}logo.svg`;
   logo.alt = '';
   screen.el.prepend(logo);
-  return screen;
+  const button = (text: string, className: string, onClick: () => void) => {
+    const b = document.createElement('button');
+    b.className = className;
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  return {
+    ...screen,
+    setNotice(text) {
+      const p = document.createElement('p');
+      p.className = 'notice';
+      p.setAttribute('role', 'status');
+      p.textContent = text;
+      screen.body.replaceChildren(p);
+    },
+    offerSave(when, onContinue, onNew) {
+      screen.el.classList.add('pause');
+      const choose = () => {
+        screen.setMessage(`Welcome back! You were here on ${when}.`);
+        const go = button('Continue', 'resume', onContinue);
+        screen.body.replaceChildren(go, button('New game', 'second', confirm));
+        go.focus();
+      };
+      const confirm = () => {
+        screen.setMessage('Start over? This replaces your saved game.');
+        const back = button('Keep my game', 'resume', choose);
+        screen.body.replaceChildren(back, button('Start over', 'second', onNew));
+        back.focus();
+      };
+      choose();
+    },
+  };
 }
 
 /** Time-scale slider stops: 0 = clock paused, 1 = real time. */

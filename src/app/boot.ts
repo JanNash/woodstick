@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { DebugHud } from './debugHud.ts';
 import { startFrameDriver } from './frameDriver.ts';
 import { isLocked, requestLock } from './pointerLock.ts';
-import { createPauseMenu, createStartScreen } from './screens.ts';
+import { createPauseMenu, createStartScreen, type Screen } from './screens.ts';
 import { ChecklistPanel } from './checklistPanel.ts';
 import { patchFogIn } from '../render/fog.ts';
 import { Fires } from '../render/fires.ts';
@@ -28,6 +28,7 @@ import { buildSourceDefs, resolveAudio, type NpcAudioView } from './audioSources
 import { Fades } from '../audio/fades.ts';
 import { Cheats } from './cheats.ts';
 import { QuestToasts } from './questToasts.ts';
+import { SaveStore, OTHER_VERSION } from './saves.ts';
 import { ItemView } from '../render/items.ts';
 import { showErrorOverlay } from './errorOverlay.ts';
 
@@ -48,6 +49,18 @@ export async function boot(container: HTMLElement): Promise<void> {
   const cheats = new Cheats(import.meta.env.DEV, localStorage);
   const sim = createSimFromContent(registry, sink);
   cheats.whenUnlocked(() => sim.enableDebug());
+  // The saved game (M9b) is loaded at once, so its place shows behind the start screen.
+  const saves = new SaveStore(localStorage, registry.packs);
+  const newGame = sim.save();
+  const saved = saves.load();
+  let saveProblem = saved.kind === 'unfit' ? saved.message : null;
+  if (saved.kind === 'ok') {
+    const problem = sim.restore(saved.state);
+    if (problem) {
+      console.warn(`The saved game doesn't fit: ${problem}`);
+      saveProblem = OTHER_VERSION;
+    }
+  }
   const terrains = new Map(registry.regions.map((r) => [r.id, r.id === config.player.region ? sim.world.terrain : createTerrain(r)]));
   for (const region of registry.regions) renderer.addRegion(region, terrains.get(region.id)!);
   const fires = new Fires(registry.regions, (id) => terrains.get(id)!);
@@ -61,7 +74,8 @@ export async function boot(container: HTMLElement): Promise<void> {
   const items = new ItemView(registry.quests, registry.items);
   renderer.scene.add(items.group);
   const toasts = new QuestToasts(registry);
-  const input = new KeyboardMouseInput(sink, renderer.canvas, (config.player.yaw_deg * Math.PI) / 180);
+  const input = new KeyboardMouseInput(sink, renderer.canvas, sim.current.player.yaw);
+  input.pitch = sim.current.player.pitch;
   // Input is sampled once per tick, right before the tick (fps-independent; one command per tick at most).
   const loop = new FixedLoop({ tickRate: config.sim.rate, maxTicksPerFrame: 5 }, (dt) => {
     input.update();
@@ -291,7 +305,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     audio.setPaused(!running);
   };
 
-  const tryEnter = async (screen: typeof start) => {
+  const tryEnter = async (screen: Screen) => {
     // Audio first: resume() must happen inside the click's user activation.
     const audioStarted = audio.start();
     const locked = await requestLock(renderer.canvas);
@@ -310,12 +324,43 @@ export async function boot(container: HTMLElement): Promise<void> {
     }
   };
 
-  start.el.addEventListener('click', () => void tryEnter(start));
   pause.resumeButton.addEventListener('click', () => void tryEnter(pause));
   // The time slider's setting survives reloads (owner request, 2026-12-19).
   const TIME_KEY = 'woodstick.timeScale';
-  const storedScale = Number(localStorage.getItem(TIME_KEY));
-  if (localStorage.getItem(TIME_KEY) !== null && Number.isFinite(storedScale) && storedScale >= 0 && storedScale <= config.clock.max_scale) setScale(storedScale, 0);
+  const applyStoredScale = () => {
+    const stored = localStorage.getItem(TIME_KEY);
+    const scale = Number(stored);
+    if (stored !== null && Number.isFinite(scale) && scale >= 0 && scale <= config.clock.max_scale) setScale(scale, 0);
+  };
+  applyStoredScale();
+  // Continue or start over (M9b). Both load their state again, in case the browser refused
+  // the mouse and the player then picks the other one.
+  if (saved.kind === 'ok' && saveProblem === null) {
+    const play = (state: typeof newGame) => {
+      sim.restore(state);
+      input.yaw = state.player.yaw;
+      input.pitch = state.player.pitch;
+      applyStoredScale();
+      void tryEnter(start);
+    };
+    start.offerSave(formatFestivalTime(sim.festivalTime), () => play(saved.state), () => play(newGame));
+  } else {
+    if (saveProblem) start.setNotice(`${saveProblem} A new game will replace it.`);
+    start.el.addEventListener('click', () => void tryEnter(start));
+  }
+  // Save every few seconds while playing, and whenever the player pauses or leaves the page.
+  // Not before entering: until then the old save stays as it is.
+  const SAVE_EVERY_MS = 5000;
+  const save = () => {
+    if (entered) saves.write(sim.save());
+  };
+  setInterval(() => {
+    if (input.enabled) save();
+  }, SAVE_EVERY_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') save();
+  });
+  window.addEventListener('pagehide', save);
   pause.onTimeScale((scale) => {
     setScale(scale, 0.5);
     localStorage.setItem(TIME_KEY, String(scale));
@@ -332,6 +377,7 @@ export async function boot(container: HTMLElement): Promise<void> {
     pause.setMessage('Click Resume or press P to continue');
     pause.setTimeScale(currentScale());
     pause.show();
+    save();
   };
   document.addEventListener('pointerlockchange', () => {
     if (!entered || isLocked(renderer.canvas)) return;
