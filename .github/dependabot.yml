@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # The actions are pinned to commits, so updates have to come in as pull requests.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # Kamal: may need `kamal proxy reboot`, read its release notes. Keep in step with the_mainframe.
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: weekly
