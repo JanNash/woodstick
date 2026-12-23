@@ -1,0 +1,15 @@
+:root { color-scheme: dark; }
+body { margin: 0; background: #0d0a08; color: #f1e6d0; font: 16px/1.5 Georgia, 'Times New Roman', serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 2rem 1.2rem 4rem; }
+h1, h2 { color: #f4b860; line-height: 1.2; }
+h2 { margin: 2rem 0 0.5rem; font-size: 1.25rem; }
+button, select { font: inherit; padding: 0.3rem 0.9rem; border-radius: 4px; cursor: pointer; color: #f4b860; background: none; border: 1px solid rgba(244, 184, 96, 0.5); }
+button.main { background: #f4b860; color: #1a120b; }
+button:disabled, input:disabled + span { opacity: 0.45; cursor: default; }
+select { background: #1a120b; }
+label.mode { display: block; }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.4rem 0; }
+.speaker button { min-width: 10rem; }
+.playing button { background: #f4b860; color: #1a120b; }
+svg { display: block; margin: 0.8rem 0; width: 15rem; height: 15rem; max-width: 100%; }
+pre { font: 13px/1.5 ui-monospace, Menlo, monospace; background: #1a120b; padding: 0.8rem; border-radius: 6px; white-space: pre-wrap; }

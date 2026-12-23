@@ -18,6 +18,7 @@ js=$(curl -fsS "$base/" | grep -o '/assets/[^"]*\.js' | head -1)
 css=$(curl -fsS "$base/" | grep -o '/assets/[^"]*\.css' | head -1)
 expect "$js" javascript
 expect "$css" text/css
+expect /audio-test.html text/html
 expect /logo.svg image/svg+xml
 expect /mods/base/mod.yaml text/yaml
 expect /mods/base/dialogue/sunny.ink text/plain
