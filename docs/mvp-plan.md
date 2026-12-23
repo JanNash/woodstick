@@ -53,6 +53,7 @@ The MVP should prove one thing: **standing on a hillside at dusk, with a distant
 26. **The player says goodbye** (owner request, 2026-12-21: "if they say something nice, I want to be able to say something nice back and only then leave"). Every ending in the base dialogues offers a parting reply (Ink: a last choice that goes straight to `-> END`). A reply the NPC doesn't answer counts as the player's goodbye: it shows for 1.2 s, then the conversation closes by itself and the mouse is taken back. E still leaves at any time. A test walks every path through every base dialogue, in every game state the files branch on, and requires the player to have the last word. Mods may still end on an NPC line; they then get the Leave button as before.
 27. **Hosting** (owner request, 2026-12-21: host it on the owner's Hetzner server with Kamal, like the_mainframe). The site is https://woodstick.jannash.de. The `Dockerfile` builds the static site (`npm run build`, which also generates the placeholder audio and validates the content) and serves `dist/` with nginx (`deploy/nginx.conf`: `/up` for the health check, gzip, hashed `/assets/` cached for good, everything else revalidated). `config/deploy.yml` uses the server, SSH key, local registry and shared kamal-proxy of the_mainframe; the proxy routes by host and gets the certificate. The start and pause screens show the short commit of the deployed build (owner request, 2026-12-23), or "dev" outside a deploy. The owner-only pack `public/mods/local/` is never in the image. Pushing to `main` deploys (owner request, 2026-12-23): `.github/workflows/deploy.yml` runs `npm run check`, then `bundle exec kamal deploy` (Kamal is pinned in the `Gemfile`, same version as the_mainframe), then moves the `currently-deployed` tag to the deployed commit. Other branches and pull requests run the same checks and test the Docker image with `deploy/smoke-test.sh` (`ci.yml`; owner request, 2026-12-23). Node is pinned to major 26 in `.nvmrc` (read by the action) and in the `Dockerfile`; change both together. `bundle exec kamal deploy` by hand still works but doesn't move the tag.
 28. **Cheat code** (owner request, 2026-12-23: a friend should be able to use the development features, such as flying and fast movement, in the live game). A code typed in the pause menu unlocks every development feature without a reload, and it stays unlocked in that browser until the pause menu's "Turn off and restart" (which reloads the page). Development builds are always unlocked. All of these features go through `cheats.whenUnlocked(…)` in `src/app/cheats.ts`, and future ones must too, with `cheat: true` in the key list. The code itself isn't in the repository, only its hash. It's for fun, not security: the game runs in the player's browser. A multiplayer server decides for itself (`sim.enableDebug()`).
+29. **Saving is part of the MVP** (owner request, 2026-12-23: the game on the live site starts over on every reload). It comes right after M9 as M9b, because quests and items add to what has to be saved. M10–M12 keep their numbers.
 
 ---
 
@@ -195,6 +196,14 @@ Each milestone fits one focused session and ends in something you can run. Accep
 - `quests.ts` + `inventory.ts`, condition evaluator, dialogue tags → commands, item spawns with conditions, and a quest journal toast ("Quest started: The Lost Harp").
 - The "lost harmonica" quest is authored entirely in content (§5.3).
 - **AC:** The full quest is playable start to finish: talk → harmonica appears near the tents → E picks it up → return → different thanks dialogue afterwards. Unit tests: the quest state machine, condition evaluation and the tag parser.
+
+### M9b: Saving
+- The game saves itself to the browser (localStorage) every few seconds and when the page is hidden or closed: the serialized sim state (player position and view, festival clock, flags, quests, inventory, picked-up items, RNG state). One save, no slots. Conversations aren't saved; you come back next to the person.
+- After a reload the start screen offers "Continue" (with the festival time) and "New game", which asks before it replaces the save. Without a save it looks as it does now.
+- A save carries a format version and the ids and versions of the loaded packs. If it doesn't fit (older format, changed packs) or is damaged, the game says so and starts a new game instead of failing.
+- The serializing lives in the sim and stays pure (`snapshot()`/`restore()`); only the app touches localStorage.
+- Settings and cheats stay separate from the save. Turning the cheats off keeps it.
+- **AC:** Walk away, meet someone, start the quest and pick up the harmonica, then reload: "Continue" brings back place, view, time, flags, quest and item, and the item isn't in the world a second time. "New game" starts at the normal start. A save from another version and a damaged one both lead to a new game with a message. Unit tests: a restored sim runs on exactly like one that never stopped (same seed and commands), and unfitting saves are rejected.
 
 ### M10: Audio polish and settings
 - Reverb send scaled by distance, day/night ambience crossfade, propagation delay for far sources, optional occlusion, voice virtualization, and an output mode switch (HRTF / stereo speakers / multichannel when available) (§3).
@@ -662,13 +671,12 @@ Also add a manual **visual checklist** for M7 (golden hour, night beacon, fog de
 - **Other players as audio:** a remote player is just another entity with positional sources:
   - **Voice chat:** WebRTC (mesh for a few players, an SFU like LiveKit for more) → `MediaStreamAudioSourceNode` → the standard source chain with category `voices` (and the same distance, air, reverb and focus logic).
   - **Instruments:** a player playing guitar broadcasts `{instrument, loopId, startTime}`. Clients play the loop locally as a positional source, clock-anchored so everyone hears the same bar.
-- **Saves** use the same snapshot format as network state (`world.snapshot()` → JSON), so saving is cheap to add once the sim is serializable.
+- **Saves** use the same snapshot format as network state (`world.snapshot()` → JSON), so the single-player save (M9b) builds on it.
 
 ### Where other out-of-scope features plug in
 
 | Feature | Plug-in point |
 |---|---|
-| Saves | `world.snapshot()/restore()` + localStorage/IndexedDB. Quests and flags are already plain data. |
 | Romance (non-explicit) | Relationship values as flags/variables in sim, Ink externals `affinity(npc)`, quest YAML gating. No new systems. |
 | Drug-trip sequences | A `status_effect` component in sim with a timeline → render post-effect stack (hue shift, warp, trails), an audio FX bus (flanger, delay, pitch), and time dilation via the local perception layer (§9). Gated behind an age/content notice. |
 | Walk in from White Lake | More regions in `map.yaml` (town, road, festival), terrain tile streaming, region-specific ambience beds, distance-based stage audibility (the stage category already reaches 600 m; a distant "festival rumble" bed covers the km range). Real place names live in the region data. A second, smaller stage is just another `stage` entry with its own lineup file, so it costs no new systems (check the history first, see §10). |
