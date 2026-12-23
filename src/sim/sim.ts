@@ -8,6 +8,9 @@ import { createWorld, snapshot, type Snapshot, type WorldState } from './world.t
 import { resolveCircle, type Bounds, type Collider } from './systems/collision.ts';
 import { stepMovement, type MovementParams } from './systems/movement.ts';
 import { createNpcStates, stepNpcs, type AreaDef, type NpcDef, type NpcWorld, type PlaceDef } from './systems/npcs.ts';
+import type { ConditionView } from './conditions.ts';
+import { addItem, removeItem } from './systems/inventory.ts';
+import { questState, stepQuests, visibleSpawns, type QuestDef } from './systems/quests.ts';
 import type { Terrain } from './terrain.ts';
 import { festivalTimeAt, jumpBy, rampTo, scaleAt } from './clock.ts';
 
@@ -27,6 +30,9 @@ export interface SimWorldDef {
   stage?: { x: number; z: number };
   /** Stage lineup, sorted by start (plan M6). */
   acts?: readonly ActDef[];
+  /** Quests with their item spawns, and every known item id (plan M9). */
+  quests?: readonly QuestDef[];
+  items?: ReadonlySet<string>;
 }
 
 export interface SimOptions {
@@ -44,7 +50,7 @@ export const MAX_DEBUG_SPEED = 20;
 /** Fly mode moves this many times faster than walking or running. */
 export const FLY_SPEED = 4;
 const MAX_FLY_HEIGHT = 400;
-/** Look-at range for talking (plan M8), metres from the player to the NPC. */
+/** Look-at range for talking and picking things up, metres from the player. */
 export const INTERACT_RANGE = 3;
 /** The sim accepts a little more than the prompt shows (the NPC may have taken a step). */
 const INTERACT_SLACK = 0.75;
@@ -99,6 +105,7 @@ export class Sim {
     this.npcWorld = { places: w.places, areas: w.areas ?? new Map(), terrain: w.terrain, colliders: w.colliders, bounds: w.bounds, stage: w.stage ?? null };
     this.placePlayer();
     this.placeNpcs(0, true);
+    this.stepStory();
     this.curr = snapshot(this.state);
     this.prev = this.curr;
   }
@@ -142,6 +149,7 @@ export class Sim {
     // NPCs follow festival time (which a jump can move even while paused) and walk in sim time.
     this.placeNpcs(this.state.paused ? 0 : dt, this.jumped);
     this.jumped = false;
+    this.stepStory();
     this.state.tick++;
     this.prev = this.curr;
     this.curr = snapshot(this.state);
@@ -163,6 +171,42 @@ export class Sim {
       const n = this.state.npcs.find((x) => x.id === talking);
       if (!n || !n.present || Math.hypot(n.pos.x - p.x, n.pos.z - p.z) > TALK_LEAVE) this.endDialogue();
     }
+  }
+
+  /** Quests and the items lying around (plan M9); after commands, also while paused. */
+  private stepStory(): void {
+    const defs = this.world.quests ?? [];
+    if (defs.length === 0) return;
+    const w = this.state;
+    const view: ConditionView = { flags: w.flags, items: w.items, questState: (id) => questState(w.quests, id), time: this.festivalTime, stage: w.stage };
+    for (const c of stepQuests(w.quests, defs, view)) {
+      if (c.type === 'objective') this.events.push({ type: 'questObjective', quest: c.quest, objective: c.objective });
+      else {
+        this.events.push({ type: 'questDone', quest: c.quest });
+        for (const a of c.actions) {
+          if ('set_flag' in a) this.setFlag(a.set_flag);
+          else if ('give' in a) this.gain(a.give, false);
+          else this.lose(a.take);
+        }
+      }
+    }
+    w.pickups = visibleSpawns(defs, w.pickedUp, view).map((s) => ({ id: s.id, item: s.item, pos: { x: s.x, y: this.world.terrain.heightAt(s.x, s.z), z: s.z } }));
+  }
+
+  private setFlag(flag: string): void {
+    if (this.state.flags.includes(flag)) return;
+    this.state.flags.push(flag);
+    this.state.flags.sort();
+  }
+
+  private gain(item: string, pickedUp: boolean): void {
+    if (addItem(this.state.items, item)) this.events.push({ type: 'itemGained', item, pickedUp });
+  }
+
+  private lose(item: string): boolean {
+    if (!removeItem(this.state.items, item)) return false;
+    this.events.push({ type: 'itemLost', item });
+    return true;
   }
 
   private endDialogue(): void {
@@ -267,11 +311,35 @@ export class Sim {
         // Only a conversation writes story state (review 5); M11 narrows this to the partner's file.
         if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
         if (typeof cmd.flag !== 'string' || !FLAG_ID.test(cmd.flag)) return { id, status: 'rejected', reason: 'invalid flag' };
-        if (!this.state.flags.includes(cmd.flag)) {
-          this.state.flags.push(cmd.flag);
-          this.state.flags.sort();
-        }
+        this.setFlag(cmd.flag);
         return { id, status: 'applied' };
+      case 'startQuest':
+        if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
+        if (!this.world.quests?.some((q) => q.id === cmd.quest)) return { id, status: 'rejected', reason: 'unknown quest' };
+        if (questState(this.state.quests, cmd.quest) !== 'not_started') return { id, status: 'rejected', reason: 'already started' };
+        this.state.quests[cmd.quest] = { state: 'active', objective: 0 };
+        this.events.push({ type: 'questStarted', quest: cmd.quest });
+        return { id, status: 'applied' };
+      case 'giveItem':
+        if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
+        if (!this.world.items?.has(cmd.item)) return { id, status: 'rejected', reason: 'unknown item' };
+        this.gain(cmd.item, false);
+        return { id, status: 'applied' };
+      case 'takeItem':
+        if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
+        if (!this.lose(cmd.item)) return { id, status: 'rejected', reason: 'not carried' };
+        return { id, status: 'applied' };
+      case 'pickUp': {
+        if (p.talkingTo) return { id, status: 'rejected', reason: 'talking' };
+        const s = this.state.pickups.find((x) => x.id === cmd.spawn);
+        if (!s) return { id, status: 'rejected', reason: 'nothing there' };
+        if (Math.hypot(s.pos.x - p.pos.x, s.pos.y - p.pos.y, s.pos.z - p.pos.z) > INTERACT_RANGE + INTERACT_SLACK) return { id, status: 'rejected', reason: 'too far' };
+        // Gone at once, so a second pickUp in this tick finds nothing.
+        this.state.pickups = this.state.pickups.filter((x) => x !== s);
+        addItem(this.state.pickedUp, s.id);
+        this.gain(s.item, true);
+        return { id, status: 'applied' };
+      }
     }
   }
 }

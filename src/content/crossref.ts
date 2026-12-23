@@ -1,4 +1,5 @@
 import type { ContentError } from './errors.ts';
+import { inkReferences } from './inkCompiler.ts';
 import type { LoadOptions } from './loader.ts';
 import type { ContentRegistry, Entry, LineupMeta } from './registry.ts';
 import { isNc, type AudioEntry, type Condition, type Npc, type Quest, type Region } from './schemas/index.ts';
@@ -160,6 +161,8 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
       if (parseFestivalTime(c.time_between[0]) >= parseFestivalTime(c.time_between[1])) at(entry, `${path}.time_between`, 'End must be after start');
     }
   };
+  const playerRegion = config && reg.get<Region>(`region/${config.value.player.region}`)?.value;
+  const spawnIds = new Set<string>();
   for (const [, entry] of reg.list<Quest>('quest')) {
     const q = entry.value;
     if (!reg.has(`npc/${q.giver}`)) at(entry, 'giver', missing('NPC', 'npc', q.giver));
@@ -171,7 +174,21 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
     q.spawns.forEach((s, i) => {
       if (!reg.has(`item/${s.item}`)) at(entry, `spawns.${i}.item`, missing('item', 'item', s.item));
       checkCondition(entry, `spawns.${i}.while`, s.while);
+      if (spawnIds.has(s.id)) at(entry, `spawns.${i}.id`, `Duplicate spawn id "${s.id}"`);
+      spawnIds.add(s.id);
+      const b = playerRegion?.bounds;
+      if (b && (s.at.x < b.min_x || s.at.x > b.max_x || s.at.z < b.min_z || s.at.z > b.max_z)) at(entry, `spawns.${i}.at`, `Outside the bounds of region ${playerRegion.id}`);
     });
+  }
+
+  // Ids named in dialogue tags and queries. Files no NPC uses are left alone, so a mod can
+  // remove an NPC without touching their dialogue.
+  const usedDialogue = new Set(reg.npcs.map((n) => n.dialogue));
+  for (const [file, entry] of reg.list<string>('dialogue')) {
+    if (!usedDialogue.has(file)) continue;
+    for (const r of inkReferences(entry.value)) {
+      if (!reg.has(`${r.kind}/${r.id}`)) errors.push({ pack: entry.origin.pack, file: entry.origin.file, line: r.line, message: missing(r.kind === 'npc' ? 'NPC' : r.kind, r.kind, r.id) });
+    }
   }
 
   // Lineup.

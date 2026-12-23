@@ -36,6 +36,14 @@ export function createSimFromContent(registry: ContentRegistry, source: CommandS
         areas: new Map(region.areas.map((a) => [a.id, { id: a.id, x: region.origin.x + a.center.x, z: region.origin.z + a.center.z, radius: a.radius }])),
         ...stageAt(registry, region),
         acts: sortActs(registry.list<Act>('act').map(([, e]) => ({ id: e.value.id, from: parseFestivalTime(e.value.from), to: parseFestivalTime(e.value.to) }))),
+        items: new Set(registry.items.map((i) => i.id)),
+        // Spawns are placed in the player's region, like the spawn point.
+        quests: registry.quests.map((q) => ({
+          id: q.id,
+          objectives: q.objectives,
+          on_complete: q.on_complete,
+          spawns: q.spawns.map((s) => ({ id: s.id, item: s.item, x: region.origin.x + s.at.x, z: region.origin.z + s.at.z, while: s.while })),
+        })),
         places: new Map(
           region.props.map((p) => [
             p.id,

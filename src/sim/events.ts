@@ -13,4 +13,10 @@ export type SimEvent =
   | { type: 'actStarted'; act: string }
   /** The player started or stopped talking to an NPC (plan M8). */
   | { type: 'dialogueStarted'; npc: string }
-  | { type: 'dialogueEnded'; npc: string };
+  | { type: 'dialogueEnded'; npc: string }
+  /** Quests and items (plan M9). `objective` is the one to do next. */
+  | { type: 'questStarted'; quest: string }
+  | { type: 'questObjective'; quest: string; objective: string }
+  | { type: 'questDone'; quest: string }
+  | { type: 'itemGained'; item: string; pickedUp: boolean }
+  | { type: 'itemLost'; item: string };

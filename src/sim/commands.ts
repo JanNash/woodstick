@@ -11,6 +11,13 @@ export type Command =
   | { type: 'endDialogue' }
   /** A dialogue `# flag: f` tag (Ink writes state through tags only, plan §5). */
   | { type: 'setFlag'; flag: string }
+  /** A dialogue `# quest: start q` tag. */
+  | { type: 'startQuest'; quest: string }
+  /** Dialogue `# give: item` / `# take: item` tags: into and out of the player's pockets. */
+  | { type: 'giveItem'; item: string }
+  | { type: 'takeItem'; item: string }
+  /** Pick up an item lying in the world (its spawn id; looked at, within INTERACT_RANGE). */
+  | { type: 'pickUp'; spawn: string }
   | { type: 'setPaused'; paused: boolean }
   /** Change the festival time scale, ramped over rampSeconds of sim time (0 = instant). */
   | { type: 'setTimeScale'; scale: number; rampSeconds: number }

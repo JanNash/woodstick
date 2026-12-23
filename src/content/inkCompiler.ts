@@ -28,6 +28,35 @@ export interface InkCompileResult {
   errors: ContentError[];
 }
 
+/** `# quest: start lost_harmonica` */
+export const QUEST_TAG = /^start\s+([a-z0-9][a-z0-9_.-]*)$/;
+const QUEST_STATES = ['not_started', 'active', 'done', 'failed'];
+
+export interface InkRef {
+  kind: 'quest' | 'item' | 'npc';
+  id: string;
+  /** 1-based line in the author's file. */
+  line: number;
+}
+
+/** Ids a dialogue file names in tags and in string literals passed to externals. */
+export function inkReferences(source: string): InkRef[] {
+  const refs: InkRef[] = [];
+  source.split('\n').forEach((text, i) => {
+    const code = text.replace(/\/\/.*$/, '');
+    const add = (kind: InkRef['kind'], id: string | undefined) => { if (id) refs.push({ kind, id, line: i + 1 }); };
+    for (const m of code.matchAll(/(?<!\\)#\s*(quest|give|take|speaker)\s*:([^#\]]*)/g)) {
+      const value = m[2]!.trim();
+      if (m[1] === 'quest') add('quest', QUEST_TAG.exec(value)?.[1]);
+      else add(m[1] === 'speaker' ? 'npc' : 'item', value);
+    }
+    for (const m of code.matchAll(/\b(quest_state|has_item|npc_name)\(\s*"([^"]*)"\s*\)/g)) {
+      add(m[1] === 'quest_state' ? 'quest' : m[1] === 'has_item' ? 'item' : 'npc', m[2]);
+    }
+  });
+  return refs;
+}
+
 /** Compile one NPC dialogue file. Line numbers in errors refer to the author's file. */
 export function compileInk(source: string, pack: string, file: string): InkCompileResult {
   const errors: ContentError[] = [];
@@ -65,7 +94,15 @@ export function compileInk(source: string, pack: string, file: string): InkCompi
         errors.push({ pack, file, line: i + 1, message: `Ink: unknown tag "#${name}" (use ${INK_TAGS.map((t) => `# ${t}:`).join(', ')}; write \\# for a literal #)` });
       } else if (name === 'flag' && !FLAG_ID.test(value.trim())) {
         errors.push({ pack, file, line: i + 1, message: `Ink: flag "${value.trim()}" must be lowercase letters, digits and _` });
+      } else if (name === 'quest' && !QUEST_TAG.test(value.trim())) {
+        errors.push({ pack, file, line: i + 1, message: `Ink: quest tag "${value.trim()}" must be "start <quest id>"` });
+      } else if ((name === 'give' || name === 'take') && !value.trim()) {
+        errors.push({ pack, file, line: i + 1, message: `Ink: "# ${name}:" needs an item id` });
       }
+    }
+    // A misspelt state would silently never match.
+    for (const m of code.matchAll(/quest_state\([^)]*\)\s*[!=]=\s*"([^"]*)"/g)) {
+      if (!QUEST_STATES.includes(m[1]!)) errors.push({ pack, file, line: i + 1, message: `Ink: unknown quest state "${m[1]}" (${QUEST_STATES.join(', ')})` });
     }
   });
   if (!START_KNOT.test(source)) errors.push({ pack, file, message: 'Ink: missing the "=== start ===" knot (the entry point)' });
