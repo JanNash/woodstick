@@ -337,7 +337,7 @@ export async function boot(container: HTMLElement): Promise<void> {
   // the mouse and the player then picks the other one.
   if (saved.kind === 'ok' && saveProblem === null) {
     const play = (state: typeof newGame) => {
-      sim.restore(state);
+      sim.restore(state); // fits: it was restored at boot, or comes from this sim
       input.yaw = state.player.yaw;
       input.pitch = state.player.pitch;
       applyStoredScale();

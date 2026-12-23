@@ -114,8 +114,10 @@ describe('saving (M9b)', () => {
     const good = played().sim.save();
     const before = w.sim.current;
     const bad: [Partial<SimSave>, string][] = [
-      [{ quests: { gone: { state: 'active', objective: 0 } } }, 'unknown quest gone'],
-      [{ quests: { lost_harmonica: { state: 'active', objective: 2 } } }, 'no objective 2'],
+      [{ quests: { gone: { state: 'active', objective: 0, objectives: [] } } }, 'unknown quest gone'],
+      [{ quests: { lost_harmonica: { state: 'active', objective: 2, objectives: ['find', 'return'] } } }, 'no objective 2'],
+      [{ quests: { lost_harmonica: { state: 'active', objective: 1, objectives: ['return', 'find'] } } }, 'lost_harmonica has other objectives'],
+      [{ pickedUp: ['old_pickup'] }, 'unknown spawn old_pickup'],
       [{ items: ['kazoo'] }, 'unknown item kazoo'],
       [{ npcs: good.npcs.slice(1) }, 'other NPCs'],
       [{ clock: { ...good.clock, scale1: 1e9 } }, 'invalid clock'],

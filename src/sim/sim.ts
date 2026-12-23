@@ -240,7 +240,7 @@ export class Sim {
       player: { pos, yaw: w.player.yaw, pitch: w.player.pitch },
       npcs: w.npcs.map(({ talking: _, ...n }) => ({ ...n, pos: { ...n.pos }, goal: n.goal && { ...n.goal }, best: Number.isFinite(n.best) ? n.best : null })),
       flags: [...w.flags],
-      quests: Object.fromEntries(Object.entries(w.quests).map(([id, q]) => [id, { ...q }])),
+      quests: Object.fromEntries(Object.entries(w.quests).map(([id, q]) => [id, { ...q, objectives: this.world.quests!.find((d) => d.id === id)!.objectives.map((o) => o.id) }])),
       items: [...w.items],
       pickedUp: [...w.pickedUp],
       rng: this.rng.state,
@@ -257,10 +257,14 @@ export class Sim {
     for (const [id, q] of Object.entries(s.quests)) {
       const def = defs.find((d) => d.id === id);
       if (!def) return `unknown quest ${id}`;
+      if (def.objectives.map((o) => o.id).join() !== q.objectives.join()) return `quest ${id} has other objectives`;
       if (q.objective > def.objectives.length || (q.state === 'active' && q.objective === def.objectives.length)) return `quest ${id} has no objective ${q.objective}`;
     }
     const unknown = s.items.find((id) => !this.world.items?.has(id));
     if (unknown !== undefined) return `unknown item ${unknown}`;
+    const spawns = new Set(defs.flatMap((d) => d.spawns.map((x) => x.id)));
+    const gone = s.pickedUp.find((id) => !spawns.has(id));
+    if (gone !== undefined) return `unknown spawn ${gone}`;
     const saved = new Map(s.npcs.map((n) => [n.id, n]));
     if (saved.size !== s.npcs.length || saved.size !== this.world.npcs.length || this.world.npcs.some((d) => !saved.has(d.id))) return 'other NPCs';
     if (s.clock.simTime > s.simTime || s.clock.scale0 > this.maxScale || s.clock.scale1 > this.maxScale) return 'invalid clock';
@@ -277,7 +281,7 @@ export class Sim {
     w.flags = unique(s.flags);
     w.items = unique(s.items);
     w.pickedUp = unique(s.pickedUp);
-    w.quests = Object.fromEntries(Object.entries(s.quests).map(([id, q]) => [id, { ...q }]));
+    w.quests = Object.fromEntries(Object.entries(s.quests).map(([id, q]) => [id, { state: q.state, objective: q.objective }]));
     this.rng.state = s.rng;
     const p = w.player;
     p.pos = { ...s.player.pos };

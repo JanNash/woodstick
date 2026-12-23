@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { SimSave } from '../sim/save.ts';
 
 /** Raise this when SimSave changes; older saves are then refused. */
-export const SAVE_FORMAT = 1;
+export const SAVE_FORMAT = 2;
 export const SAVE_KEY = 'woodstick.save';
 
 const num = z.number();
@@ -18,7 +18,7 @@ const State = z.strictObject({
     detour: num, detourSide: num, detourDir: num, stuck: num, best: num.nullable(),
   })),
   flags: z.array(z.string()),
-  quests: z.record(z.string(), z.strictObject({ state: z.enum(['active', 'done', 'failed']), objective: z.int().min(0) })),
+  quests: z.record(z.string(), z.strictObject({ state: z.enum(['active', 'done', 'failed']), objective: z.int().min(0), objectives: z.array(z.string()) })),
   items: z.array(z.string()),
   pickedUp: z.array(z.string()),
   rng: z.tuple([z.int(), z.int(), z.int(), z.int()]),
