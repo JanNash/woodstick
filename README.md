@@ -53,7 +53,7 @@ bundle exec kamal deploy
 
 ## How it came together
 
-Each milestone has a tag, `tour/01-empty-world` to `tour/09-talking`, with a note on what to try:
+Each milestone has a tag, `tour/01-empty-world` to `tour/11-saving`, with a note on what to try:
 
 ```bash
 git tag -l 'tour/*' -n9
