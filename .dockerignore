@@ -14,5 +14,6 @@ public/mods/*/audio/.placeholders.json
 Gemfile
 Gemfile.lock
 .ruby-version
+.nvmrc
 .github
 config

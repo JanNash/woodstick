@@ -1,6 +1,7 @@
 # Static build of the game, served by nginx behind kamal-proxy (plan §0.27).
 
-FROM node:24-alpine AS build
+# Keep the Node major in step with .nvmrc.
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

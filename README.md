@@ -18,7 +18,7 @@ Firefox is the only browser it is tested in. Headphones recommended.
 
 ## Running it
 
-Needs Node 23.6 or newer.
+Needs Node 26 or newer (`.nvmrc`).
 
 ```bash
 npm ci
