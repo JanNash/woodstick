@@ -3,7 +3,7 @@ import { Cheats, hashCode } from '../../src/app/cheats.ts';
 
 const store = () => {
   const m = new Map<string, string>();
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
 };
 
 describe('cheat code', () => {
@@ -26,6 +26,15 @@ describe('cheat code', () => {
     await new Cheats(false, s, hash).enter('opensesame');
     expect(new Cheats(false, s, hash).unlocked).toBe(true);
     expect(new Cheats(false, s, await hashCode('newcode')).unlocked).toBe(false);
+  });
+
+  it('is locked again after forgetting the code and reloading', async () => {
+    const s = store();
+    const hash = await hashCode('opensesame');
+    const c = new Cheats(false, s, hash);
+    await c.enter('opensesame');
+    c.forget();
+    expect(new Cheats(false, s, hash).unlocked).toBe(false);
   });
 
   it('is always unlocked in dev builds, and an empty code never works', async () => {

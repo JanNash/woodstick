@@ -21,7 +21,7 @@ export async function hashCode(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-type Store = Pick<Storage, 'getItem' | 'setItem'>;
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export class Cheats {
   private readonly waiting: (() => void)[] = [];
@@ -55,5 +55,10 @@ export class Cheats {
       for (const setup of this.waiting.splice(0)) setup();
     }
     return true;
+  }
+
+  /** Forgets the code. Setups can't be undone, so the cheats are gone after a page reload. */
+  forget(): void {
+    this.store.removeItem(STORE_KEY);
   }
 }

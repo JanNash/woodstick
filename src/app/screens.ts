@@ -62,8 +62,8 @@ export interface PauseMenu extends Screen {
   onVolume(fn: (v: number) => void): void;
   /** Called with what the player typed; resolves to whether the code was right. */
   onCheatCode(fn: (code: string) => Promise<boolean>): void;
-  /** Replaces the code field with a note that the cheats are on. */
-  showCheatsOn(): void;
+  /** Replaces the code field with a note that the cheats are on, and a button if they can be turned off. */
+  showCheatsOn(turnOff: (() => void) | null): void;
 }
 
 function sliderRow(label: string, min: number, max: number): { row: HTMLLabelElement; slider: HTMLInputElement; value: HTMLSpanElement } {
@@ -152,9 +152,15 @@ export function createPauseMenu(): PauseMenu {
     onCheatCode(fn) {
       codeListener = fn;
     },
-    showCheatsOn() {
+    showCheatsOn(turnOff) {
       code.remove();
       cheatNote.textContent = 'Cheats on';
+      if (!turnOff) return;
+      const off = document.createElement('button');
+      off.type = 'button';
+      off.textContent = 'Turn off and restart';
+      off.addEventListener('click', turnOff);
+      cheat.append(off);
     },
   };
 }

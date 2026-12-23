@@ -270,7 +270,11 @@ export async function boot(container: HTMLElement): Promise<void> {
   let conversation: Conversation | null = null;
   const start = createStartScreen();
   const pause = createPauseMenu();
-  cheats.whenUnlocked(() => pause.showCheatsOn());
+  // Dev builds are always unlocked, so there is nothing to turn off.
+  cheats.whenUnlocked(() => pause.showCheatsOn(import.meta.env.DEV ? null : () => {
+    cheats.forget();
+    location.reload();
+  }));
   pause.onCheatCode((code) => cheats.enter(code));
   let entered = false;
 
