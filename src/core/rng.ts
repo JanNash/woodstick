@@ -1,3 +1,5 @@
+export type RngState = [number, number, number, number];
+
 /** Seeded PRNG (sfc32) with a string/number seed hash. Never use Math.random in the sim. */
 export class Rng {
   private a: number;
@@ -12,6 +14,15 @@ export class Rng {
     this.c = h[2];
     this.d = h[3];
     for (let i = 0; i < 12; i++) this.nextU32();
+  }
+
+  /** The exact position in the stream, for saving. */
+  get state(): RngState {
+    return [this.a, this.b, this.c, this.d];
+  }
+
+  set state(s: Readonly<RngState>) {
+    [this.a, this.b, this.c, this.d] = s;
   }
 
   nextU32(): number {

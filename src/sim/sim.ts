@@ -12,6 +12,7 @@ import type { ConditionView } from './conditions.ts';
 import { addItem, removeItem } from './systems/inventory.ts';
 import { questState, stepQuests, visibleSpawns, type QuestDef } from './systems/quests.ts';
 import type { Terrain } from './terrain.ts';
+import type { SimSave } from './save.ts';
 import { festivalTimeAt, jumpBy, rampTo, scaleAt } from './clock.ts';
 
 /** Static world description the sim moves the player through. */
@@ -178,8 +179,7 @@ export class Sim {
     const defs = this.world.quests ?? [];
     if (defs.length === 0) return;
     const w = this.state;
-    const view: ConditionView = { flags: w.flags, items: w.items, questState: (id) => questState(w.quests, id), time: this.festivalTime, stage: w.stage };
-    for (const c of stepQuests(w.quests, defs, view)) {
+    for (const c of stepQuests(w.quests, defs, this.storyView())) {
       if (c.type === 'objective') this.events.push({ type: 'questObjective', quest: c.quest, objective: c.objective });
       else {
         this.events.push({ type: 'questDone', quest: c.quest });
@@ -190,7 +190,18 @@ export class Sim {
         }
       }
     }
-    w.pickups = visibleSpawns(defs, w.pickedUp, view).map((s) => ({ id: s.id, item: s.item, pos: { x: s.x, y: this.world.terrain.heightAt(s.x, s.z), z: s.z } }));
+    this.placePickups();
+  }
+
+  /** What conditions see; reads the live state. */
+  private storyView(): ConditionView {
+    const w = this.state;
+    return { flags: w.flags, items: w.items, questState: (id) => questState(w.quests, id), time: this.festivalTime, stage: w.stage };
+  }
+
+  private placePickups(): void {
+    const w = this.state;
+    w.pickups = visibleSpawns(this.world.quests ?? [], w.pickedUp, this.storyView()).map((s) => ({ id: s.id, item: s.item, pos: { x: s.x, y: this.world.terrain.heightAt(s.x, s.z), z: s.z } }));
   }
 
   private setFlag(flag: string): void {
@@ -216,6 +227,79 @@ export class Sim {
     this.events.push({ type: 'dialogueEnded', npc });
   }
 
+  /** The state to continue from later (plan M9b): plain JSON data that shares nothing with the sim. */
+  save(): SimSave {
+    const w = this.state;
+    const pos = { ...w.player.pos };
+    // Whoever saves while flying comes back on the ground below.
+    if (w.player.flying) this.settle(pos);
+    return {
+      tick: w.tick,
+      simTime: w.simTime,
+      clock: { ...w.clock },
+      player: { pos, yaw: w.player.yaw, pitch: w.player.pitch },
+      npcs: w.npcs.map(({ talking: _, ...n }) => ({ ...n, pos: { ...n.pos }, goal: n.goal && { ...n.goal }, best: Number.isFinite(n.best) ? n.best : null })),
+      flags: [...w.flags],
+      quests: Object.fromEntries(Object.entries(w.quests).map(([id, q]) => [id, { ...q }])),
+      items: [...w.items],
+      pickedUp: [...w.pickedUp],
+      rng: this.rng.state,
+    };
+  }
+
+  /**
+   * Continue from a save (well-formed: the host checks its shape). Returns why it doesn't fit
+   * this world, in which case nothing changed, or null. Pausing is left as it is; an open
+   * conversation just stops, without an event. Emits nothing: nothing happened in the game.
+   */
+  restore(s: SimSave): string | null {
+    const defs = this.world.quests ?? [];
+    for (const [id, q] of Object.entries(s.quests)) {
+      const def = defs.find((d) => d.id === id);
+      if (!def) return `unknown quest ${id}`;
+      if (q.objective > def.objectives.length || (q.state === 'active' && q.objective === def.objectives.length)) return `quest ${id} has no objective ${q.objective}`;
+    }
+    const unknown = s.items.find((id) => !this.world.items?.has(id));
+    if (unknown !== undefined) return `unknown item ${unknown}`;
+    const saved = new Map(s.npcs.map((n) => [n.id, n]));
+    if (saved.size !== s.npcs.length || saved.size !== this.world.npcs.length || this.world.npcs.some((d) => !saved.has(d.id))) return 'other NPCs';
+    if (s.clock.simTime > s.simTime || s.clock.scale0 > this.maxScale || s.clock.scale1 > this.maxScale) return 'invalid clock';
+
+    const w = this.state;
+    w.tick = s.tick;
+    w.simTime = s.simTime;
+    w.clock = { ...s.clock };
+    w.npcs = this.world.npcs.map((d) => {
+      const n = saved.get(d.id)!;
+      return { ...n, pos: { ...n.pos }, goal: n.goal && { ...n.goal }, best: n.best ?? Infinity, talking: false };
+    });
+    const unique = (ids: readonly string[]) => [...new Set(ids)].sort();
+    w.flags = unique(s.flags);
+    w.items = unique(s.items);
+    w.pickedUp = unique(s.pickedUp);
+    w.quests = Object.fromEntries(Object.entries(s.quests).map(([id, q]) => [id, { ...q }]));
+    this.rng.state = s.rng;
+    const p = w.player;
+    p.pos = { ...s.player.pos };
+    // Normally already clear; moved only if something stands there now, so that rounding
+    // doesn't make the restored sim drift from one that never stopped.
+    const clear = { ...p.pos };
+    this.settle(clear);
+    if (Math.hypot(clear.x - p.pos.x, clear.y - p.pos.y, clear.z - p.pos.z) > 1e-6) p.pos = clear;
+    p.yaw = s.player.yaw;
+    p.pitch = clamp(s.player.pitch, -MAX_PITCH, MAX_PITCH);
+    p.intent = { forward: 0, right: 0, sprint: false };
+    p.speedFactor = 1;
+    p.flying = false;
+    p.talkingTo = null;
+    this.jumped = false;
+    w.stage = currentAct(this.world.acts ?? [], this.festivalTime);
+    this.placePickups();
+    this.curr = snapshot(w);
+    this.prev = this.curr;
+    return null;
+  }
+
   /** Festival seconds now. */
   get festivalTime(): number {
     return festivalTimeAt(this.state.clock, this.state.simTime);
@@ -223,7 +307,10 @@ export class Sim {
 
   /** Collision, bounds and ground height for the player. */
   private placePlayer(): void {
-    const p = this.state.player.pos;
+    this.settle(this.state.player.pos);
+  }
+
+  private settle(p: Vec3): void {
     resolveCircle(p, this.world.playerRadius, this.world.colliders, this.world.bounds);
     p.y = this.world.terrain.heightAt(p.x, p.z);
   }
