@@ -33,20 +33,20 @@ export interface DialogueStep {
   ended: boolean;
 }
 
-/** Tags handled by M9 (quests and items): accepted, passed on unhandled for now. */
-const LATER_TAGS = new Set(['quest', 'give', 'take']);
-
 /**
- * One Ink tag → Commands. `speaker` is presentation only. `flag: f` sets a flag; quest
- * and item tags arrive with M9. Unknown tags are reported (validation catches them).
+ * One Ink tag → Commands. `speaker` is presentation only. Unknown tags are reported
+ * (validation catches them).
  */
-export function tagCommands(tag: string): { commands: Command[]; unknown?: string; later?: string } {
+export function tagCommands(tag: string): { commands: Command[]; unknown?: string } {
   const m = /^\s*([a-z_]+)\s*:\s*(.*?)\s*$/.exec(tag);
   if (!m) return { commands: [], unknown: tag };
   const [, key, value] = m as unknown as [string, string, string];
   if (key === 'speaker') return { commands: [] };
   if (key === 'flag' && value) return { commands: [{ type: 'setFlag', flag: value }] };
-  if (LATER_TAGS.has(key)) return { commands: [], later: tag };
+  if (key === 'give' && value) return { commands: [{ type: 'giveItem', item: value }] };
+  if (key === 'take' && value) return { commands: [{ type: 'takeItem', item: value }] };
+  const start = key === 'quest' ? /^start\s+(\S+)$/.exec(value) : null;
+  if (start) return { commands: [{ type: 'startQuest', quest: start[1]! }] };
   return { commands: [], unknown: tag };
 }
 
@@ -54,13 +54,13 @@ export class InkRunner {
   private readonly story: Story;
   private readonly partner: string;
   private readonly emit: (cmd: Command) => void;
-  /** Tags seen that only M9 handles (for the debug log). */
-  readonly deferred: string[] = [];
   readonly unknownTags: string[] = [];
   /** Tags of the choice just taken, already applied. */
   private choiceTags: string[] = [];
-  /** Flags this conversation has set (read before the snapshot, which lags a tick). */
+  /** What this conversation has written (read before the snapshot, which lags a tick). */
   private readonly flagsSet = new Set<string>();
+  private readonly questsStarted = new Set<string>();
+  private readonly itemsMoved = new Map<string, boolean>();
 
   constructor(compiledJson: string, partner: string, view: InkGameView, emit: (cmd: Command) => void) {
     this.story = new Story(compiledJson);
@@ -68,9 +68,13 @@ export class InkRunner {
     this.emit = emit;
     const s = this.story;
     // Lookahead-safe: these only read state.
-    s.BindExternalFunction('quest_state', (id: string) => view.questState(id), true);
-    s.BindExternalFunction('has_item', (id: string) => view.hasItem(id), true);
-    // Its own writes count at once: their commands only reach the sim on the next tick (review 6).
+    // The story's own writes count at once: their commands only reach the sim on the next
+    // tick (review 6).
+    s.BindExternalFunction('quest_state', (id: string) => {
+      const state = view.questState(id);
+      return state === 'not_started' && this.questsStarted.has(id) ? 'active' : state;
+    }, true);
+    s.BindExternalFunction('has_item', (id: string) => this.itemsMoved.get(id) ?? view.hasItem(id), true);
     s.BindExternalFunction('flag', (id: string) => this.flagsSet.has(id) || view.flag(id), true);
     s.BindExternalFunction('hour', () => view.hour(), true);
     s.BindExternalFunction('is_night', () => view.isNight(), true);
@@ -114,9 +118,11 @@ export class InkRunner {
     const r = tagCommands(tag);
     for (const c of r.commands) {
       if (c.type === 'setFlag') this.flagsSet.add(c.flag);
+      else if (c.type === 'startQuest') this.questsStarted.add(c.quest);
+      else if (c.type === 'giveItem') this.itemsMoved.set(c.item, true);
+      else if (c.type === 'takeItem') this.itemsMoved.set(c.item, false);
       this.emit(c);
     }
-    if (r.later) this.deferred.push(r.later);
     if (r.unknown) this.unknownTags.push(r.unknown);
   }
 }

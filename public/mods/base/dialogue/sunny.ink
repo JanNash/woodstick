@@ -26,9 +26,10 @@ Any luck? It's a little Hohner thing, all scratched up. Over by the tents, I thi
 * [I'll keep looking.] -> END
 
 === return_it ===
+Hey, kind eyes. Any luck? # speaker: sunny
 * [Hold out the harmonica.]
     No way! You found it! # speaker: sunny # take: harmonica # flag: harmonica_returned
-    I'm gonna play this for {current_act()}... well, along with them anyway. # speaker: sunny
+    { current_act() != "": I'm gonna play this for {current_act()}... well, along with them anyway. | I'm gonna play it till the sun comes up. } # speaker: sunny
     * * [Play one for me.] -> END
 
 === thanks_again ===
@@ -37,4 +38,5 @@ Hey, it's my hero. Pull up a log. # speaker: sunny
 
 === again ===
 Hey, kind eyes. You came back. # speaker: sunny
+* [What did you want to ask me?] -> start.problem
 * [Couldn't stay away, Sunny.] -> END

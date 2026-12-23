@@ -5,6 +5,7 @@ import { InkRunner, type InkGameView } from '../dialogue/inkRunner.ts';
 import { pickTarget, type TargetCapsule, type V3 } from '../dialogue/targeting.ts';
 import type { CommandSink } from '../sim/commands.ts';
 import { INTERACT_RANGE } from '../sim/sim.ts';
+import { questState } from '../sim/systems/quests.ts';
 import { sunPosition } from '../sim/sun.ts';
 import { SEATED } from '../sim/systems/npcs.ts';
 import type { SimEvent } from '../sim/events.ts';
@@ -32,6 +33,9 @@ export interface ConversationHost {
 
 /** Seated figures' heads are lower; this share of their height is the capsule. */
 const SEATED_SHARE = 0.65;
+/** Items on the ground are small; the look-at capsule around them is generous. */
+const PICKUP_HEIGHT = 0.6;
+const PICKUP_RADIUS = 0.35;
 /** How long the player's parting words stay on screen before the panel closes, ms. */
 const PARTING_MS = 1200;
 /** How quickly the view turns to the partner, 1/s. */
@@ -49,14 +53,16 @@ export class Conversation {
   private readonly defs = new Map<string, NpcDef>();
   private runner: InkRunner | null = null;
   private partner: string | null = null;
-  /** NPC under the crosshair that can be talked to. */
-  private target: string | null = null;
+  private readonly itemNames = new Map<string, string>();
+  /** Under the crosshair: an NPC to talk to, or an item to pick up (its spawn id). */
+  private target: { kind: 'npc' | 'pickup'; id: string } | null = null;
   /** Pending close after the player's parting words. */
   private partingTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(host: ConversationHost) {
     this.host = host;
     for (const n of host.registry.npcs) this.defs.set(n.id, n);
+    for (const i of host.registry.items) this.itemNames.set(i.id, i.name);
     this.prompt = document.createElement('div');
     this.prompt.className = 'interact-prompt';
     this.prompt.hidden = true;
@@ -74,10 +80,10 @@ export class Conversation {
     return this.partner !== null;
   }
 
-  /** E: talk to whoever is under the crosshair. */
+  /** E: talk to whoever, or pick up whatever, is under the crosshair. */
   interact(): void {
     if (this.partner || !this.target) return;
-    this.host.sink.push({ type: 'interact', target: this.target });
+    this.host.sink.push(this.target.kind === 'npc' ? { type: 'interact', target: this.target.id } : { type: 'pickUp', spawn: this.target.id });
   }
 
   handle(e: SimEvent): void {
@@ -119,10 +125,21 @@ export class Conversation {
         const h = def.look.height * (SEATED.has(n.activity) ? SEATED_SHARE : 1);
         capsules.push({ id: n.id, base: n.pos, height: h, radius: 0.4 });
       }
-      this.target = pickTarget(eye, dir, capsules, INTERACT_RANGE + 1)?.id ?? null;
+      const npc = pickTarget(eye, dir, capsules, INTERACT_RANGE + 1);
+      const items = snap.pickups
+        .filter((k) => Math.hypot(k.pos.x - p.x, k.pos.z - p.z) <= INTERACT_RANGE)
+        .map((k) => ({ id: k.id, base: k.pos, height: PICKUP_HEIGHT, radius: PICKUP_RADIUS }));
+      const item = pickTarget(eye, dir, items, INTERACT_RANGE + 1);
+      if (item && (!npc || item.distance < npc.distance)) this.target = { kind: 'pickup', id: item.id };
+      else if (npc) this.target = { kind: 'npc', id: npc.id };
     }
     this.prompt.hidden = this.target === null;
-    if (this.target) this.prompt.textContent = `E: Talk to ${this.defs.get(this.target)?.name ?? this.target}`;
+    const t = this.target;
+    if (t?.kind === 'npc') this.prompt.textContent = `E: Talk to ${this.nameOf(t.id)}`;
+    else if (t) {
+      const item = snap.pickups.find((k) => k.id === t.id)!.item;
+      this.prompt.textContent = `E: Pick up ${this.itemNames.get(item) ?? item}`;
+    }
   }
 
   private open(npc: string): void {
@@ -192,8 +209,8 @@ export class Conversation {
   private gameView(): InkGameView {
     const snap = () => this.host.snapshot();
     return {
-      questState: () => 'none', // quests arrive with M9
-      hasItem: () => false, // items arrive with M9
+      questState: (id) => questState(snap().quests, id),
+      hasItem: (id) => snap().items.includes(id),
       flag: (id) => snap().flags.includes(id),
       hour: () => Math.floor((((snap().festivalTime % 86400) + 86400) % 86400) / 3600),
       isNight: () => sunPosition(snap().festivalTime).elevation < -6,
