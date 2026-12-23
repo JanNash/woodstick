@@ -7,7 +7,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 # prebuild generates the JSON schemas and the placeholder audio, then validates the content.
-RUN npm run build
+# The short commit, shown on the start and pause screens (passed by config/deploy.yml).
+ARG COMMIT=
+RUN VITE_COMMIT=$COMMIT npm run build
 
 FROM nginx:1.29-alpine3.23
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf

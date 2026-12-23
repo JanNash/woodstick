@@ -6,6 +6,9 @@ export interface Screen {
   setMessage(text: string): void;
 }
 
+/** Short commit of this build; set by the deploy (config/deploy.yml → Dockerfile), else "dev". */
+const VERSION = (import.meta.env.VITE_COMMIT as string | undefined) || 'dev';
+
 function makeOverlay(title: string, message: string, hint: string): Screen & { body: HTMLElement; message: HTMLElement } {
   const el = document.createElement('div');
   el.className = 'overlay';
@@ -18,7 +21,10 @@ function makeOverlay(title: string, message: string, hint: string): Screen & { b
   const small = document.createElement('p');
   small.className = 'hint';
   small.textContent = hint;
-  el.append(h1, p, body, small);
+  const version = document.createElement('div');
+  version.className = 'version';
+  version.textContent = `Version ${VERSION}`;
+  el.append(h1, p, body, small, version);
   document.body.append(el);
   return {
     el,
