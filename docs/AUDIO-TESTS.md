@@ -1,6 +1,6 @@
 # Manual listening tests
 
-Current milestone: M9
+Current milestone: M9b
 
 From plan §8.2. Run them in Firefox (plan §0.12) with closed-back headphones, with OS spatial audio (AirPods head
 tracking, Windows Sonic, Dolby Atmos for headphones) turned off, and with the master
@@ -86,3 +86,12 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V23 | Bring it back | M9 | Back at the campfire, hold out the harmonica to Sunny: the quest is done, and the next time you talk to Sunny you're thanked as a hero. | Sat 21:30 @ campfire_1 |
 | V24 | Messages | M9 | The messages are readable, stay long enough, and don't cover anything you need. | |
 | V25 | Switching windows while saying goodbye | M9 | Pick a last reply and switch to another window at once (Cmd+Tab), then come back. When the conversation has closed, "Mouse free" shows, and a click on the game looks around again. | Sat 21:10 @ campfire_1 |
+
+## Saving checks (M9b)
+
+| # | Check | From | Pass when | Go |
+|---|-------|------|-----------|----|
+| V26 | Continue | M9b | Start Sunny's quest, pick up the harmonica, walk somewhere else and reload the page. "Continue" brings you back to the same place, view and time, and you still carry the harmonica: Sunny takes it. | Sat 21:10 @ campfire_1 |
+| V27 | Coming back later | M9b | Close the tab or quit Firefox while playing, then open the game again: "Continue" is offered with the right festival time. | |
+| V28 | New game | M9b | Reload and choose "New game": it asks first. "Keep my game" goes back, "Start over" begins on Saturday at 19:00 by the campfire, and Sunny doesn't know you. | |
+| V29 | Settings stay | M9b | After "Start over", the volume, Time slider and cheats are as you left them. | |

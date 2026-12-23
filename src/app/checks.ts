@@ -56,7 +56,7 @@ export function parseChecks(markdown: string): Check[] {
     if (c.every((x) => /^:?-+:?$/.test(x))) continue;
     const get = (name: string) => c[cols!.indexOf(name)] ?? '';
     const from = get('from');
-    const milestone = /^M\d+$/.test(from) ? from : null;
+    const milestone = /^M\d+[a-z]?$/.test(from) ? from : null;
     out.push({ id: c[0]!.startsWith('#') || /^[A-Z]/.test(c[0]!) ? c[0]! : `#${c[0]}`, title: c[1] ?? '', milestone, pass: get('pass when'), go: parseGo(get('go')) });
   }
   return out;
@@ -114,10 +114,10 @@ export function resolveGoPlace(place: GoPlace, world: GoWorld, face: GoPlace | n
 
 /** Milestones that have checks, in order (M4, M5, …). */
 export function milestones(checks: readonly Check[]): string[] {
-  return [...new Set(checks.map((c) => c.milestone).filter((m): m is string => m !== null))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  return [...new Set(checks.map((c) => c.milestone).filter((m): m is string => m !== null))].sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10) || a.localeCompare(b));
 }
 
 /** The doc's "Current milestone: M6" line (the checklist opens there), or null. */
 export function currentMilestone(markdown: string): string | null {
-  return /^Current milestone:\s*(M\d+)\s*$/m.exec(markdown)?.[1] ?? null;
+  return /^Current milestone:\s*(M\d+[a-z]?)\s*$/m.exec(markdown)?.[1] ?? null;
 }

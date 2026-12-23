@@ -14,6 +14,7 @@ A music-loving-opera-singer-by-degree-software-plumber-by-trade's hobby project,
 - Stick-figure festivalgoers with daily routines, and bands that play Saturday night's lineup (as affectionate parodies)
 - Conversations with campers, written in [Ink](https://www.inklestudios.com/ink/)
 - A first small quest: help Sunny find a lost harmonica
+- Your game saves itself in the browser, so you can continue where you left off
 
 Firefox is the only browser it is tested in. Headphones recommended.
 
