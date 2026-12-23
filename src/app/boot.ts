@@ -395,6 +395,7 @@ export async function boot(container: HTMLElement): Promise<void> {
         ...(surround === null ? [] : [{ value: 'surround', label: `Surround ${surround === 8 ? '7.1' : '5.1'} (experimental)`, hint: 'Check with the test below that every side is right.' }]),
       ],
       mode: () => audio.outputMode,
+      notice: audio.surroundMissing ? 'Surround isn\'t available on this device, so this uses stereo speakers.' : null,
       setMode: (value) => {
         if (!isOutputMode(value)) return;
         audio.setOutputMode(value);

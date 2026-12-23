@@ -213,7 +213,7 @@ Each milestone fits one focused session and ends in something you can run. Accep
 - Reverb send scaled by distance, day/night ambience crossfade, propagation delay for far sources, optional occlusion, voice virtualization, and an output mode switch (HRTF / stereo speakers / multichannel when available) (§3).
 - **AC:** Listening protocol `docs/AUDIO-TESTS.md` passes (§8.2). Switching output modes at runtime causes no glitches longer than 100 ms. The multichannel option is only offered when `maxChannelCount ≥ 6`.
 - **Remote surround test kit (for a friend's 5.1/7.1 setup):** `audio-test.html` is a standalone Vite page, also deployable as a static file. It shows browser, `maxChannelCount`, sample rate and the chosen channel layout, then plays a labelled voice or click per speaker ("front left", "centre", …) and a source circling the listener. A "Copy diagnostics" button produces a text block to send back. The tester only notes which speaker each label came out of.
-- **AC (once the friend has run it):** every label comes from the correct speaker in Chrome; Firefox and Safari results are recorded in `docs/AUDIO-TESTS.md`, whatever they are.
+- **AC (once the friend has run it):** every label comes from the correct speaker in the browser the friend uses (record which), and in Firefox if possible. All results are recorded in `docs/AUDIO-TESTS.md`, whatever they are.
 
 ### M11: Modding proof and credits
 - `public/mods/example-mod/`: adds one NPC and dialogue, overrides one lineup act's name and audio, and patches one existing NPC's schedule. `?mods=` URL parameter for extra pack URLs. `docs/MODDING.md`.

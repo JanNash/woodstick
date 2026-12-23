@@ -7,6 +7,9 @@ export const OUTPUT_MODES = ['headphones', 'speakers', 'surround'] as const;
 export type OutputMode = (typeof OUTPUT_MODES)[number];
 export const isOutputMode = (s: unknown): s is OutputMode => (OUTPUT_MODES as readonly unknown[]).includes(s);
 
+/** The mode to use: people who chose surround have loudspeakers, so without it they get stereo speakers. */
+export const usableMode = (wanted: OutputMode, surround: SurroundChannels | null): OutputMode => (wanted === 'surround' && surround === null ? 'speakers' : wanted);
+
 /** Gives a mono signal its direction; the only part of a source that depends on the output mode. */
 export interface Spatializer {
   readonly input: AudioNode;

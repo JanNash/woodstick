@@ -100,15 +100,16 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 
 | # | Check | From | Pass when | Go |
 |---|-------|------|-----------|----|
-| V30 | Direction test | M10 | P, Sound, "Test: front, right, back, left": with headphones each tone comes from the side the button names, also while paused. | Sat 21:10 @ campfire_1 |
+| V30 | Direction test | M10 | P, Sound, "Test: front, right, back, left": with headphones each tone comes from the side the button names, also while paused. Changing "Listening on" during the test stops it; pressing it again uses the new mode. | Sat 21:10 @ campfire_1 |
 | V31 | Volume per kind of sound | M10 | Stage at 0 % silences the stage and nothing else; the same goes for Campfire music, Voices and Surroundings (fire, crickets, wind). | Sat 21:10 @ campfire_2 |
 | V32 | Sound settings stay | M10 | After a reload, "Listening on" and the four volumes are as you left them. | |
 | V33 | Crickets nearby | M10 | At night, walking around here, single crickets sit at fixed places in the grass and get louder as you come closer. By day they're silent. | Sat 23:00 @ -18,160 > campfire_2 |
 
 ## Surround speakers (M10)
 
-For someone with a 5.1 or 7.1 setup: open `/audio-test.html` in Chrome, follow the page and send
-back the text from "Copy results". Firefox and Safari are worth a try too. The order of the 7.1
+For someone with a 5.1 or 7.1 setup: open `/audio-test.html` in your usual browser, and in
+Firefox if possible, follow the page and send back the text from "Copy results". Then in the game (P, Sound), switch from
+Stereo speakers to Surround while music plays: the gap should be no longer than about 0.1 s. The order of the 7.1
 channels isn't in the Web Audio spec, so that layout is a guess until someone has tested it.
 
 | Date | Browser | Layout | Result |

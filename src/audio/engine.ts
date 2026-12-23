@@ -12,7 +12,7 @@ import { combineDucks, conversationOffsets, stepConversation } from './focus.ts'
 import type { AudioEntry } from '../content/schemas/audio.ts';
 import { AmbienceBed, type BedDef } from './bed.ts';
 import { createLimiter, createSpread, createSubwooferSend, setDestinationChannels, type Stage } from './output.ts';
-import { spatializerFactory, type OutputMode, type SpatializerFactory } from './spatializers/index.ts';
+import { spatializerFactory, usableMode, type OutputMode, type SpatializerFactory } from './spatializers/index.ts';
 import { surroundChannels, type ListenerPose, type SurroundChannels } from './spatializers/vbap.ts';
 
 type AudioConfig = z.infer<typeof AudioConfigSchema>;
@@ -102,6 +102,8 @@ export class AudioEngine {
   private surroundRefused = false;
   private makeSpatializer: SpatializerFactory = spatializerFactory('headphones', null);
   private switchTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Ends the test tone that is playing. */
+  private stopTone: (() => void) | null = null;
   private readonly busVolumes: Record<VolumeBus, number> = { stage: 1, music: 1, voices: 1, ambience: 1 };
   private readonly beds: AmbienceBed[] = [];
   private pose: ListenerPose = { pos: { x: 0, y: 0, z: 0 }, fwd: { x: 0, y: 0, z: -1 } };
@@ -145,9 +147,14 @@ export class AudioEngine {
     return this.graph && !this.surroundRefused ? surroundChannels(this.graph.ctx.destination.maxChannelCount) : null;
   }
 
-  /** The mode in use: a surround setting falls back to headphones where there is no surround device. */
+  /** The mode in use: a surround setting falls back to stereo speakers where there is no surround device. */
   get outputMode(): OutputMode {
-    return this.wantedMode === 'surround' && this.surroundAvailable === null ? 'headphones' : this.wantedMode;
+    return usableMode(this.wantedMode, this.surroundAvailable);
+  }
+
+  /** Surround is set, but this device doesn't offer it. */
+  get surroundMissing(): boolean {
+    return this.graph !== null && this.wantedMode === 'surround' && this.surroundAvailable === null;
   }
 
   /** Change the output mode while playing: a short dip, never a click (plan §3.5). */
@@ -156,7 +163,7 @@ export class AudioEngine {
     const g = this.graph;
     if (!g) return;
     clearTimeout(this.switchTimer);
-    g.dip.gain.cancelScheduledValues(g.ctx.currentTime);
+    this.stopTone?.();
     g.dip.gain.setTargetAtTime(0, g.ctx.currentTime, SWITCH_TAU_S);
     this.switchTimer = setTimeout(() => {
       this.rebuildOutput(g);
@@ -219,11 +226,25 @@ export class AudioEngine {
 
   /**
    * A tone from the front, right, back and left in turn, through the current output mode.
-   * `onStep` gets each stop's label as it sounds, then null.
+   * `onStep` gets each stop's label as it sounds, then null. Changing the mode ends it.
    */
   testTone(onStep: (label: string | null) => void): void {
     const g = this.graph;
     if (!g) return;
+    this.stopTone?.();
+    const playing: OscillatorNode[] = [];
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const finish = () => {
+      timers.forEach(clearTimeout);
+      if (this.stopTone === stop) this.stopTone = null;
+      onStep(null);
+    };
+    const stop = () => {
+      // A moment later, when a mode switch has faded the output.
+      for (const osc of playing) osc.stop(g.ctx.currentTime + SWITCH_MS / 1000);
+      finish();
+    };
+    this.stopTone = stop;
     const { pos, fwd } = this.pose;
     const yaw = Math.atan2(fwd.x, -fwd.z);
     const t0 = g.ctx.currentTime + 0.05;
@@ -246,9 +267,10 @@ export class AudioEngine {
       osc.onended = () => {
         env.disconnect();
         spatializer.disconnect();
-        if (i === TEST_TONE_STEPS.length - 1) onStep(null);
+        if (i === TEST_TONE_STEPS.length - 1 && this.stopTone === stop) finish();
       };
-      setTimeout(() => onStep(label), (at - g.ctx.currentTime) * 1000);
+      playing.push(osc);
+      timers.push(setTimeout(() => onStep(label), (at - g.ctx.currentTime) * 1000));
     }
   }
 
@@ -450,7 +472,7 @@ export class AudioEngine {
       channels = null;
       setDestinationChannels(ctx, null);
     }
-    this.makeSpatializer = spatializerFactory(this.wantedMode === 'surround' && channels === null ? 'headphones' : this.wantedMode, channels);
+    this.makeSpatializer = spatializerFactory(usableMode(this.wantedMode, channels), channels);
     return {
       ...base,
       out: this.buildOutput(base, channels),

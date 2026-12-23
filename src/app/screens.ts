@@ -111,6 +111,8 @@ export interface PauseMenu extends Screen {
 export interface SoundSettings {
   modes: readonly { value: string; label: string; hint: string }[];
   mode(): string;
+  /** Shown until another mode is chosen, e.g. that surround isn't available. */
+  notice: string | null;
   setMode(value: string): void;
   buses: readonly { id: string; label: string }[];
   busVolume(id: string): number;
@@ -142,6 +144,7 @@ function soundSection(): { el: HTMLDetailsElement; show(s: SoundSettings): void 
       hint.className = 'hint';
       const showHint = () => { hint.textContent = s.modes.find((m) => m.value === select.value)?.hint ?? ''; };
       showHint();
+      if (s.notice !== null) hint.textContent = s.notice;
       select.addEventListener('change', () => {
         s.setMode(select.value);
         showHint();

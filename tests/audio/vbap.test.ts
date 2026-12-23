@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LAYOUTS, LFE_CHANNEL, azimuthOf, spreadAt, surroundChannels, vbapGains, type SurroundChannels } from '../../src/audio/spatializers/vbap.ts';
+import { usableMode } from '../../src/audio/spatializers/index.ts';
 
 const power = (g: number[]) => g.reduce((s, x) => s + x * x, 0);
 
@@ -29,6 +30,14 @@ describe.each([6, 8] as SurroundChannels[])('panning over %i channels (plan §3.
       g.forEach((x, i) => expect(Math.abs(x - last[i]!)).toBeLessThan(0.06));
       last = g;
     }
+  });
+});
+
+describe('surround fallback', () => {
+  it('uses stereo speakers, not headphones, where surround is missing', () => {
+    expect(usableMode('surround', null)).toBe('speakers');
+    expect(usableMode('surround', 6)).toBe('surround');
+    expect(usableMode('headphones', null)).toBe('headphones');
   });
 });
 
