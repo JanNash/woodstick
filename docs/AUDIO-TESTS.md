@@ -85,3 +85,4 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V22 | Pick it up | M9 | Within about 3 m, looking at it: "E: Pick up Harmonica". E picks it up, it's gone from the ground, and a message says to bring it back. | |
 | V23 | Bring it back | M9 | Back at the campfire, hold out the harmonica to Sunny: the quest is done, and the next time you talk to Sunny you're thanked as a hero. | Sat 21:30 @ campfire_1 |
 | V24 | Messages | M9 | The messages are readable, stay long enough, and don't cover anything you need. | |
+| V25 | Esc while saying goodbye | M9 | Pick a last reply and press Esc at once. When the conversation closes, "Mouse free" shows, and a click on the game looks around again. | Sat 21:10 @ campfire_1 |

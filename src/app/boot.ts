@@ -335,8 +335,10 @@ export async function boot(container: HTMLElement): Promise<void> {
   };
   document.addEventListener('pointerlockchange', () => {
     if (!entered || isLocked(renderer.canvas)) return;
-    if (mouseFree) freeBadge.hidden = false;
-    else if (!conversation?.active) showPause();
+    // Free for the replies, or Esc during the goodbye; close() shows the badge if it stays free.
+    if (conversation?.active) mouseFree = true;
+    else if (mouseFree) freeBadge.hidden = false;
+    else showPause();
   });
   // P pauses and resumes (owner request: Esc twice also leaves full screen). L frees the
   // mouse without pausing, e.g. to tick the checklist; L again or a click looks around

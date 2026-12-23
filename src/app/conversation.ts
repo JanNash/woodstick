@@ -89,9 +89,8 @@ export class Conversation {
   handle(e: SimEvent): void {
     if (e.type === 'dialogueStarted') this.open(e.npc);
     else if (e.type === 'dialogueEnded' && e.npc === this.partner) {
-      // The sim ended it (teleport, walked apart, the NPC left): the mouse stays free.
+      // The sim ended it (teleport, walked apart, the NPC left).
       this.close();
-      this.host.mouseReleased();
     }
   }
 
@@ -200,6 +199,8 @@ export class Conversation {
     this.runner = null;
     this.ui.hide();
     this.host.setAudioFocus(null);
+    // If the mouse is free now, say so; a click looks again (also after Esc in the parting pause).
+    this.host.mouseReleased();
   }
 
   private nameOf(id: string): string {
