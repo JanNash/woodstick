@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches-ignore: [main] # main is checked by deploy.yml
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  docker:
+    # Skipped on main, where deploy.yml builds the image itself.
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build Docker image
+        run: docker build -t woodstick .
+      - name: Check that it serves the game
+        run: |
+          docker run -d --name woodstick -p 8080:80 woodstick
+          sh deploy/smoke-test.sh http://localhost:8080 || { docker logs woodstick; exit 1; }

@@ -37,7 +37,7 @@ Open the address Vite prints, click to enter, and press `/` for all keys.
 
 ## Deploying
 
-The game is a static site. The `Dockerfile` builds it and serves it with nginx, and [Kamal](https://kamal-deploy.org) deploys it to https://woodstick.jannash.de (`config/deploy.yml`). Pushing to `main` runs the checks and then deploys (`.github/workflows/deploy.yml`). It needs the repository secrets `SSH_PRIVATE_KEY` (the CI key shared with the_mainframe's action, not a personal deploy key) and `SSH_KNOWN_HOSTS`. After a successful deploy it moves the `currently-deployed` tag, so `git log currently-deployed` shows what is live.
+The game is a static site. The `Dockerfile` builds it and serves it with nginx, and [Kamal](https://kamal-deploy.org) deploys it to https://woodstick.jannash.de (`config/deploy.yml`). Pushing to `main` runs the checks and then deploys (`.github/workflows/deploy.yml`). Other branches and pull requests run the checks and test the Docker image (`ci.yml`). It needs the repository secrets `SSH_PRIVATE_KEY` (the CI key shared with the_mainframe's action, not a personal deploy key) and `SSH_KNOWN_HOSTS`. After a successful deploy it moves the `currently-deployed` tag, so `git log currently-deployed` shows what is live.
 
 You can also deploy by hand, which doesn't move the tag. Run `bundle install` once to get Kamal, and commit first, because Kamal builds from the last commit:
 
