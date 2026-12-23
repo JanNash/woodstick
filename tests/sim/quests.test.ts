@@ -139,7 +139,7 @@ describe('the lost harmonica (M9 AC)', () => {
 describe('quest content checks', () => {
   it('names the file and line of unknown ids and misspelt states in dialogue', async () => {
     const { messages } = await load(basePack({
-      'base/dialogue/sunny.ink': '=== start ===\nHi. # quest: start lost\nOk. # give: kazoo # quest: finish q\n{ quest_state("q") == "actve": x }\n{ has_item("spoon"): y }\nZ # speaker: bob\n-> END\n',
+      'base/dialogue/sunny.ink': '=== start ===\nHi. # quest: start lost\nOk. # give: kazoo # quest: finish q\n{ quest_state("q") == "actve": x }\n{ has_item("spoon"): y }\nZ # speaker: bob\n{ "dnoe" == quest_state("q"): z }\n-> END\n',
     }));
     expect(messages).toEqual(expect.arrayContaining([
       'base/dialogue/sunny.ink:2: Unknown quest "lost"',
@@ -148,6 +148,7 @@ describe('quest content checks', () => {
       'base/dialogue/sunny.ink:4: Ink: unknown quest state "actve" (not_started, active, done, failed)',
       'base/dialogue/sunny.ink:5: Unknown item "spoon"',
       'base/dialogue/sunny.ink:6: Unknown NPC "bob"',
+      'base/dialogue/sunny.ink:7: Ink: unknown quest state "dnoe" (not_started, active, done, failed)',
     ]));
   });
 

@@ -60,6 +60,7 @@ export class InkRunner {
   /** What this conversation has written (read before the snapshot, which lags a tick). */
   private readonly flagsSet = new Set<string>();
   private readonly questsStarted = new Set<string>();
+  /** Holds even if the sim rejects the command: that only happens if Ink and the snapshot already disagreed, and it ends with the conversation. */
   private readonly itemsMoved = new Map<string, boolean>();
 
   constructor(compiledJson: string, partner: string, view: InkGameView, emit: (cmd: Command) => void) {

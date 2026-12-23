@@ -39,7 +39,7 @@ export interface InkRef {
   line: number;
 }
 
-/** Ids a dialogue file names in tags and in string literals passed to externals. */
+/** Ids a dialogue file names in tags and in string literals passed to externals (ids in variables aren't checked). */
 export function inkReferences(source: string): InkRef[] {
   const refs: InkRef[] = [];
   source.split('\n').forEach((text, i) => {
@@ -101,8 +101,9 @@ export function compileInk(source: string, pack: string, file: string): InkCompi
       }
     }
     // A misspelt state would silently never match.
-    for (const m of code.matchAll(/quest_state\([^)]*\)\s*[!=]=\s*"([^"]*)"/g)) {
-      if (!QUEST_STATES.includes(m[1]!)) errors.push({ pack, file, line: i + 1, message: `Ink: unknown quest state "${m[1]}" (${QUEST_STATES.join(', ')})` });
+    for (const m of code.matchAll(/quest_state\([^)]*\)\s*[!=]=\s*"([^"]*)"|"([^"]*)"\s*[!=]=\s*quest_state\(/g)) {
+      const state = m[1] ?? m[2]!;
+      if (!QUEST_STATES.includes(state)) errors.push({ pack, file, line: i + 1, message: `Ink: unknown quest state "${state}" (${QUEST_STATES.join(', ')})` });
     }
   });
   if (!START_KNOT.test(source)) errors.push({ pack, file, message: 'Ink: missing the "=== start ===" knot (the entry point)' });
