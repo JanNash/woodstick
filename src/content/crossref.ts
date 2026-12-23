@@ -2,7 +2,7 @@ import type { ContentError } from './errors.ts';
 import { inkReferences } from './inkCompiler.ts';
 import type { LoadOptions } from './loader.ts';
 import type { ContentRegistry, Entry, LineupMeta } from './registry.ts';
-import { isNc, type AudioEntry, type Condition, type Npc, type Quest, type Region } from './schemas/index.ts';
+import { isNc, type AudioEntry, type Condition, type Config, type Npc, type Quest, type Region } from './schemas/index.ts';
 import type { Act } from './schemas/lineup.ts';
 import { parseFestivalTime } from './time.ts';
 
@@ -117,6 +117,16 @@ export async function checkCrossReferences(reg: ContentRegistry, opts: Pick<Load
     if (a.bpm === undefined || a.loop === undefined) continue;
     const beats = ((a.loop.end - a.loop.start) * a.bpm) / 60;
     if (Math.abs(beats - Math.round(beats)) > 0.01) at(entry, 'loop', `Loop is ${beats.toFixed(2)} beats at ${a.bpm} bpm; make it a whole number of beats`);
+  }
+
+  // Ambience beds in the config.
+  const cfg = reg.get<Config>('config/main');
+  for (const phase of ['dawn', 'day', 'dusk', 'night'] as const) {
+    const id = cfg?.value.audio.beds[phase];
+    if (!cfg || id === undefined) continue;
+    const a = audio(id);
+    if (!a) at(cfg, `audio.beds.${phase}`, missing('audio id', 'audio', id));
+    else if (a.value.category !== 'ambience') at(cfg, `audio.beds.${phase}`, `Audio "${id}" is category ${a.value.category}; beds need category ambience`);
   }
 
   // Static sound emitters in map regions.

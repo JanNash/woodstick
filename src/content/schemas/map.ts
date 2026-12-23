@@ -49,6 +49,8 @@ export const SoundSchema = z
     during: z.enum(['act', 'changeover']).optional(),
     /** Only sound while NPCs sit at the emitter's prop (e.g. a group's chatter); fades over 2 s. */
     when_occupied: z.boolean().default(false),
+    /** Only sound at these times of day (e.g. crickets at night); fades with the light. */
+    phases: z.array(z.enum(['dawn', 'day', 'dusk', 'night'])).min(1).optional(),
     prop: Id.optional(),
     at: XZ.optional(),
     /** Height above the ground, metres. */

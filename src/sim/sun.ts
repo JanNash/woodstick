@@ -67,7 +67,8 @@ export function moonPosition(festivalSeconds: number): SkyPosition {
   return position(moonDecl, hourAngle - elong);
 }
 
-export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
+export const PHASES = ['dawn', 'day', 'dusk', 'night'] as const;
+export type Phase = (typeof PHASES)[number];
 export interface PhaseWeights { dawn: number; day: number; dusk: number; night: number }
 
 const smoothstep = (a: number, b: number, x: number) => {

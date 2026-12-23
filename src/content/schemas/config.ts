@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Color, FestivalTime } from './common.ts';
+import { Color, FestivalTime, Id } from './common.ts';
 
 /** One palette keyframe, keyed by sun elevation (plan §4.2 item 1). */
 export const PaletteKeySchema = z.strictObject({
@@ -86,6 +86,8 @@ export const AudioConfigSchema = z.strictObject({
       ambience_db: z.number().max(0).min(-40).default(-3),
     })
     .default({ tau_open: 0.15, tau_close: 0.4, duck: { stage: { db: -8, lpf: 3500 }, music: { db: -6 }, voices: { db: -6 } }, ambience_db: -3 }),
+  /** Stereo ambience per time of day, crossfaded (plan §3.8). Leave one out for silence. */
+  beds: z.strictObject({ gain_db: z.number().max(6).default(-12), dawn: Id.optional(), day: Id.optional(), dusk: Id.optional(), night: Id.optional() }).default({ gain_db: -12 }),
   /** Master duck while paused (plan §0.10). */
   pause_duck_db: z.number().max(0).default(-12),
   categories: z.strictObject({

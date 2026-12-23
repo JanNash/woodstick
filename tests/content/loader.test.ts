@@ -212,6 +212,15 @@ describe('content loader: cross-references', () => {
     ]));
   });
 
+  it('checks the ambience beds: audio id and category', async () => {
+    const files = basePack();
+    files['base/config.yaml'] = files['base/config.yaml']!.replace('audio:\n', 'audio:\n  beds: { day: nope, night: guitar }\n');
+    expect((await load(files)).messages).toEqual(expect.arrayContaining([
+      'base/config.yaml: audio.beds.day: Unknown audio id "nope"',
+      'base/config.yaml: audio.beds.night: Audio "guitar" is category music; beds need category ambience',
+    ]));
+  });
+
   it('two emitters in one sync group must not play the same signal (comb filtering)', async () => {
     const files = basePack();
     files['base/map.yaml'] = files['base/map.yaml']!.replace(

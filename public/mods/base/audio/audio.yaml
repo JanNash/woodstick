@@ -119,6 +119,36 @@
   bpm: 108
   source: { title: "Band loop for airplane (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
 
+- id: crickets_spot
+  category: ambienceSpot
+  files: { wav: ambience/crickets_spot.wav }
+  loop: { start: 0, end: 11 }
+  source: { title: "Cricket in the grass (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: amb_dawn
+  category: ambience
+  files: { wav: ambience/amb_dawn.wav }
+  loop: { start: 0, end: 20 }
+  source: { title: "Dawn birds and light wind (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: amb_day
+  category: ambience
+  files: { wav: ambience/amb_day.wav }
+  loop: { start: 0, end: 20 }
+  source: { title: "Distant crowd and wind (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: amb_dusk
+  category: ambience
+  files: { wav: ambience/amb_dusk.wav }
+  loop: { start: 0, end: 20 }
+  source: { title: "Quieter crowd and first crickets (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
+- id: amb_night
+  category: ambience
+  files: { wav: ambience/amb_night.wav }
+  loop: { start: 0, end: 20 }
+  source: { title: "Crickets and distant voices (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
+
 - id: test_click
   category: sfx
   files: { wav: sfx/test_click.wav }

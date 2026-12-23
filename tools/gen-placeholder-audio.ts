@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { encodeWav, normalise } from './audio/dsp.ts';
-import { acousticStrum, bandJam, chatter, crowd, fireCrackle, testClick, tuning, type ProgressionName, type Rendered } from './audio/recipes.ts';
+import { acousticStrum, ambience, bandJam, chatter, cricket, crowd, fireCrackle, testClick, tuning, type AmbiencePhase, type ProgressionName, type Rendered } from './audio/recipes.ts';
 import { loadContentFromDisk } from './nodeContent.ts';
 import type { AudioEntry } from '../src/content/schemas/audio.ts';
 
@@ -24,6 +24,8 @@ type Recipe =
   | { kind: 'tuning' }
   | { kind: 'chatter'; voices: number; seconds: number }
   | { kind: 'fireCrackle'; seconds: number }
+  | { kind: 'cricket'; seconds: number }
+  | { kind: 'ambience'; phase: AmbiencePhase; seconds: number }
   | { kind: 'testClick' };
 
 const RECIPES: Record<string, Recipe> = {
@@ -45,6 +47,11 @@ const RECIPES: Record<string, Recipe> = {
   stage_shy: { kind: 'bandJam', bpm: 110, progression: 'soul', drive: 2 },
   stage_whom: { kind: 'bandJam', bpm: 144, progression: 'rock', drive: 4.5 },
   stage_airplane: { kind: 'bandJam', bpm: 108, progression: 'minor', drive: 3 },
+  crickets_spot: { kind: 'cricket', seconds: 11 },
+  amb_dawn: { kind: 'ambience', phase: 'dawn', seconds: 20 },
+  amb_day: { kind: 'ambience', phase: 'day', seconds: 20 },
+  amb_dusk: { kind: 'ambience', phase: 'dusk', seconds: 20 },
+  amb_night: { kind: 'ambience', phase: 'night', seconds: 20 },
   test_click: { kind: 'testClick' },
 };
 
@@ -56,6 +63,8 @@ function render(id: string, r: Recipe): Rendered {
     case 'tuning': return tuning(id);
     case 'chatter': return chatter(id, r.voices, r.seconds);
     case 'fireCrackle': return fireCrackle(id, r.seconds);
+    case 'cricket': return cricket(id, r.seconds);
+    case 'ambience': return ambience(id, r.phase, r.seconds);
     case 'testClick': return testClick();
   }
 }

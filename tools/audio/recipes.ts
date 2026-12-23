@@ -207,6 +207,89 @@ export function fireCrackle(seed: string, seconds: number): Rendered {
   return { channels: [buf.data], loop: { start: 0, end: seconds } };
 }
 
+/** One cricket: short trains of pulses around 4.5 kHz, in a slightly uneven rhythm. */
+function addCricket(buf: LoopBuffer, rng: Rng, gain: number): void {
+  const freq = rng.range(4000, 5000);
+  const pulses = rng.int(3, 5);
+  const every = rng.range(0.55, 1);
+  const n = Math.round(0.016 * SR);
+  const pulse = new Float32Array(n);
+  for (let i = 0; i < n; i++) pulse[i] = Math.sin((2 * Math.PI * freq * i) / SR) * Math.sin((Math.PI * i) / n) ** 2;
+  for (let t = rng.range(0, every); t < buf.seconds; t += every * rng.range(0.92, 1.08)) {
+    if (rng.next() < 0.08) t += rng.range(0.5, 2); // it pauses now and then
+    for (let k = 0; k < pulses; k++) buf.add(t + k * 0.034, pulse, gain * (0.7 + (0.3 * k) / pulses));
+  }
+}
+
+export function cricket(seed: string, seconds: number): Rendered {
+  const buf = new LoopBuffer(seconds);
+  addCricket(buf, new Rng(seed), 1);
+  return { channels: [buf.data], loop: { start: 0, end: seconds } };
+}
+
+/** A few falling or rising whistles. */
+function addBird(buf: LoopBuffer, rng: Rng, gain: number): void {
+  const base = rng.range(2200, 4200);
+  const notes = rng.int(2, 6);
+  for (let t = rng.range(0, 3); t < buf.seconds; t += rng.range(2.5, 6)) {
+    for (let k = 0; k < notes; k++) {
+      const len = rng.range(0.07, 0.16);
+      const from = base * rng.range(0.9, 1.2);
+      const to = from * rng.range(0.8, 1.25);
+      const n = Math.round(len * SR);
+      const out = new Float32Array(n);
+      let phase = 0;
+      for (let i = 0; i < n; i++) {
+        phase += (2 * Math.PI * (from + ((to - from) * i) / n)) / SR;
+        out[i] = Math.sin(phase) * Math.sin((Math.PI * i) / n);
+      }
+      buf.add(t + k * 0.19, out, gain);
+    }
+  }
+}
+
+/** Wind in grass: soft noise that swells slowly. The end is crossfaded into the start, so it loops cleanly. */
+function wind(rng: Rng, seconds: number, cutoff: number): Float32Array {
+  const fade = 1;
+  const x = biquad(biquad(noise(rng, seconds + fade), 'lowpass', cutoff, 0.6), 'highpass', 90, 0.7);
+  const n = Math.round(seconds * SR);
+  const f = Math.round(fade * SR);
+  const a = rng.range(0, 6);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = i < f ? x[i]! * Math.sin(((i / f) * Math.PI) / 2) + x[n + i]! * Math.cos(((i / f) * Math.PI) / 2) : x[i]!;
+    const p = (2 * Math.PI * i) / n;
+    out[i] = v * (0.7 + 0.2 * Math.sin(p + a) + 0.1 * Math.sin(3 * p + 2 * a));
+  }
+  return out;
+}
+
+export type AmbiencePhase = 'dawn' | 'day' | 'dusk' | 'night';
+
+/** What's in each stereo bed: levels of wind and far-off voices, number of voices, crickets and birds per side. */
+const BEDS: Record<AmbiencePhase, { wind: number; cutoff: number; crowd: number; voices: number; crickets: number; birds: number }> = {
+  dawn: { wind: 0.25, cutoff: 700, crowd: 0, voices: 0, crickets: 1, birds: 4 },
+  day: { wind: 0.4, cutoff: 900, crowd: 1, voices: 9, crickets: 0, birds: 1 },
+  dusk: { wind: 0.3, cutoff: 700, crowd: 0.7, voices: 6, crickets: 3, birds: 0 },
+  night: { wind: 0.2, cutoff: 500, crowd: 0.3, voices: 2, crickets: 7, birds: 0 },
+};
+
+/** A stereo ambience bed. The sides share nothing, so it sounds wide. */
+export function ambience(seed: string, phase: AmbiencePhase, seconds: number): Rendered {
+  const b = BEDS[phase];
+  const side = (s: string) => {
+    const rng = new Rng(s);
+    const buf = new LoopBuffer(seconds);
+    buf.add(0, wind(rng, seconds, b.cutoff), b.wind);
+    // Far away: only the lower part of the voices is left.
+    if (b.voices > 0) buf.add(0, biquad(chatter(`${s}/voices`, b.voices, seconds).channels[0]!, 'lowpass', 900, 0.7), b.crowd * 0.25);
+    for (let k = 0; k < b.crickets; k++) addCricket(buf, rng, rng.range(0.02, 0.07));
+    for (let k = 0; k < b.birds; k++) addBird(buf, rng, rng.range(0.03, 0.1));
+    return buf.data;
+  };
+  return { channels: [side(`${seed}/L`), side(`${seed}/R`)], loop: { start: 0, end: seconds } };
+}
+
 /** Short click + blip for test tones. */
 export function testClick(): Rendered {
   const n = Math.round(0.25 * SR);
