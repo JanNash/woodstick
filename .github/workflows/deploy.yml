@@ -1,6 +1,7 @@
 name: Deploy
 
-# Checks main, then deploys it with Kamal to https://woodstick.jannash.de (plan §0.27).
+# Checks main, then deploys it with Kamal to https://woodstick.jannash.de (plan §0.27)
+# and moves the `currently-deployed` tag to the deployed commit.
 #
 # Required repository secrets (same values as in the_mainframe's repository):
 #   SSH_PRIVATE_KEY   the CI key shared with the_mainframe's action, without a passphrase;
@@ -36,6 +37,8 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to push the currently-deployed tag
     steps:
       - uses: actions/checkout@v7
 
@@ -62,3 +65,8 @@ jobs:
 
       - name: Deploy
         run: kamal deploy
+
+      - name: Tag deployed commit
+        run: |
+          git tag -f currently-deployed
+          git push -f origin refs/tags/currently-deployed
