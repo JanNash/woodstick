@@ -1,6 +1,6 @@
 # Manual listening tests
 
-Current milestone: M8
+Current milestone: M9
 
 From plan §8.2. Run them in Firefox (plan §0.12) with closed-back headphones, with OS spatial audio (AirPods head
 tracking, Windows Sonic, Dolby Atmos for headphones) turned off, and with the master
@@ -75,3 +75,13 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V17 | Leave and pause | M8 | E mid-conversation closes it and you look around with the mouse straight away. P during a conversation pauses; Resume brings the panel back with the mouse free. | Sat 21:10 @ campfire_2 |
 | V18 | Second visit | M8 | Talk to the same person again: they remember you (a different, short line). | Sat 21:10 @ campfire_2 |
 | V19 | Cheat code | M8 | On the live site (P, then type the code and press Enter): a wrong code says so; the right one turns the cheats on without a reload. G and F then work, `/` lists the cheat keys, and it is all still on after reloading the page. "Turn off and restart" in the pause menu locks them again. | |
+
+## Quest checks (M9)
+
+| # | Check | From | Pass when | Go |
+|---|-------|------|-----------|----|
+| V20 | Quest start | M9 | Talk to Sunny and offer to help: "Quest started: The Lost Harp" appears at the top right with what to do. If you say no first, you can still ask again on the next visit. | Sat 21:10 @ campfire_1 |
+| V21 | Find it | M9 | After V20, look around the tents southwest of the campfire: a small glint gives the harmonica away in the dark, and it isn't annoying up close. | Sat 21:10 @ campfire_1 > camp_west |
+| V22 | Pick it up | M9 | Within about 3 m, looking at it: "E: Pick up Harmonica". E picks it up, it's gone from the ground, and a message says to bring it back. | |
+| V23 | Bring it back | M9 | Back at the campfire, hold out the harmonica to Sunny: the quest is done, and the next time you talk to Sunny you're thanked as a hero. | Sat 21:30 @ campfire_1 |
+| V24 | Messages | M9 | The messages are readable, stay long enough, and don't cover anything you need. | |

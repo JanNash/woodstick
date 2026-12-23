@@ -14,7 +14,7 @@ describe('checks from AUDIO-TESTS.md', () => {
     expect(byId.get('#10')!.milestone).toBeNull();
     expect(byId.get('V5')).toMatchObject({ milestone: 'M6', go: { time: 'Sun 02:05', place: { id: 'tent_02' } } });
     expect(byId.get('#5')!.go!.place).toEqual({ x: 0, z: 250 });
-    expect(milestones(checks)).toEqual(['M4', 'M5', 'M6', 'M7', 'M8', 'M10']);
+    expect(milestones(checks)).toEqual(['M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10']);
     expect(milestones(checks)).toContain(currentMilestone(doc));
   });
 

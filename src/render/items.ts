@@ -5,7 +5,9 @@ import type { Pickup } from '../sim/world.ts';
 /** Seconds between glints, and how far away they can be seen (m). */
 const GLINT_PERIOD = 2.6;
 const GLINT_RANGE = 28;
-const GLINT_SIZE = 0.55;
+/** Glint size per metre of distance, so it looks about the same size near and far (m). */
+const GLINT_SCALE = 0.04;
+const GLINT_MIN = 0.12;
 
 /** Simple shapes per `model` in items.yaml, a little larger than life so they can be found. */
 function geometryFor(model: Item['model']): { geometry: THREE.BufferGeometry; lift: number } {
@@ -66,8 +68,6 @@ export class ItemView {
       mesh.position.y = lift;
       mesh.castShadow = true;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: '#fff0cf', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 }));
-      sprite.position.y = lift + 0.06;
-      sprite.scale.setScalar(GLINT_SIZE);
       const object = new THREE.Group();
       object.add(mesh, sprite);
       object.rotation.y = 0.6 + k * 1.9;
@@ -84,7 +84,11 @@ export class ItemView {
       s.object.visible = p !== undefined;
       if (!p) continue;
       s.object.position.set(p.pos.x, p.pos.y, p.pos.z);
-      const near = 1 - THREE.MathUtils.smoothstep(camera.distanceTo(s.object.position), GLINT_RANGE * 0.6, GLINT_RANGE);
+      const d = camera.distanceTo(s.object.position);
+      const size = Math.max(GLINT_MIN, Math.min(d, GLINT_RANGE) * GLINT_SCALE);
+      s.glint.scale.setScalar(size);
+      s.glint.position.y = 0.03 + size / 2; // the whole star above the ground
+      const near = 1 - THREE.MathUtils.smoothstep(d, GLINT_RANGE * 0.6, GLINT_RANGE);
       s.glint.material.opacity = 0.8 * near * glint(time, s.seed);
     }
   }
