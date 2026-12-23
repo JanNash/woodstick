@@ -1,6 +1,6 @@
 # Manual listening tests
 
-Current milestone: M9b
+Current milestone: M10
 
 From plan §8.2. Run them in Firefox (plan §0.12) with closed-back headphones, with OS spatial audio (AirPods head
 tracking, Windows Sonic, Dolby Atmos for headphones) turned off, and with the master
@@ -25,9 +25,9 @@ active/virtual). You start next to campfire 1 at Sat 19:00, with Sunny's guitar 
 | 4 | Distance | M4 | Walk from the guitar (2 m) to 50 m away. It gets quieter, duller and more reverberant, and is gone or nearly inaudible by about 60 m. | Sat 19:00 @ campfire_1 |
 | 5 | Stage presence | M4 | From the far edge of the map (south, z ≈ 250) the stage is still the main background sound, never silent, and sounds big and distant. Walk slowly between 50 m and 150 m from the stage: no flanging or whooshing. | Sat 19:30 @ 0,250 |
 | 6 | Dialogue focus | M8 | During an act, step up to a talker at campfire 2 and press E. Within about half a second the stage drops (about 8 dB) and gets duller, the other chat drops a little; it doesn't sound unnatural. Leave: it all comes back smoothly over about a second. | Sat 21:10 @ campfire_2 |
-| 7 | Day/night | M10 | Fast-forward through dusk. Crickets fade in with no dip or jump in overall loudness. | Sat 19:30 @ hillside |
+| 7 | Day/night | M10 | Fast-forward through dusk (T). The sound of the field changes from a distant crowd and wind to crickets, with no dip, jump or click. | Sat 19:30 @ hillside |
 | 8 | Act change | M6 | The crossfade between acts is clean, with no clicks. | Sat 20:25 @ stage_front |
-| 9 | Mode switch | M10 | Headphones → speakers → (surround, if available) while sound is playing. No pops longer than 100 ms. On surround hardware, a source walking around is heard from each speaker in turn, and the test tone circle is correct. |  |
+| 9 | Mode switch | M10 | P, open Sound, and switch "Listening on" between Headphones and Stereo speakers a few times: at most a very short dip, no pops. Surround isn't offered on a stereo device. | Sat 21:10 @ campfire_1 |
 | 10 | Browser matrix | — | Dropped: Firefox only (plan §0.12). |  |
 | 11 | Pause duck | M4 | P: everything drops by about 12 dB within a fraction of a second; Resume brings it back without a click. | Sat 19:00 @ campfire_1 |
 | 12 | Volume | M4 | The Volume slider changes loudness smoothly (no zipper noise while dragging), and the setting survives a reload. The Time slider's setting also survives a reload. |  |
@@ -95,3 +95,22 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V27 | Coming back later | M9b | Close the tab or quit Firefox while playing, then open the game again: "Continue" is offered with the right festival time. | |
 | V28 | New game | M9b | Reload and choose "New game": it asks first. "Keep my game" goes back, "Start over" begins on Saturday at 19:00 by the campfire, and Sunny doesn't know you. | |
 | V29 | Settings stay | M9b | After "Start over", the volume, Time slider and cheats are as you left them. | |
+
+## Sound settings checks (M10)
+
+| # | Check | From | Pass when | Go |
+|---|-------|------|-----------|----|
+| V30 | Direction test | M10 | P, Sound, "Test: front, right, back, left": with headphones each tone comes from the side the button names, also while paused. | Sat 21:10 @ campfire_1 |
+| V31 | Volume per kind of sound | M10 | Stage at 0 % silences the stage and nothing else; the same goes for Campfire music, Voices and Surroundings (fire, crickets, wind). | Sat 21:10 @ campfire_2 |
+| V32 | Sound settings stay | M10 | After a reload, "Listening on" and the four volumes are as you left them. | |
+| V33 | Crickets nearby | M10 | At night, walking around here, single crickets sit at fixed places in the grass and get louder as you come closer. By day they're silent. | Sat 23:00 @ -18,160 > campfire_2 |
+
+## Surround speakers (M10)
+
+For someone with a 5.1 or 7.1 setup: open `/audio-test.html` in Chrome, follow the page and send
+back the text from "Copy results". Firefox and Safari are worth a try too. The order of the 7.1
+channels isn't in the Web Audio spec, so that layout is a guess until someone has tested it.
+
+| Date | Browser | Layout | Result |
+|------|---------|--------|--------|
+| | | | no results yet |

@@ -11,6 +11,7 @@ A music-loving-opera-singer-by-degree-software-plumber-by-trade's hobby project,
 - The festival hill near Bethel, laid out from historical sources ([docs/history.md](docs/history.md))
 - A festival clock with dusk, night and dawn, fog, stars, campfires and stage lights
 - Spatial audio: sound travels at its real speed, fades with distance and air, and reverberates over the field
+- Sound settings for headphones, stereo speakers and (experimental) surround; `/audio-test.html` checks a 5.1 or 7.1 setup
 - Stick-figure festivalgoers with daily routines, and bands that play Saturday night's lineup (as affectionate parodies)
 - Conversations with campers, written in [Ink](https://www.inklestudios.com/ink/)
 - A first small quest: help Sunny find a lost harmonica
