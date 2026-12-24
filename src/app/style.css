@@ -11,7 +11,7 @@ html, body { margin: 0; height: 100%; background: #0d0a08; color: #f1e6d0; font-
 .error-overlay h3 { color: #f4b860; margin: 1.2rem 0 0.3rem; }
 .error-overlay ul { margin: 0; padding-left: 1.2rem; }
 .error-overlay button { margin-top: 1.5rem; font: inherit; padding: 0.4rem 1rem; cursor: pointer; }
-.debug-hud { position: fixed; top: 8px; left: 8px; z-index: 5; font: 12px/1.4 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.55); padding: 6px 8px; white-space: pre; pointer-events: none; }
+.debug-hud { position: fixed; top: 8px; left: 8px; z-index: 5; font: 12px/1.4 ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.55); padding: 6px 8px; white-space: pre; pointer-events: none; box-sizing: border-box; max-height: calc(100vh - 16px); overflow-y: auto; }
 .overlay .version { position: absolute; right: 14px; bottom: 12px; font: 12px/1 ui-monospace, Menlo, monospace; opacity: 0.55; user-select: text; }
 .overlay.pause { cursor: default; }
 .checklist { position: fixed; top: 48px; right: 8px; z-index: 12; width: 26rem; max-height: calc(100vh - 56px); overflow-y: auto; font: 12px/1.4 system-ui, sans-serif; color: #f3ead8; background: rgba(0, 0, 0, 0.7); padding: 8px 10px; border-radius: 6px; text-align: left; }

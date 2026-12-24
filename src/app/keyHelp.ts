@@ -19,7 +19,7 @@ export const KEY_BINDINGS: readonly Binding[] = [
   { keys: 'P', action: 'Pause menu (time, volume, sound settings)' },
   { keys: 'L', action: 'Free the mouse' },
   { keys: 'M', action: 'Mute / unmute' },
-  { keys: 'H / F3', action: 'Debug HUD' },
+  { keys: 'H / F3', action: 'Debug HUD (mouse wheel scrolls it)' },
   { keys: '/', action: 'This list' },
   { keys: 'T / ⇧T', action: 'Festival time +1 h / −1 h', cheat: true },
   { keys: 'N / ⇧N', action: 'Next / previous act start or end', cheat: true },

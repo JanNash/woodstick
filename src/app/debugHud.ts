@@ -29,6 +29,21 @@ export class DebugHud {
     this.el.className = 'debug-hud';
     this.el.hidden = true;
     document.body.append(this.el);
+    window.addEventListener('wheel', (e) => this.scroll(e), { passive: true });
+  }
+
+  /**
+   * The HUD lets clicks through and the browser sends the wheel to the canvas while it holds
+   * the mouse, so scroll by hand: anywhere while looking around, else with the mouse over it.
+   */
+  private scroll(e: WheelEvent): void {
+    if (!this.visible || e.ctrlKey) return;
+    if (!document.pointerLockElement) {
+      const r = this.el.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    }
+    const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 17 : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? this.el.clientHeight : 1;
+    this.el.scrollTop += e.deltaY * unit;
   }
 
   toggle(): void {
