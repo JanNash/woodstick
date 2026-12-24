@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../_schemas/npc.json
+# A new camper: strolls around the western camp, close to where the player starts, and never goes to bed.
+id: fern
+name: Fern
+look: { height: 1.68, build: 0.3, hair: long, tint: "#f2d21b", prop: hat }
+dialogue: fern.ink
+schedule:
+  - { from: "Sat 11:00", to: "Sun 10:00", activity: wander, area: camp_west }

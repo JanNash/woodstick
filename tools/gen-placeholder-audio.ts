@@ -9,7 +9,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { encodeWav, normalise } from './audio/dsp.ts';
 import { acousticStrum, ambience, bandJam, chatter, cricket, crowd, fireCrackle, testClick, tuning, type AmbiencePhase, type ProgressionName, type Rendered } from './audio/recipes.ts';
-import { loadContentFromDisk } from './nodeContent.ts';
+import { exampleMod, loadContentFromDisk } from './nodeContent.ts';
 import type { AudioEntry } from '../src/content/schemas/audio.ts';
 
 const GENERATOR_VERSION = 5;
@@ -47,6 +47,7 @@ const RECIPES: Record<string, Recipe> = {
   stage_shy: { kind: 'bandJam', bpm: 110, progression: 'soul', drive: 2 },
   stage_whom: { kind: 'bandJam', bpm: 144, progression: 'rock', drive: 4.5 },
   stage_airplane: { kind: 'bandJam', bpm: 108, progression: 'minor', drive: 3 },
+  stage_midnight_moles: { kind: 'bandJam', bpm: 118, progression: 'soul', drive: 3 }, // example mod
   crickets_spot: { kind: 'cricket', seconds: 11 },
   amb_dawn: { kind: 'ambience', phase: 'dawn', seconds: 20 },
   amb_day: { kind: 'ambience', phase: 'day', seconds: 20 },
@@ -70,7 +71,7 @@ function render(id: string, r: Recipe): Rendered {
 }
 
 const force = process.argv.includes('--force');
-const { registry, errors } = await loadContentFromDisk({ fileExists: undefined });
+const { registry, errors } = await loadContentFromDisk({ fileExists: undefined, extraPacks: await exampleMod() });
 const manifestErrors = errors.filter((e) => e.file.endsWith('audio.yaml'));
 if (manifestErrors.length) {
   console.error('Fix the audio manifest first (npm run validate).');

@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../_schemas/names.json
+# Same id as in the base pack, so this name wins; every other act keeps its name.
+acts:
+  molehill: "The Midnight Moles"

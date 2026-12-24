@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InkRunner, tagCommands, type InkGameView } from '../../src/dialogue/inkRunner.ts';
 import type { Command } from '../../src/sim/commands.ts';
-import { loadContentFromDisk } from '../../tools/nodeContent.ts';
+import { exampleMod, loadContentFromDisk } from '../../tools/nodeContent.ts';
 
 const view = (over: Partial<InkGameView> = {}): InkGameView => ({
   questState: () => 'not_started', hasItem: () => false, flag: () => false, hour: () => 21, isNight: () => true, currentAct: () => 'Test Band', npcName: (id) => id,
@@ -90,7 +90,7 @@ describe('Ink runner on base content', () => {
   });
 
   it('every first visit to every base NPC is remembered on the next one (V18)', async () => {
-    const { registry } = await loadContentFromDisk();
+    const { registry } = await loadContentFromDisk({ extraPacks: await exampleMod() });
     for (const [file, json] of registry.compiledDialogue) {
       const first = new InkRunner(json, 'x', view({}), () => {}).next().lines[0]?.text;
       const walk = (path: number[]): void => {
@@ -107,7 +107,7 @@ describe('Ink runner on base content', () => {
   });
 
   it('every path through every base dialogue ends with the player saying goodbye (owner request)', async () => {
-    const { registry } = await loadContentFromDisk();
+    const { registry } = await loadContentFromDisk({ extraPacks: await exampleMod() });
     // Every combination of game state the base dialogues branch on.
     const views: InkGameView[] = [];
     for (const flag of [false, true]) for (const quest of ['not_started', 'active', 'done']) for (const item of [false, true]) for (const night of [false, true]) {

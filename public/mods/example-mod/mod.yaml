@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../_schemas/mod.json
+# The example from docs/MODDING.md. It is not in index.json, so the normal game doesn't load it.
+# Try it with ?mods=/mods/example-mod/
+id: example-mod
+name: More Folks
+version: 0.1.0
+game_version: ">=0.1 <0.2"
+depends: [base]
+files:
+  npcs: [npcs/fern.yaml]
+  dialogue: [dialogue/fern.ink]
+  names: [names.yaml]
+  audio: [audio/audio.yaml]
+patches:
+  # The 21:00 act plays another loop. Its name is replaced in names.yaml.
+  - target: act/molehill
+    op: merge
+    value: { audio: stage_midnight_moles, bpm: 118 }
+  # Gus spends the evening in the camp instead of dancing. A patch replaces lists whole, so
+  # the entries that stay the same are here too.
+  - target: npc/gus
+    op: merge
+    value:
+      schedule:
+        - { from: "Sat 11:00", to: "Sat 19:25", activity: wander, area: hillside }
+        - { from: "Sat 19:25", to: "Sun 02:20", activity: wander, area: camp_west }
+        - { from: "Sun 02:20", to: "Sun 10:00", activity: sleep, place: tent_06 }

@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../_schemas/audio.json
+# The sound is a placeholder made by this repository's `npm run gen-audio`. For your own
+# recording, leave out `generated` and fill in title, author, url and license.
+- id: stage_midnight_moles
+  category: stage
+  files: { wav: stage/stage_midnight_moles.wav }
+  loop: { start: 0, end: 16.2712 }
+  bpm: 118
+  source: { title: "Band loop for the Midnight Moles (placeholder)", author: Woodstick, license: CC0-1.0, generated: true }
