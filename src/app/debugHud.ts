@@ -89,6 +89,13 @@ export class DebugHud {
   }
 }
 
+/** Column width for these texts (all rows, not only the visible ones, so columns stay put). */
+const widest = (texts: readonly string[]): number => Math.max(0, ...texts.map((t) => t.length));
+
+/** A right-aligned number with its unit, or a dash of the same width. */
+const cell = (value: number, unit: string): string =>
+  `${(Number.isFinite(value) ? value.toFixed(1) : '—').padStart(6)} ${Number.isFinite(value) ? unit : ' '.repeat(unit.length)}`;
+
 /** The nearest present NPCs: activity, walking or still, distance. */
 function npcLines(sim: Sim, p: { x: number; z: number }): string[] {
   const near = sim.current.npcs
@@ -97,20 +104,21 @@ function npcLines(sim: Sim, p: { x: number; z: number }): string[] {
     .sort((a, b) => a.d - b.d)
     .slice(0, 5);
   const absent = sim.current.npcs.length - sim.current.npcs.filter((n) => n.present).length;
+  const idWidth = widest(sim.current.npcs.map((n) => n.id));
   return [
     `npcs   ${sim.current.npcs.length - absent} present, ${absent} away; nearest:`,
-    ...near.map(({ n, d }) => `  ${n.id.padEnd(10)} ${n.activity.padEnd(11)} ${n.moving ? 'walking' : 'still  '} ${d.toFixed(1).padStart(6)} m`),
+    ...near.map(({ n, d }) => `  ${n.id.padEnd(idWidth)}  ${n.activity.padEnd(11)} ${n.moving ? 'walking' : 'still  '} ${cell(d, 'm')}`),
   ];
 }
 
 function audioLines(a: AudioDebug): string[] {
   const lines = [`audio  ${a.state}  voices ${a.voices}/${a.maxVoices}  attention ${(a.attention * 100).toFixed(0)}%${a.focus ? ` on ${a.focus}` : ''}`];
   const rows = [...a.rows].sort((x, y) => x.distance - y.distance);
+  const idWidth = widest(rows.map((r) => r.id));
+  const categoryWidth = widest(rows.map((r) => r.category));
   for (const r of rows) {
     const state = !r.loaded ? 'loading' : r.active ? 'ACTIVE' : 'virtual';
-    const d = Number.isFinite(r.distance) ? `${r.distance.toFixed(1).padStart(6)} m` : '     — ';
-    const g = Number.isFinite(r.gainDb) ? `${r.gainDb.toFixed(1).padStart(6)} dB` : '     — ';
-    lines.push(`  ${r.id.padEnd(22)} ${r.category.padEnd(12)} ${d} ${g}  lpf ${(r.cutoff / 1000).toFixed(1).padStart(4)}k  ${state}`);
+    lines.push(`  ${r.id.padEnd(idWidth)}  ${r.category.padEnd(categoryWidth)}  ${cell(r.distance, 'm')}  ${cell(r.gainDb, 'dB')}  lpf ${(r.cutoff / 1000).toFixed(1).padStart(4)}k  ${state}`);
   }
   for (const e of a.errors.slice(-3)) lines.push(`  ! ${e}`);
   return lines;
