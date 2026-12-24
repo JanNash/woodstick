@@ -103,7 +103,7 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V30 | Direction test | M10 | P, Sound, "Test: front, right, back, left": with headphones each tone comes from the side the button names, also while paused. Changing "Listening on" during the test stops it; pressing it again uses the new mode. | Sat 21:10 @ campfire_1 |
 | V31 | Volume per kind of sound | M10 | Stage at 0 % silences the stage and nothing else; the same goes for Campfire music, Voices and Surroundings (fire, crickets, wind). | Sat 21:10 @ campfire_2 |
 | V32 | Sound settings stay | M10 | After a reload, "Listening on" and the four volumes are as you left them. | |
-| V33 | Crickets nearby | M10 | At night, walking around here, single crickets sit at fixed places in the grass and get louder as you come closer. By day they're silent. | Sat 23:00 @ -18,160 > campfire_2 |
+| V33 | Crickets nearby | M10 | At night, walking around here, single crickets sit at fixed places in the grass and get clearly louder as you come closer; further off only a very faint chirping is left. By day they're silent. | Sat 23:00 @ -18,160 > campfire_2 |
 
 ## Surround speakers (M10)
 

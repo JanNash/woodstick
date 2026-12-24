@@ -12,7 +12,7 @@ import { acousticStrum, ambience, bandJam, chatter, cricket, crowd, fireCrackle,
 import { loadContentFromDisk } from './nodeContent.ts';
 import type { AudioEntry } from '../src/content/schemas/audio.ts';
 
-const GENERATOR_VERSION = 3;
+const GENERATOR_VERSION = 5;
 
 /** Loudness targets per category (plan §6.2; ambienceSpot like voices). */
 const LUFS: Record<AudioEntry['category'], number> = { stage: -16, music: -20, voices: -22, ambience: -26, ambienceSpot: -22, sfx: -20 };

@@ -283,7 +283,7 @@ export function ambience(seed: string, phase: AmbiencePhase, seconds: number): R
     buf.add(0, wind(rng, seconds, b.cutoff), b.wind);
     // Far away: only the lower part of the voices is left.
     if (b.voices > 0) buf.add(0, biquad(chatter(`${s}/voices`, b.voices, seconds).channels[0]!, 'lowpass', 900, 0.7), b.crowd * 0.25);
-    for (let k = 0; k < b.crickets; k++) addCricket(buf, rng, rng.range(0.02, 0.07));
+    for (let k = 0; k < b.crickets; k++) addCricket(buf, rng, rng.range(0.003, 0.008)); // far off: the ones nearby are map sounds
     for (let k = 0; k < b.birds; k++) addBird(buf, rng, rng.range(0.03, 0.1));
     return buf.data;
   };
