@@ -1,3 +1,5 @@
+import { createCredits, type CreditGroup } from './credits.ts';
+
 /** Start screen and pause menu (plain DOM, textContent only). */
 export interface Screen {
   el: HTMLElement;
@@ -9,7 +11,7 @@ export interface Screen {
 /** Short commit of this build; set by the deploy (config/deploy.yml → Dockerfile), else "dev". */
 const VERSION = (import.meta.env.VITE_COMMIT as string | undefined) || 'dev';
 
-function makeOverlay(title: string, message: string, hint: string): Screen & { body: HTMLElement; message: HTMLElement } {
+function makeOverlay(title: string, message: string, hint: string, groups: readonly CreditGroup[]): Screen & { body: HTMLElement; message: HTMLElement } {
   const el = document.createElement('div');
   el.className = 'overlay';
   const h1 = document.createElement('h1');
@@ -24,14 +26,18 @@ function makeOverlay(title: string, message: string, hint: string): Screen & { b
   const version = document.createElement('div');
   version.className = 'version';
   version.textContent = `Version ${VERSION}`;
-  el.append(h1, p, body, small, version);
+  const credits = createCredits(groups);
+  el.append(h1, p, body, small, version, credits.button, credits.panel);
   document.body.append(el);
   return {
     el,
     body,
     message: p,
     show: () => { el.hidden = false; },
-    hide: () => { el.hidden = true; },
+    hide: () => {
+      el.hidden = true;
+      credits.close();
+    },
     setMessage: (text: string) => { p.textContent = text; },
   };
 }
@@ -43,8 +49,8 @@ export interface StartScreen extends Screen {
   setNotice(text: string): void;
 }
 
-export function createStartScreen(): StartScreen {
-  const screen = makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · P to pause · / for all keys');
+export function createStartScreen(credits: readonly CreditGroup[]): StartScreen {
+  const screen = makeOverlay('Woodstick', 'Click to enter', 'Headphones recommended · P to pause · / for all keys', credits);
   const logo = document.createElement('img');
   logo.className = 'logo';
   logo.src = `${import.meta.env.BASE_URL}logo.svg`;
@@ -193,9 +199,9 @@ function sliderRow(label: string, min: number, max: number): { row: HTMLLabelEle
   return { row, slider, value };
 }
 
-export function createPauseMenu(): PauseMenu {
+export function createPauseMenu(credits: readonly CreditGroup[]): PauseMenu {
   const hint = 'Press / for all keys';
-  const s = makeOverlay('Paused', 'Click Resume to continue', hint);
+  const s = makeOverlay('Paused', 'Click Resume to continue', hint, credits);
   s.el.classList.add('pause');
   const resume = document.createElement('button');
   resume.className = 'resume';

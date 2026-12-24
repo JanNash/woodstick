@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { DebugHud } from './debugHud.ts';
 import { startFrameDriver } from './frameDriver.ts';
 import { isLocked, requestLock } from './pointerLock.ts';
+import { creditGroups } from './credits.ts';
 import { createPauseMenu, createStartScreen, type Screen } from './screens.ts';
 import { ChecklistPanel } from './checklistPanel.ts';
 import { patchFogIn } from '../render/fog.ts';
@@ -294,8 +295,9 @@ export async function boot(container: HTMLElement): Promise<void> {
   sink.push({ type: 'setPaused', paused: true });
 
   let conversation: Conversation | null = null;
-  const start = createStartScreen();
-  const pause = createPauseMenu();
+  const credits = creditGroups(registry);
+  const start = createStartScreen(credits);
+  const pause = createPauseMenu(credits);
   // Dev builds are always unlocked, so there is nothing to turn off.
   cheats.whenUnlocked(() => pause.showCheatsOn(import.meta.env.DEV ? null : () => {
     cheats.forget();

@@ -67,3 +67,12 @@ html, body { margin: 0; height: 100%; background: #0d0a08; color: #f1e6d0; font-
 .overlay .sound select { font: inherit; padding: 0.2rem 0.5rem; color: #fff3e0; background: #1a120b; border: 1px solid rgba(244, 184, 96, 0.4); border-radius: 4px; }
 .overlay .sound .value { min-width: 3.5rem; }
 .overlay .sound button.second { min-width: 17rem; }
+.overlay .credits-button { position: absolute; left: 14px; bottom: 10px; font: 14px/1 Georgia, 'Times New Roman', serif; padding: 0.4rem 0.7rem; cursor: pointer; color: #f4b860; background: none; border: none; text-decoration: underline; }
+.credits { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1rem; box-sizing: border-box; padding: 3rem 1rem 2rem; background: #0d0a08; cursor: default; }
+.credits[hidden] { display: none; }
+.credits h2 { margin: 0; font-size: 2rem; color: #f4b860; }
+.credits-body { flex: 1; min-height: 0; overflow-y: auto; width: min(46rem, 90vw); text-align: left; line-height: 1.5; user-select: text; }
+.credits h3 { margin: 1.2rem 0 0.3rem; color: #f3c77a; }
+.credits ul { margin: 0; padding-left: 1.2rem; }
+.credits li { margin: 0.2rem 0; overflow-wrap: anywhere; }
+.credits a { color: #f4b860; }
