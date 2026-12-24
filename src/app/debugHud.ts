@@ -20,6 +20,9 @@ export class DebugHud {
   private visible = false;
   private fps = 60;
   private speed = 0;
+  /** Sums over the current window, and the averages shown from the last one. */
+  private window = { seconds: 0, frames: 0, posed: 0, ms: 0 };
+  private average = { posed: 0, ms: 0 };
 
   /** Stage centre in world metres (x, z), for the distance row; undefined = no stage. */
   private readonly stage: { x: number; z: number } | undefined;
@@ -59,6 +62,16 @@ export class DebugHud {
     if (tickDt > 0) this.speed += (Math.hypot(b.x - a.x, b.z - a.z) / tickDt - this.speed) * 0.2;
     else this.speed = 0;
     if (!this.visible) return;
+    // Distant figures are posed only on some frames, so single-frame numbers would flicker.
+    const w = this.window;
+    w.seconds += dt;
+    w.frames++;
+    w.posed += figures.updated;
+    w.ms += figures.ms;
+    if (w.seconds >= 0.5) {
+      this.average = { posed: w.posed / w.frames, ms: w.ms / w.frames };
+      this.window = { seconds: 0, frames: 0, posed: 0, ms: 0 };
+    }
     this.el.textContent = [
       `fps    ${this.fps.toFixed(0)}`,
       `pos    x ${b.x.toFixed(1)}  y ${b.y.toFixed(2)}  z ${b.z.toFixed(1)}`,
@@ -70,7 +83,7 @@ export class DebugHud {
       ...(stageLine ? [`act    ${stageLine}`] : []),
       `quests ${Object.entries(sim.current.quests).map(([id, q]) => `${id} ${q.state}${q.state === 'active' ? ` (${q.objective + 1})` : ''}`).join(', ') || 'none'}  items ${sim.current.items.join(', ') || 'none'}`,
       ...npcLines(sim, b),
-      `render ${figures.calls} draw calls  figures ${figures.count} (${figures.updated} posed, ${figures.ms.toFixed(2)} ms)`,
+      `render ${figures.calls} draw calls  figures ${figures.count} (on average ${this.average.posed.toFixed(0)} posed per frame, ${this.average.ms.toFixed(2)} ms)`,
       ...audioLines(audio()),
     ].join('\n');
   }
