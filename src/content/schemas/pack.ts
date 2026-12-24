@@ -27,7 +27,7 @@ export const ModSchema = z.strictObject({
   depends: z.array(Id).default([]),
   /** Allow CC-BY-NC audio in this pack (hobby builds only, plan §0.1). */
   allow_nc: z.boolean().default(false),
-  /** Explicit file lists per kind (static hosts can't glob; tools/pack-mod.ts expands globs). */
+  /** Explicit file lists per kind (static hosts can't glob, and there is no tool for it, plan §0.34). */
   files: z.strictObject(Object.fromEntries(FILE_KINDS.map((k) => [k, z.array(RelPath).optional()])) as Record<FileKind, z.ZodOptional<z.ZodArray<typeof RelPath>>>),
   patches: z.array(PatchSchema).default([]),
 });

@@ -1,6 +1,6 @@
 # Manual listening tests
 
-Current milestone: M10
+Current milestone: M11
 
 From plan §8.2. Run them in Firefox (plan §0.12) with closed-back headphones, with OS spatial audio (AirPods head
 tracking, Windows Sonic, Dolby Atmos for headphones) turned off, and with the master
@@ -104,6 +104,19 @@ Press **Y** first to turn off "always day" (dev); it's on by default.
 | V31 | Volume per kind of sound | M10 | Stage at 0 % silences the stage and nothing else; the same goes for Campfire music, Voices and Surroundings (fire, crickets, wind). | Sat 21:10 @ campfire_2 |
 | V32 | Sound settings stay | M10 | After a reload, "Listening on" and the four volumes are as you left them. | |
 | V33 | Crickets nearby | M10 | At night, walking around here, single crickets sit at fixed places in the grass and get clearly louder as you come closer; further off only a very faint chirping is left. By day they're silent. | Sat 23:00 @ -18,160 > campfire_2 |
+
+## Mods and credits checks (M11)
+
+For V34 to V36, add `?mods=/mods/example-mod/` to the address (locally: http://localhost:5173/?mods=/mods/example-mod/)
+and start a new game. For V37 and V38, use the normal address again.
+
+| # | Check | From | Pass when | Go |
+|---|-------|------|-----------|----|
+| V34 | A new camper | M11 | With the example mod: Fern, all in yellow with a hat, strolls around the tents. You can talk to Fern, you get the last word, and the next time Fern remembers you. | Sat 21:10 @ camp_west |
+| V35 | Another band | M11 | With the example mod: the sign says "The Midnight Moles". Their music has a different tempo from Molehill's in V37, without clicks. | Sat 21:10 @ stage_front > stage_sign |
+| V36 | Gus stays in the camp | M11 | With the example mod: H lists gus among the nearest people here. | Sat 21:10 @ camp_west |
+| V37 | Without the mod | M11 | At the normal address your own saved game is offered. Molehill are on stage, and there is no Fern in the camp. | Sat 21:10 @ stage_front > stage_sign |
+| V38 | Credits | M11 | "Credits" at the bottom left of the start screen and of the pause menu opens the list, without entering the game. "Back" returns to the same screen, and the licence link opens in a new tab. | |
 
 ## Surround speakers (M10)
 

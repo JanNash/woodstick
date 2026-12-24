@@ -67,14 +67,17 @@ All content is data in `public/mods/<pack>/`: map, NPCs, schedules, dialogue, li
 Load extra packs by adding `?mods=` to the URL. Several packs load at once when you separate them with commas:
 
 ```
-http://localhost:5173/?mods=/mods/more-campers/,/mods/my-music/
+http://localhost:5173/?mods=/mods/example-mod/,/mods/my-music/
 ```
 
-Packs load in order: `base` first (and anything else in `public/mods/index.json`), then the `?mods=` packs from left to right. When two packs define an entry with the same id, the later one wins, so put the pack that should have the last word at the end. A pack can also change single fields of another pack's entry with `patches` in its `mod.yaml`. `npm run validate` checks only the packs in `index.json`.
+Packs load in order: `base` first (and anything else in `public/mods/index.json`), then the `?mods=` packs from left to right. When two packs define an entry with the same id, the later one wins, so put the pack that should have the last word at the end. A pack can also change single fields of another pack's entry with `patches` in its `mod.yaml`. `npm run validate` checks the packs in `index.json` and the example mod; `npm run validate -- public/mods/my-mod/` checks yours.
+
+[docs/MODDING.md](docs/MODDING.md) explains how to make a pack, using `public/mods/example-mod/`.
 
 ## Docs
 
 - [MVP plan](docs/mvp-plan.md): scope, architecture and milestones
+- [Modding](docs/MODDING.md): how to make your own pack
 - [History](docs/history.md): festival facts and their sources
 - [Manual checks](docs/AUDIO-TESTS.md): listening and visual tests
 - [Ideas](docs/ideas.md): what might come after the MVP
