@@ -40,11 +40,19 @@ export interface NpcScheduleEntry {
   area?: string | undefined;
 }
 
+/** What a dialogue file can write (its tags): the sim accepts nothing else from that conversation. */
+export interface DialogueWrites {
+  flags: ReadonlySet<string>;
+  quests: ReadonlySet<string>;
+  gives: ReadonlySet<string>;
+  takes: ReadonlySet<string>;
+}
+
 export interface NpcDef {
   id: string;
   schedule: readonly NpcScheduleEntry[];
-  /** Has a dialogue file (plan M8). */
-  talkable?: boolean | undefined;
+  /** Set for NPCs with a dialogue file (plan M8): they can be talked to. */
+  dialogue?: DialogueWrites | undefined;
 }
 
 export interface NpcState {

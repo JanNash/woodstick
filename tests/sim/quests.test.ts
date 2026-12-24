@@ -4,6 +4,7 @@ import { toastFor } from '../../src/app/questToasts.ts';
 import { createSimFromContent, evaluate, LocalSink, questState, type Command, type ConditionView, type SimEvent } from '../../src/sim/index.ts';
 import { loadContentFromDisk } from '../../tools/nodeContent.ts';
 import { parseFestivalTime } from '../../src/content/time.ts';
+import { inkWrites } from '../../src/content/inkTags.ts';
 import { basePack, load } from '../content/helpers.ts';
 
 const DT = 1 / 30;
@@ -34,9 +35,11 @@ describe('conditions', () => {
   });
 });
 
-async function play() {
+async function play(extraInk = '') {
   const { registry, errors } = await loadContentFromDisk();
   expect(errors).toEqual([]);
+  const ink = registry.get<string>('dialogue/sunny.ink')!;
+  ink.value += extraInk;
   const sink = new LocalSink();
   const sim = createSimFromContent(registry, sink, { debug: true });
   const events: SimEvent[] = [];
@@ -116,7 +119,7 @@ describe('the lost harmonica (M9 AC)', () => {
   });
 
   it('story commands need a conversation and known ids; repeats change nothing', async () => {
-    const g = await play();
+    const g = await play('\n=== extra ===\nHere. # give: harmonica\n-> END\n');
     const cmds: Command[] = [{ type: 'startQuest', quest: 'lost_harmonica' }, { type: 'giveItem', item: 'harmonica' }, { type: 'takeItem', item: 'harmonica' }];
     for (const c of cmds) expect(g.send(c)).toMatchObject({ ack: { reason: 'not talking' } });
     const n = g.sim.current.npcs.find((x) => x.id === 'sunny')!;
@@ -133,6 +136,32 @@ describe('the lost harmonica (M9 AC)', () => {
     g.send({ type: 'startQuest', quest: 'lost_harmonica' });
     expect(g.sim.current.quests.lost_harmonica).toEqual({ state: 'active', objective: 1 });
     expect(g.send({ type: 'startQuest', quest: 'lost_harmonica' })).toMatchObject({ ack: { reason: 'already started' } });
+  });
+});
+
+describe('what a dialogue may write (M11)', () => {
+  it('reads every tag of a file, but not comments or escaped #', () => {
+    const w = inkWrites('=== start ===\nHi # flag: a # give: harp\n* [Bye # take: kazoo] # quest: start q\n// # flag: no\n\\# flag: neither\n-> END\n');
+    expect(w).toEqual({ flags: new Set(['a']), quests: new Set(['q']), gives: new Set(['harp']), takes: new Set(['kazoo']) });
+  });
+
+  it('an NPC can\'t set flags, start quests or move items that only another file names', async () => {
+    const g = await play();
+    const talkTo = (id: string) => {
+      const n = g.sim.current.npcs.find((x) => x.id === id)!;
+      g.goTo(n.pos.x + 1.5, n.pos.z + 1.5);
+      g.send({ type: 'interact', target: id });
+      expect(g.sim.current.player.talkingTo).toBe(id);
+    };
+    const refused = { ack: { reason: 'not in this dialogue' } };
+    talkTo('marlow');
+    for (const c of [{ type: 'setFlag', flag: 'met_sunny' }, { type: 'startQuest', quest: 'lost_harmonica' }, { type: 'giveItem', item: 'harmonica' }, { type: 'takeItem', item: 'harmonica' }] as Command[]) expect(g.send(c)).toMatchObject(refused);
+    expect(g.send({ type: 'setFlag', flag: 'met_marlow' })).toMatchObject({ ack: { status: 'applied' } });
+    g.send({ type: 'endDialogue' });
+    talkTo('sunny');
+    expect(g.send({ type: 'giveItem', item: 'harmonica' })).toMatchObject(refused); // Sunny only takes it
+    expect(g.send({ type: 'startQuest', quest: 'lost_harmonica' })).toMatchObject({ ack: { status: 'applied' } });
+    expect(g.sim.current).toMatchObject({ flags: ['met_marlow'], items: [] });
   });
 });
 

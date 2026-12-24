@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { INTERACT_RANGE, LocalSink, Sim, type SimEvent, type SimWorldDef } from '../../src/sim/index.ts';
 
 const DT = 1 / 30;
+const writes = { flags: new Set(['met_sunny', 'harmonica_returned', 'said_bye']), quests: new Set<string>(), gives: new Set<string>(), takes: new Set<string>() };
 const world = (talkable = true): SimWorldDef => ({
   terrain: { heightAt: () => 0, mudAt: () => 0 },
   colliders: [],
@@ -9,7 +10,7 @@ const world = (talkable = true): SimWorldDef => ({
   movement: { walkSpeed: 1.4, sprintSpeed: 3.5 },
   playerRadius: 0.3,
   npcs: [
-    { id: 'sunny', talkable, schedule: [{ from: 0, to: 1000, activity: 'wander', area: 'field' }, { from: 1000, to: 2000, activity: 'sleep', place: 'tent' }] },
+    { id: 'sunny', dialogue: talkable ? writes : undefined, schedule: [{ from: 0, to: 1000, activity: 'wander', area: 'field' }, { from: 1000, to: 2000, activity: 'sleep', place: 'tent' }] },
     { id: 'mute', schedule: [{ from: 0, to: 2000, activity: 'wander', area: 'field' }] },
   ],
   places: new Map([['tent', { id: 'tent', x: 0, z: -30, radius: 1, rot: 0, w: 2, d: 2 }]]),
@@ -113,6 +114,10 @@ describe('talking (M8)', () => {
     step();
     expect(sim.current.flags).toEqual(['harmonica_returned', 'met_sunny']);
     expect(acks(events).at(-1)).toMatchObject({ status: 'rejected', reason: 'invalid flag' });
+    sink.push({ type: 'setFlag', flag: 'met_marlow' });
+    step();
+    expect(acks(events).at(-1)).toMatchObject({ status: 'rejected', reason: 'not in this dialogue' });
+    expect(sim.current.flags).not.toContain('met_marlow');
     // A flag sent just before leaving still lands (commands apply in order).
     sink.push({ type: 'setFlag', flag: 'said_bye' });
     sink.push({ type: 'endDialogue' });

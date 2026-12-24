@@ -1,6 +1,7 @@
 import { Compiler } from 'inkjs/full';
 import type { ContentError } from './errors.ts';
 import { FLAG_ID } from '../sim/commands.ts';
+import { QUEST_TAG } from './inkTags.ts';
 
 /**
  * Read-only game-state queries available to Ink (plan §5.1). The loader prepends these
@@ -28,34 +29,7 @@ export interface InkCompileResult {
   errors: ContentError[];
 }
 
-/** `# quest: start lost_harmonica` */
-export const QUEST_TAG = /^start\s+([a-z0-9][a-z0-9_.-]*)$/;
 const QUEST_STATES = ['not_started', 'active', 'done', 'failed'];
-
-export interface InkRef {
-  kind: 'quest' | 'item' | 'npc';
-  id: string;
-  /** 1-based line in the author's file. */
-  line: number;
-}
-
-/** Ids a dialogue file names in tags and in string literals passed to externals (ids in variables aren't checked). */
-export function inkReferences(source: string): InkRef[] {
-  const refs: InkRef[] = [];
-  source.split('\n').forEach((text, i) => {
-    const code = text.replace(/\/\/.*$/, '');
-    const add = (kind: InkRef['kind'], id: string | undefined) => { if (id) refs.push({ kind, id, line: i + 1 }); };
-    for (const m of code.matchAll(/(?<!\\)#\s*(quest|give|take|speaker)\s*:([^#\]]*)/g)) {
-      const value = m[2]!.trim();
-      if (m[1] === 'quest') add('quest', QUEST_TAG.exec(value)?.[1]);
-      else add(m[1] === 'speaker' ? 'npc' : 'item', value);
-    }
-    for (const m of code.matchAll(/\b(quest_state|has_item|npc_name)\(\s*"([^"]*)"\s*\)/g)) {
-      add(m[1] === 'quest_state' ? 'quest' : m[1] === 'has_item' ? 'item' : 'npc', m[2]);
-    }
-  });
-  return refs;
-}
 
 /** Compile one NPC dialogue file. Line numbers in errors refer to the author's file. */
 export function compileInk(source: string, pack: string, file: string): InkCompileResult {

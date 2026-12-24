@@ -1,5 +1,5 @@
 import type { ContentError } from './errors.ts';
-import { inkReferences } from './inkCompiler.ts';
+import { inkReferences } from './inkTags.ts';
 import type { LoadOptions } from './loader.ts';
 import type { ContentRegistry, Entry, LineupMeta } from './registry.ts';
 import { isNc, type AudioEntry, type Condition, type Config, type Npc, type Quest, type Region } from './schemas/index.ts';

@@ -7,7 +7,7 @@ import type { SimEvent } from './events.ts';
 import { createWorld, snapshot, type Snapshot, type WorldState } from './world.ts';
 import { resolveCircle, type Bounds, type Collider } from './systems/collision.ts';
 import { stepMovement, type MovementParams } from './systems/movement.ts';
-import { createNpcStates, stepNpcs, type AreaDef, type NpcDef, type NpcWorld, type PlaceDef } from './systems/npcs.ts';
+import { createNpcStates, stepNpcs, type AreaDef, type DialogueWrites, type NpcDef, type NpcWorld, type PlaceDef } from './systems/npcs.ts';
 import type { ConditionView } from './conditions.ts';
 import { addItem, removeItem } from './systems/inventory.ts';
 import { questState, stepQuests, visibleSpawns, type QuestDef } from './systems/quests.ts';
@@ -204,6 +204,11 @@ export class Sim {
     w.pickups = visibleSpawns(this.world.quests ?? [], w.pickedUp, this.storyView()).map((s) => ({ id: s.id, item: s.item, pos: { x: s.x, y: this.world.terrain.heightAt(s.x, s.z), z: s.z } }));
   }
 
+  /** What the current conversation partner's dialogue file can write. */
+  private partnerWrites(): DialogueWrites | undefined {
+    return this.world.npcs.find((d) => d.id === this.state.player.talkingTo)?.dialogue;
+  }
+
   private setFlag(flag: string): void {
     if (this.state.flags.includes(flag)) return;
     this.state.flags.push(flag);
@@ -386,7 +391,7 @@ export class Sim {
         const i = this.world.npcs.findIndex((d) => d.id === cmd.target);
         const n = this.state.npcs[i];
         if (i < 0 || !n) return { id, status: 'rejected', reason: 'unknown target' };
-        if (!this.world.npcs[i]!.talkable) return { id, status: 'rejected', reason: 'nothing to say' };
+        if (!this.world.npcs[i]!.dialogue) return { id, status: 'rejected', reason: 'nothing to say' };
         if (!n.present || n.activity === 'sleep') return { id, status: 'rejected', reason: 'not available' };
         if (Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) > INTERACT_RANGE + INTERACT_SLACK) return { id, status: 'rejected', reason: 'too far' };
         p.talkingTo = n.id;
@@ -399,14 +404,16 @@ export class Sim {
         this.endDialogue();
         return { id, status: 'applied' };
       case 'setFlag':
-        // Only a conversation writes story state (review 5); M11 narrows this to the partner's file.
+        // Only a conversation writes story state, and only what the partner's file can write.
         if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
         if (typeof cmd.flag !== 'string' || !FLAG_ID.test(cmd.flag)) return { id, status: 'rejected', reason: 'invalid flag' };
+        if (!this.partnerWrites()?.flags.has(cmd.flag)) return { id, status: 'rejected', reason: 'not in this dialogue' };
         this.setFlag(cmd.flag);
         return { id, status: 'applied' };
       case 'startQuest':
         if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
         if (!this.world.quests?.some((q) => q.id === cmd.quest)) return { id, status: 'rejected', reason: 'unknown quest' };
+        if (!this.partnerWrites()?.quests.has(cmd.quest)) return { id, status: 'rejected', reason: 'not in this dialogue' };
         if (questState(this.state.quests, cmd.quest) !== 'not_started') return { id, status: 'rejected', reason: 'already started' };
         this.state.quests[cmd.quest] = { state: 'active', objective: 0 };
         this.events.push({ type: 'questStarted', quest: cmd.quest });
@@ -414,10 +421,12 @@ export class Sim {
       case 'giveItem':
         if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
         if (!this.world.items?.has(cmd.item)) return { id, status: 'rejected', reason: 'unknown item' };
+        if (!this.partnerWrites()?.gives.has(cmd.item)) return { id, status: 'rejected', reason: 'not in this dialogue' };
         this.gain(cmd.item, false);
         return { id, status: 'applied' };
       case 'takeItem':
         if (!p.talkingTo) return { id, status: 'rejected', reason: 'not talking' };
+        if (!this.partnerWrites()?.takes.has(cmd.item)) return { id, status: 'rejected', reason: 'not in this dialogue' };
         if (!this.lose(cmd.item)) return { id, status: 'rejected', reason: 'not carried' };
         return { id, status: 'applied' };
       case 'pickUp': {
